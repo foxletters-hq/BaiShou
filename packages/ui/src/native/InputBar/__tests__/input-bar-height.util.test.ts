@@ -43,7 +43,7 @@ describe('resolveComposerHeight', () => {
 })
 
 describe('shouldShowComposerExpandToggle', () => {
-  it('should hide expand button when composer is unfocused even for long drafts', () => {
+  it('should keep expand button visible for multiline or long drafts even when unfocused', () => {
     expect(
       shouldShowComposerExpandToggle({
         isFocused: false,
@@ -51,13 +51,29 @@ describe('shouldShowComposerExpandToggle', () => {
         text: '第一行\n第二行\n第三行',
         contentHeight: 96
       })
-    ).toBe(false)
+    ).toBe(true)
+    expect(
+      shouldShowComposerExpandToggle({
+        isFocused: false,
+        isExpanded: false,
+        text: '字'.repeat(37),
+        contentHeight: INPUT_MIN_HEIGHT
+      })
+    ).toBe(true)
   })
 
-  it('should hide expand button when focused on short single-line text', () => {
+  it('should hide expand button for empty or short single-line text regardless of focus', () => {
     expect(
       shouldShowComposerExpandToggle({
         isFocused: true,
+        isExpanded: false,
+        text: '你好呀',
+        contentHeight: INPUT_MIN_HEIGHT
+      })
+    ).toBe(false)
+    expect(
+      shouldShowComposerExpandToggle({
+        isFocused: false,
         isExpanded: false,
         text: '你好呀',
         contentHeight: INPUT_MIN_HEIGHT

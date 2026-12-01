@@ -32,6 +32,7 @@ import { useAgentChatKeyboardFocusHandlers } from './agent-chat-keyboard-insets.
 
 export function useAgentChatKeyboardInsets({
   tabBarHeight,
+  bottomInset = 0,
   inputDockHeight,
   isBubbleEditing,
   enableComposerKeyboardLift = true,
@@ -46,6 +47,8 @@ export function useAgentChatKeyboardInsets({
   isNativeInputFocusedRef.current = isNativeInputFocused
   const tabBarHeightRef = useRef(tabBarHeight)
   tabBarHeightRef.current = tabBarHeight
+  const bottomInsetRef = useRef(bottomInset)
+  bottomInsetRef.current = bottomInset
   const enableComposerKeyboardLiftRef = useRef(enableComposerKeyboardLift)
   enableComposerKeyboardLiftRef.current = enableComposerKeyboardLift
   const isBubbleEditingRef = useRef(isBubbleEditing)
@@ -147,10 +150,13 @@ export function useAgentChatKeyboardInsets({
 
   const applyComposerLift = useCallback(
     (rawHeight: number) => {
+      const nextBottom = computeComposerInset(rawHeight, tabBarHeightRef.current)
       closingAnimActiveSv.value = 0
       fallbackKeyboardHeightSv.value = rawHeight
-      cancelAnimation(composerBottom)
-      composerBottom.value = computeComposerInset(rawHeight, tabBarHeightRef.current)
+      if (composerBottom.value !== nextBottom) {
+        cancelAnimation(composerBottom)
+        composerBottom.value = nextBottom
+      }
     },
     [closingAnimActiveSv, composerBottom, fallbackKeyboardHeightSv]
   )
@@ -270,8 +276,10 @@ export function useAgentChatKeyboardInsets({
       actuallyFocused &&
       Date.now() >= suppressShowUntilRef.current &&
       (nativeOpen || jsConfirmedOpen || iosCleanOpen)
+    const nativeSettledOpen = nativeOpen && keyboard.state.value === 2
     const rawHeight = keyboardVisible
-      ? readKeyboardHeightFromMetrics() ||
+      ? (nativeSettledOpen ? keyboard.height.value : 0) ||
+        readKeyboardHeightFromMetrics(bottomInsetRef.current) ||
         fallbackKeyboardHeightSv.value ||
         (nativeOpen ? keyboard.height.value : 0)
       : 0
@@ -430,6 +438,7 @@ export function useAgentChatKeyboardInsets({
     keyboard,
     enableComposerKeyboardLift,
     isBubbleEditing,
+    bottomInsetRef,
     composerFocusedRef,
     isNativeInputFocusedRef,
     onKeyboardShowRef,
@@ -484,6 +493,7 @@ export function useAgentChatKeyboardInsets({
     suppressShowUntilRef,
     enableComposerKeyboardLiftRef,
     isBubbleEditingRef,
+    bottomInsetRef,
     isBubbleEditingSv,
     nativeKeyboardDirtySv,
     keyboard,

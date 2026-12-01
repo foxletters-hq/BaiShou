@@ -1,7 +1,7 @@
 {
   "name": "@baishou/mobile",
   "main": "expo-router/entry",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "license": "AGPL-3.0-or-later",
   "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
   "homepage": "https://foxletters.com",

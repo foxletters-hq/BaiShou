@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { resetReasoningCatalogForTests } from '../reasoning-catalog-store'
+import {
+  applyReasoningCatalogPayload,
+  resetReasoningCatalogForTests
+} from '../reasoning-catalog-store'
 import { listSessionReasoningEffortSettings } from '../session-reasoning-effort-options'
 
 describe('listSessionReasoningEffortSettings', () => {
@@ -14,6 +17,27 @@ describe('listSessionReasoningEffortSettings', () => {
       'medium',
       'high',
       'max'
+    ])
+  })
+
+  it('should keep minimal visible for Doubao Seed models even if remote catalog reports none', () => {
+    applyReasoningCatalogPayload({
+      byProvider: {
+        doubao: {
+          'doubao-seed-character-260628': { values: ['none', 'low', 'medium', 'high'] }
+        }
+      },
+      byModelId: {
+        'doubao-seed-character-260628': { values: ['none', 'low', 'medium', 'high'] }
+      }
+    })
+
+    expect(listSessionReasoningEffortSettings('doubao-seed-character-260628', 'doubao')).toEqual([
+      'auto',
+      'minimal',
+      'low',
+      'medium',
+      'high'
     ])
   })
 

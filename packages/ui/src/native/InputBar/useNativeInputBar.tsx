@@ -102,12 +102,24 @@ export function useNativeInputBar(props: InputBarProps, ref: React.ForwardedRef<
   }, [text])
 
   const plusPanelProgress = useSharedValue(0)
+  const closePlusPanel = useCallback(() => {
+    wasFocusedBeforePlusPanelRef.current = false
+    if (!showPlusPanelRef.current) return
+    showPlusPanelRef.current = false
+    setShowPlusPanel(false)
+    cancelAnimation(plusPanelProgress)
+    plusPanelProgress.value = withTiming(0, {
+      duration: PLUS_PANEL_CLOSE_ANIM_MS,
+      easing: PANEL_EASING
+    })
+  }, [plusPanelProgress])
   const heightCtl = useNativeComposerHeight({
     text,
     textRef,
     isFocused,
     isExpanded,
-    setIsExpanded
+    setIsExpanded,
+    onBeforeExpand: closePlusPanel
   })
 
   const localizedShortcuts = useMemo(() => {
@@ -163,18 +175,6 @@ export function useNativeInputBar(props: InputBarProps, ref: React.ForwardedRef<
     },
     [onInputBlur]
   )
-
-  const closePlusPanel = useCallback(() => {
-    wasFocusedBeforePlusPanelRef.current = false
-    if (!showPlusPanelRef.current) return
-    showPlusPanelRef.current = false
-    setShowPlusPanel(false)
-    cancelAnimation(plusPanelProgress)
-    plusPanelProgress.value = withTiming(0, {
-      duration: PLUS_PANEL_CLOSE_ANIM_MS,
-      easing: PANEL_EASING
-    })
-  }, [plusPanelProgress])
 
   const dismissComposerKeyboard = useCallback(() => {
     inputRef.current?.blur?.()

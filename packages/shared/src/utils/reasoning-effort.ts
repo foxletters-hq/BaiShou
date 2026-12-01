@@ -106,6 +106,26 @@ export function isDeepSeekV4Model(modelId: string): boolean {
   return id === 'deepseek-flash' || id.startsWith('deepseek-flash-')
 }
 
+const DOUBAO_NON_REASONING_RE =
+  /(?:translation|embedding|rerank|seedance|seedream|seed3d|tts|asr|ocr|realtime|image|video|doubao-seed-1[.-]6-(?:flash|vision)|doubao-seed-character-25\d{4})/
+
+/** 豆包 / 字节 Seed 系列深度思考档位：与火山方舟 minimal|low|medium|high 语义对齐 */
+export const DOUBAO_SEED_REASONING_EFFORTS: ReasoningEffort[] = ['minimal', 'low', 'medium', 'high']
+
+/** 火山方舟 / ByteDance Seed 支持 reasoning_effort 的模型族 */
+export function isDoubaoSeedReasoningModel(modelId: string): boolean {
+  const id = normalizeModelBaseId(modelId)
+  if (!id || DOUBAO_NON_REASONING_RE.test(id)) return false
+  if (/^(?:doubao|dola)-seed(?:[.-]|$)/.test(id)) return true
+  if (/^seed-(?:1[.-]8|2[.-]\d|character|evolving|code)(?:[.-]|$)/.test(id)) return true
+  return false
+}
+
+export function listDoubaoSeedReasoningEfforts(modelId: string): ReasoningEffort[] {
+  if (!isDoubaoSeedReasoningModel(modelId)) return []
+  return [...DOUBAO_SEED_REASONING_EFFORTS]
+}
+
 /** Kimi / Moonshot 可配思考（开关 + 预算）的模型族 */
 export function isKimiThinkingControlModel(modelId: string): boolean {
   const id = normalizeModelBaseId(modelId)
@@ -320,6 +340,7 @@ function listEffortModeEfforts(
 ): ReasoningEffort[] | null {
   const type = (providerTypeOrId || '').toLowerCase()
   if (isDeepSeekV4Model(modelId)) return listDeepSeekReasoningEfforts(modelId)
+  if (isDoubaoSeedReasoningModel(modelId)) return listDoubaoSeedReasoningEfforts(modelId)
   // 无原生 effort，走预算推算 high/max
   if (isKimiThinkingControlModel(modelId)) return null
   if (isMiniMaxM3Model(modelId)) return ['none', 'high']
@@ -394,6 +415,14 @@ export function getReasoningControlForModel(
     })
   }
 
+  // 豆包 / 字节 Seed 族：保持含 minimal 的档位，避免远端目录将 minimal 改写为 none 后导致菜单丢失极简/关闭思考档位
+  if (isDoubaoSeedReasoningModel(modelId)) {
+    return attachReasoningBudgetCatalog(modelId, {
+      mode: 'effort',
+      efforts: listDoubaoSeedReasoningEfforts(modelId)
+    })
+  }
+
   const catalogControl = lookupReasoningCatalogControl(modelId, providerTypeOrId)
   if (catalogControl && !isReasoningEffortBlacklistedModel(modelId)) {
     return attachReasoningBudgetCatalog(modelId, catalogControl)
@@ -439,6 +468,7 @@ export function isReasoningCapableModel(modelId: string, providerType?: string):
   const type = (providerType || '').toLowerCase()
   if (getReasoningOverlayControl(modelId)) return true
   if (isDeepSeekV4Model(modelId)) return true
+  if (isDoubaoSeedReasoningModel(modelId)) return true
   if (
     lookupReasoningCatalogControl(modelId, providerType) &&
     !isReasoningEffortBlacklistedModel(modelId)

@@ -4,7 +4,12 @@ import {
   SUMMARY_AI_IDLE_TIMEOUT_MS,
   generateSummaryTextFromModel
 } from '@baishou/core-mobile'
-import { AIProviderRegistry, buildReasoningProviderOptions } from '@baishou/ai'
+import {
+  AIProviderRegistry,
+  buildReasoningProviderOptionsResult,
+  encodeOpenAiThinkingInjectHeaders,
+  runWithOpenAiThinkingInjectAsync
+} from '@baishou/ai'
 import {
   createAgentStreamAbortError,
   logger,
@@ -92,23 +97,28 @@ export function buildMobileSummaryAiClient(
       acquireAgentStreamKeepAlive(keepAliveKey)
       try {
         const globalModels = await settingsManager.get<GlobalModelsConfig>('global_models')
-        const providerOptions = buildReasoningProviderOptions({
+        const builtReasoning = buildReasoningProviderOptionsResult({
           modelId: finalModelId,
           providerType: providerConfig.type || providerConfig.id,
+          baseUrl: provider.config?.baseUrl,
           effort: normalizeReasoningEffortSetting(
             options?.reasoningEffort ??
               resolveReasoningEffortForSlot(globalModels?.reasoningEffortBySlot, 'summary')
           )
         })
-        return await generateSummaryTextFromModel({
-          model,
-          prompt,
-          system: options?.system,
-          abortController,
-          firstOutputTimeoutMs: SUMMARY_AI_GENERATION_TIMEOUT_MS,
-          idleTimeoutMs: SUMMARY_AI_IDLE_TIMEOUT_MS,
-          providerOptions
-        })
+        const injectHeaders = encodeOpenAiThinkingInjectHeaders(builtReasoning.openAiThinkingInject)
+        return await runWithOpenAiThinkingInjectAsync(builtReasoning.openAiThinkingInject, () =>
+          generateSummaryTextFromModel({
+            model,
+            prompt,
+            system: options?.system,
+            abortController,
+            firstOutputTimeoutMs: SUMMARY_AI_GENERATION_TIMEOUT_MS,
+            idleTimeoutMs: SUMMARY_AI_IDLE_TIMEOUT_MS,
+            headers: injectHeaders,
+            providerOptions: builtReasoning.providerOptions
+          })
+        )
       } catch (e) {
         if (userSignal?.aborted) {
           logger.info('[MobileSummaryAI] Generation aborted by user')

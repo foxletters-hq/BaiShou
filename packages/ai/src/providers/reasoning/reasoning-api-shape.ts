@@ -6,6 +6,7 @@ import {
   isGlm52ReasoningModel,
   isMiniMaxM3Model,
   isDeepSeekV4Model,
+  isDoubaoSeedReasoningModel,
   isKimiThinkingControlModel,
   isDashScopeThinkingToggleModel,
   isReasoningEffortBlacklistedModel,
@@ -110,6 +111,7 @@ export function resolveReasoningApiShape(ctx: ReasoningApiShapeContext): Reasoni
 
   if (
     isDeepSeekV4Model(modelId) ||
+    isDoubaoSeedReasoningModel(modelId) ||
     isGlm52ReasoningModel(modelId) ||
     isMiniMaxM3Model(modelId) ||
     isKimiThinkingControlModel(modelId) ||

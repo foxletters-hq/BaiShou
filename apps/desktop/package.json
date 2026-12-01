@@ -1,6 +1,6 @@
 {
   "name": "@baishou/desktop",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@10.0.0",
   "description": "白守 (BaiShou) — 记录你珍贵的回忆",

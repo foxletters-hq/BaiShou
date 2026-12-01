@@ -380,4 +380,60 @@ describe('useNativeInputBar flash-to-bottom focus/blur guards', () => {
     })
     expect(mockWithTiming).not.toHaveBeenCalled()
   })
+
+  it('keeps expand toggle visible for multiline drafts after blur and allows expanding/collapsing while unfocused', () => {
+    const barRef = createRef<InputBarRef>()
+    const { result } = renderHook(() =>
+      useNativeInputBar(
+        {
+          isLoading: false,
+          onSend: vi.fn()
+        },
+        barRef
+      )
+    )
+
+    // 单行短文本不展示缩放按钮
+    act(() => {
+      result.current.handleChangeText('单行短文本')
+    })
+    expect(result.current.showExpandToggle).toBe(false)
+
+    // 聚焦并输入多行文本后展示缩放按钮
+    act(() => {
+      result.current.handleInputFocus()
+      result.current.handleChangeText('第一行内容\n第二行内容\n第三行内容')
+    })
+    expect(result.current.showExpandToggle).toBe(true)
+
+    // 键盘收起/失焦后缩放按钮仍常态保留，不闪隐
+    act(() => {
+      result.current.handleInputBlur()
+      emitKeyboardEvent('keyboardDidHide')
+    })
+    expect(result.current.isFocused).toBe(false)
+    expect(result.current.showExpandToggle).toBe(true)
+
+    // 在未聚焦态点击缩放按钮可正常展开（不被未聚焦 84px 上限锁死），且若 `+` 面板展开会自动收起
+    act(() => {
+      result.current.togglePlusPanel()
+    })
+    expect(result.current.showPlusPanel).toBe(true)
+    const collapsedHeight = result.current.inputHeight
+    act(() => {
+      result.current.toggleExpand()
+    })
+    expect(result.current.isExpanded).toBe(true)
+    expect(result.current.showPlusPanel).toBe(false)
+    expect(result.current.inputHeight).toBeGreaterThan(collapsedHeight)
+    expect(result.current.inputHeight).toBeGreaterThanOrEqual(128)
+
+    // 再次点击缩放按钮平滑收起回原高度，按钮继续常态保留
+    act(() => {
+      result.current.toggleExpand()
+    })
+    expect(result.current.isExpanded).toBe(false)
+    expect(result.current.inputHeight).toBe(collapsedHeight)
+    expect(result.current.showExpandToggle).toBe(true)
+  })
 })

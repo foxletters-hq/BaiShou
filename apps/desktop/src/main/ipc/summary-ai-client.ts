@@ -18,7 +18,12 @@ import {
   generateSummaryTextFromModel,
   isSummaryFirstOutputTimeoutError
 } from '@baishou/core/shared'
-import { AIProviderRegistry, buildReasoningProviderOptions } from '@baishou/ai'
+import {
+  AIProviderRegistry,
+  buildReasoningProviderOptionsResult,
+  encodeOpenAiThinkingInjectHeaders,
+  runWithOpenAiThinkingInjectAsync
+} from '@baishou/ai'
 
 function resolveProviderById(
   providers: AIProviderConfig[],
@@ -110,30 +115,37 @@ export function buildSummaryAiClient(): SummaryAiClient {
           `[SummaryAI] Invoking streamText with ${timeoutSeconds}s first-output timeout...`
         )
 
-        const providerOptions = buildReasoningProviderOptions({
+        const builtReasoning = buildReasoningProviderOptionsResult({
           modelId: finalModelId,
           providerType: providerConfig.type || providerConfig.id,
+          baseUrl: finalProvider.config?.baseUrl,
           effort: normalizeReasoningEffortSetting(
             options?.reasoningEffort ??
               resolveReasoningEffortForSlot(globalModels?.reasoningEffortBySlot, 'summary')
           )
         })
-        const text = await generateSummaryTextFromModel({
-          model,
-          prompt,
-          system: options?.system,
-          abortController,
-          firstOutputTimeoutMs: SUMMARY_AI_GENERATION_TIMEOUT_MS,
-          idleTimeoutMs: SUMMARY_AI_IDLE_TIMEOUT_MS,
-          providerOptions,
-          onFirstOutput: () => {
-            logger.info(
-              `[SummaryAI] First model output received after ${Date.now() - startTime}ms; generation timeout cleared.`
-            )
-          },
-          onTextDelta: options?.onTextDelta,
-          onReasoningDelta: options?.onReasoningDelta
-        })
+        const injectHeaders = encodeOpenAiThinkingInjectHeaders(builtReasoning.openAiThinkingInject)
+        const text = await runWithOpenAiThinkingInjectAsync(
+          builtReasoning.openAiThinkingInject,
+          () =>
+            generateSummaryTextFromModel({
+              model,
+              prompt,
+              system: options?.system,
+              abortController,
+              firstOutputTimeoutMs: SUMMARY_AI_GENERATION_TIMEOUT_MS,
+              idleTimeoutMs: SUMMARY_AI_IDLE_TIMEOUT_MS,
+              headers: injectHeaders,
+              providerOptions: builtReasoning.providerOptions,
+              onFirstOutput: () => {
+                logger.info(
+                  `[SummaryAI] First model output received after ${Date.now() - startTime}ms; generation timeout cleared.`
+                )
+              },
+              onTextDelta: options?.onTextDelta,
+              onReasoningDelta: options?.onReasoningDelta
+            })
+        )
         const duration = Date.now() - startTime
 
         logger.info(

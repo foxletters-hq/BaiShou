@@ -11,6 +11,7 @@ import {
   resolveReasoningBudgetTokens,
   resolveReasoningBudgetTiers,
   mapLegacyReasoningBudgetTokensToEffort,
+  isDoubaoSeedReasoningModel,
   isMiniMaxM3Model,
   isGlm52ReasoningModel,
   isKimiThinkingControlModel,
@@ -62,6 +63,20 @@ function clampEffortToVariants(
     }
   }
   return best
+}
+
+function shouldUseVolcengineArkThinkingPairing(params: {
+  modelId: string
+  providerType?: string
+  baseUrl?: string
+}): boolean {
+  if (!isDoubaoSeedReasoningModel(params.modelId)) return false
+  const id = normalizeModelBaseId(params.modelId)
+  if (/^(?:doubao|dola)-seed(?:[.-]|$)/.test(id)) return true
+  const type = (params.providerType || '').toLowerCase()
+  if (type === 'doubao' || type === 'volcengine') return true
+  const base = (params.baseUrl || '').toLowerCase()
+  return base.includes('volces.com') || base.includes('bytepluses.com')
 }
 
 function openAiResponsesOptions(effort: ReasoningEffort): Record<string, unknown> {
@@ -302,6 +317,17 @@ export function buildReasoningProviderOptionsResult(
         openAiThinkingInject = {
           thinkingType: effort === 'none' ? 'disabled' : 'adaptive',
           reasoningSplit: effort !== 'none'
+        }
+        break
+      }
+      // 火山方舟（豆包 Seed 系列）强校验 thinking.type 与 reasoning_effort 组合：
+      // - 像 doubao-seed-character 这类默认 thinking.type=disabled 的模型，单传 low/medium/high 会报 Invalid combination
+      // - 开启档位需显式配对 thinking.type=enabled；关闭/极简档位统一发送 disabled + minimal，避免 none 被拒
+      if (shouldUseVolcengineArkThinkingPairing(params)) {
+        const disableThinking = effort === 'none' || effort === 'minimal'
+        openAiThinkingInject = {
+          thinkingType: disableThinking ? 'disabled' : 'enabled',
+          reasoningEffort: disableThinking ? 'minimal' : effort
         }
         break
       }

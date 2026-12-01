@@ -10,6 +10,7 @@ describe('buildDiaryListSavedPatch', () => {
     expect(patch).toEqual({
       id: 1,
       preview: '##### 12:30\n\n正文 **加粗**',
+      content: '##### 12:30\n\n正文 **加粗**',
       tags: []
     })
   })

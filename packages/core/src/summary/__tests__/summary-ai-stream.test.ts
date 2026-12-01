@@ -359,13 +359,14 @@ describe('suppressUnusedSummaryStreamSettlements', () => {
 })
 
 describe('generateSummaryTextFromModel stream wiring', () => {
-  it('should consume only fullStream and serialize provider HTTP errors', () => {
+  it('should consume only fullStream, forward inject headers, and serialize provider HTTP errors', () => {
     const src = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), '..', 'summary-ai-stream.ts'),
       'utf8'
     )
     expect(src).toContain('fullStream: streamResult.fullStream')
     expect(src).not.toContain('textStream: streamResult.textStream')
+    expect(src).toContain('options.headers ? { headers: options.headers }')
     expect(src).toContain('toSerializableAiError')
     expect(src).toContain('isAgentStreamAbortError')
   })

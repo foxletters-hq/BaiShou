@@ -10,6 +10,7 @@ import {
   buildReasoningProviderOptionsResult,
   shouldForceChatCompletionsReasoningNone
 } from '../reasoning-provider-options'
+import { applyOpenAiThinkingBodyInject } from '../openai-thinking-inject'
 
 describe('reasoning adapters', () => {
   beforeEach(() => {
@@ -372,5 +373,102 @@ describe('reasoning adapters', () => {
       effort: 'high'
     })
     expect(built.openAiThinkingInject).toEqual({ thinkingType: 'adaptive', reasoningSplit: true })
+  })
+
+  it('pairs Volcengine Ark thinking.type with reasoning_effort for Doubao Seed models', () => {
+    expect(
+      resolveReasoningApiShape({
+        modelId: 'doubao-seed-character-260628',
+        providerType: 'doubao',
+        baseUrl: 'https://ark.cn-beijing.volces.com/api/v3'
+      })
+    ).toBe('chat')
+
+    // Default (auto -> medium) 及各开启档位必须显式配对 thinking.type=enabled，防止服务端默认 disabled 报 Invalid combination
+    const autoBuilt = buildReasoningProviderOptionsResult({
+      modelId: 'doubao-seed-character-260628',
+      providerType: 'doubao',
+      baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+      effort: 'auto'
+    })
+    expect(autoBuilt.providerOptions).toBeUndefined()
+    expect(autoBuilt.openAiThinkingInject).toEqual({
+      thinkingType: 'enabled',
+      reasoningEffort: 'medium'
+    })
+
+    const enabledBody: Record<string, unknown> = { model: 'doubao-seed-character-260628' }
+    applyOpenAiThinkingBodyInject(enabledBody, autoBuilt.openAiThinkingInject)
+    expect(enabledBody).toEqual({
+      model: 'doubao-seed-character-260628',
+      thinking: { type: 'enabled' },
+      reasoning_effort: 'medium'
+    })
+
+    for (const effort of ['low', 'medium', 'high'] as const) {
+      const built = buildReasoningProviderOptionsResult({
+        modelId: 'doubao-seed-2-1-pro-260915',
+        providerType: 'doubao',
+        effort
+      })
+      expect(built.providerOptions).toBeUndefined()
+      expect(built.openAiThinkingInject).toEqual({
+        thinkingType: 'enabled',
+        reasoningEffort: effort
+      })
+    }
+
+    // minimal / none / small 探活统一发 thinking.type=disabled + reasoning_effort=minimal（避免 none 被拒）
+    for (const params of [
+      {
+        modelId: 'doubao-seed-character-260628',
+        providerType: 'doubao',
+        effort: 'minimal' as const
+      },
+      { modelId: 'doubao-seed-character-260628', providerType: 'doubao', effort: 'none' as const },
+      { modelId: 'doubao-seed-character-260628', providerType: 'doubao', small: true }
+    ]) {
+      const built = buildReasoningProviderOptionsResult(params)
+      expect(built.providerOptions).toBeUndefined()
+      expect(built.openAiThinkingInject).toEqual({
+        thinkingType: 'disabled',
+        reasoningEffort: 'minimal'
+      })
+      const body: Record<string, unknown> = { model: params.modelId }
+      applyOpenAiThinkingBodyInject(body, built.openAiThinkingInject)
+      expect(body).toEqual({
+        model: params.modelId,
+        thinking: { type: 'disabled' },
+        reasoning_effort: 'minimal'
+      })
+    }
+
+    // 通过自定义中转调用 doubao-seed-* 同样保持成对注入
+    const customRelay = buildReasoningProviderOptionsResult({
+      modelId: 'doubao-seed-character-260628',
+      providerType: 'custom',
+      baseUrl: 'https://relay.example.com/v1',
+      effort: 'high'
+    })
+    expect(customRelay.openAiThinkingInject).toEqual({
+      thinkingType: 'enabled',
+      reasoningEffort: 'high'
+    })
+
+    // OpenRouter / Vercel 网关的 seed 模型不误注入火山方舟专有 thinking 字段
+    const openRouter = buildReasoningProviderOptionsResult({
+      modelId: 'bytedance-seed/seed-2.0-lite',
+      providerType: 'openrouter',
+      effort: 'medium'
+    })
+    expect(openRouter.openAiThinkingInject).toEqual({ openRouterReasoning: { effort: 'medium' } })
+
+    const vercel = buildReasoningProviderOptionsResult({
+      modelId: 'bytedance/seed-2.1-turbo',
+      providerType: 'vercel',
+      effort: 'medium'
+    })
+    expect(vercel.openAiThinkingInject).toBeUndefined()
+    expect(vercel.providerOptions).toEqual({ openaiCompatible: { reasoningEffort: 'medium' } })
   })
 })

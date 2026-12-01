@@ -12,7 +12,7 @@ export type OpenAiThinkingBodyInject = {
    *（toggle / MiniMax 等仍可能 body 注入；effort 优先走 openaiCompatible providerOptions）
    */
   openRouterReasoning?: { effort: string }
-  /** MiniMax-M3 openai-compat：body.thinking = { type } */
+  /** MiniMax-M3 / 火山方舟（豆包 Seed）openai-compat：body.thinking = { type } */
   thinkingType?: 'disabled' | 'adaptive' | 'enabled'
   /** MiniMax 流式推理字段切分：为 true 时将思考内容放入 delta.reasoning_content */
   reasoningSplit?: boolean

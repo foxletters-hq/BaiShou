@@ -11,6 +11,7 @@ export interface UseAgentChatKeyboardFocusHandlersParams {
   suppressShowUntilRef: MutableRefObject<number>
   enableComposerKeyboardLiftRef: MutableRefObject<boolean>
   isBubbleEditingRef: MutableRefObject<boolean>
+  bottomInsetRef: MutableRefObject<number>
   isBubbleEditingSv: SharedValue<number>
   nativeKeyboardDirtySv: SharedValue<number>
   keyboard: { height: SharedValue<number>; state: SharedValue<number> }
@@ -31,6 +32,7 @@ export function useAgentChatKeyboardFocusHandlers({
   suppressShowUntilRef,
   enableComposerKeyboardLiftRef,
   isBubbleEditingRef,
+  bottomInsetRef,
   isBubbleEditingSv,
   nativeKeyboardDirtySv,
   keyboard,
@@ -54,7 +56,12 @@ export function useAgentChatKeyboardFocusHandlers({
     if (Keyboard.isVisible?.() !== true) return
     // Android 键盘正在收起动画（state=3）时，Keyboard.isVisible() 尚未清零；切勿用陈旧 metrics 抢跑抬升后再被下一 CLOSING 帧拍底
     if (Platform.OS === 'android' && keyboard.state.value === 3) return
-    const rawHeight = readKeyboardHeightFromMetrics() || keyboard.height.value
+    // 原生 Reanimated 已干净稳定在 OPEN(2) 且有正高度时，以实时高度为准；
+    // Android Keyboard.metrics() 在键盘展开后不会随联想栏/面板增高而刷新，禁止用旧值反盖导致输入栏下沉。
+    const nativeSettledOpen = keyboard.state.value === 2 && keyboard.height.value > 0
+    const rawHeight = nativeSettledOpen
+      ? keyboard.height.value
+      : readKeyboardHeightFromMetrics(bottomInsetRef.current) || keyboard.height.value
     if (rawHeight > 0) {
       const nativeActivelyOpening =
         Platform.OS === 'android' && keyboard.state.value === 1 && keyboard.height.value > 0
@@ -75,6 +82,7 @@ export function useAgentChatKeyboardFocusHandlers({
     }
   }, [
     applyComposerLift,
+    bottomInsetRef,
     closingAnimActiveSv,
     composerFocusedRef,
     composerFocusedSv,

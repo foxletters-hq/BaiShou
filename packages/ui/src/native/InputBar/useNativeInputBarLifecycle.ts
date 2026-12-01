@@ -428,8 +428,12 @@ export function useNativeInputBarLifecycle({
     clearScheduledFocusRestore()
     closePlusPanel()
     // 禁止在尚未真正获得原生焦点时提前置位 onInputFocus（否则滑离或聚焦失败永不触发 onBlur 会造成悬空留白）；
-    // 仅当原生 TextInput 本身已持焦但软键盘曾被隐藏、点击不会重复派发 onFocus 时同步通知。
-    if (inputRef.current?.isFocused?.()) {
+    // 仅当原生 TextInput 本身已持焦但 JS 焦点未同步或软键盘曾被隐藏、点击不会重复派发 onFocus 时同步通知；
+    // 若已聚焦且软键盘已可见，点击文本只是移动光标，严禁重复触发 onInputFocus 造成列表跳动或误覆盖键盘高度。
+    if (
+      inputRef.current?.isFocused?.() &&
+      (!isFocusedRef.current || Keyboard.isVisible?.() !== true)
+    ) {
       markComposerFocused()
       onInputFocus?.()
     }
@@ -438,6 +442,7 @@ export function useNativeInputBarLifecycle({
     closePlusPanel,
     composerEnabled,
     inputRef,
+    isFocusedRef,
     markComposerFocused,
     onInputFocus
   ])

@@ -16,10 +16,15 @@ import {
   pickWeakestReasoningEffort,
   isReasoningEffortBlacklistedModel,
   isKimiThinkingControlModel,
-  isDeepSeekV4Model
+  isDeepSeekV4Model,
+  isDoubaoSeedReasoningModel,
+  listDoubaoSeedReasoningEfforts
 } from '../reasoning-effort'
 import { isOpenAiStyleReasoningModel } from '../model-capabilities'
-import { resetReasoningCatalogForTests } from '../reasoning-catalog-store'
+import {
+  applyReasoningCatalogPayload,
+  resetReasoningCatalogForTests
+} from '../reasoning-catalog-store'
 
 describe('reasoning-effort', () => {
   beforeEach(() => {
@@ -254,5 +259,48 @@ describe('reasoning-effort', () => {
         max: 31999
       }
     )
+  })
+
+  it('preserves minimal|low|medium|high for Doubao Seed models even when catalog drops minimal', () => {
+    for (const modelId of [
+      'doubao-seed-character-260628',
+      'doubao-seed-2-0-lite-260428',
+      'doubao-seed-2-1-pro-260915',
+      'doubao-seed-evolving',
+      'doubao-seed-2.0-mini',
+      'dola-seed-2-1-turbo-260628'
+    ]) {
+      expect(isDoubaoSeedReasoningModel(modelId)).toBe(true)
+      expect(listDoubaoSeedReasoningEfforts(modelId)).toEqual(['minimal', 'low', 'medium', 'high'])
+      expect(isReasoningCapableModel(modelId, 'doubao')).toBe(true)
+    }
+
+    for (const nonReasoningModel of [
+      'doubao-seed-character-251128',
+      'doubao-seed-translation-250915',
+      'doubao-seedance-2-5-260628',
+      'doubao-seed3d-1-0-250928',
+      'doubao-embedding-vision-251215',
+      'doubao-seed-1-6-flash-250828',
+      'doubao-pro-32k'
+    ]) {
+      expect(isDoubaoSeedReasoningModel(nonReasoningModel)).toBe(false)
+      expect(getReasoningControlForModel(nonReasoningModel, 'doubao').mode).toBe('none')
+    }
+
+    applyReasoningCatalogPayload({
+      byProvider: {
+        doubao: {
+          'doubao-seed-character-260628': { values: ['none', 'low', 'medium', 'high'] }
+        }
+      },
+      byModelId: {
+        'doubao-seed-character-260628': { values: ['none', 'low', 'medium', 'high'] }
+      }
+    })
+
+    const ctl = getReasoningControlForModel('doubao-seed-character-260628', 'doubao')
+    expect(ctl.mode).toBe('effort')
+    expect(ctl.efforts).toEqual(['minimal', 'low', 'medium', 'high'])
   })
 })

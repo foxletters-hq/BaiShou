@@ -429,10 +429,10 @@ export function useAgentStreamActions({
           onInvalidateSessionMessages
         })
         if (currentSessionId) {
-          await services.sessionManager.flushSessionToDisk(currentSessionId)
           if (needsReload) {
             await reloadMessagesFromDb(currentSessionId, { preserveWindow: true })
           }
+          await services.sessionManager.flushSessionToDisk(currentSessionId)
         }
       } catch (e) {
         console.error('Failed to save assistant message edit', e)

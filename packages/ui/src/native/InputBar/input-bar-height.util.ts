@@ -132,16 +132,16 @@ export function resolveExpandedInputMaxHeight(windowHeight: number): number {
 }
 
 /**
- * 仅在聚焦且（已展开 / 至少两行 / 超过 36 字符）时展示右上角全屏展开按钮，保持单行胶囊清爽。
+ * 只要输入内容达到可展开条件（已展开 / 至少两行 / 超过 36 字符）即常态展示右上角缩放按钮，
+ * 不随键盘收起或失焦而闪隐，避免失焦/聚焦切换时挤压输入宽度引起正文重排；单行短文本仍保持清爽隐藏。
  */
 export function shouldShowComposerExpandToggle(params: {
-  isFocused: boolean
+  isFocused?: boolean
   isExpanded: boolean
   text: string
   contentHeight: number
 }): boolean {
-  const { isFocused, isExpanded, text, contentHeight } = params
-  if (!isFocused) return false
+  const { isExpanded, text, contentHeight } = params
   if (isExpanded) return true
   if (text.includes('\n')) return true
   if (Array.from(text).length > EXPAND_TOGGLE_CHAR_THRESHOLD) return true

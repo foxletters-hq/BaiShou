@@ -17,6 +17,7 @@ export function createDiaryServiceHarness() {
     findById: vi.fn(),
     findByDate: vi.fn(),
     listAll: vi.fn().mockResolvedValue([]),
+    listFiltered: vi.fn().mockResolvedValue([]),
     listForEmbedDetection: vi.fn().mockResolvedValue([]),
     count: vi.fn().mockResolvedValue(0)
   } as any

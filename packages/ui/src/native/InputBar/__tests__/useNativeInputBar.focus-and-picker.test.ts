@@ -434,6 +434,24 @@ describe('useNativeInputBar focus management & album picker return lifecycle', (
     })
     expect(onInputFocus).toHaveBeenCalledTimes(1)
 
+    // 已完成聚焦且软键盘已可见时，点击文本移动光标触发 handleInputPressIn 不得重复调用 onInputFocus
+    act(() => {
+      result.current.handleInputFocus()
+    })
+    mockKeyboard._visible = true
+    onInputFocus.mockClear()
+    act(() => {
+      result.current.handleInputPressIn()
+    })
+    expect(onInputFocus).not.toHaveBeenCalled()
+
+    // 若软键盘被外部隐藏但原生仍保留焦点，再次点击文本时必须重新通知 onInputFocus
+    mockKeyboard._visible = false
+    act(() => {
+      result.current.handleInputPressIn()
+    })
+    expect(onInputFocus).toHaveBeenCalledTimes(1)
+
     // Android keyboardDidHide 且键盘不可见时：blur 原生输入框并通知 onInputBlur 复位
     onInputBlur.mockClear()
     act(() => {

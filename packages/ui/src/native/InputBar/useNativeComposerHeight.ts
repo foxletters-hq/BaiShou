@@ -28,8 +28,9 @@ export function useNativeComposerHeight(params: {
   isFocused: boolean
   isExpanded: boolean
   setIsExpanded: React.Dispatch<React.SetStateAction<boolean>>
+  onBeforeExpand?: () => void
 }) {
-  const { text, textRef, isFocused, isExpanded, setIsExpanded } = params
+  const { text, textRef, isFocused, isExpanded, setIsExpanded, onBeforeExpand } = params
   const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions()
   const [measuredFrameWidth, setMeasuredFrameWidth] = useState(0)
   const contentHeightRef = useRef(INPUT_MIN_HEIGHT)
@@ -52,10 +53,10 @@ export function useNativeComposerHeight(params: {
   const inputHeightSv = useSharedValue(INPUT_MIN_HEIGHT)
   const lastTargetHeightRef = useRef(INPUT_MIN_HEIGHT)
 
-  const inputMaxHeight = !isFocused
-    ? INPUT_MAX_HEIGHT_UNFOCUSED
-    : isExpanded
-      ? resolveExpandedInputMaxHeight(windowHeight)
+  const inputMaxHeight = isExpanded
+    ? resolveExpandedInputMaxHeight(windowHeight)
+    : !isFocused
+      ? INPUT_MAX_HEIGHT_UNFOCUSED
       : INPUT_MAX_HEIGHT_COLLAPSED
 
   const animateInputHeight = useCallback(
@@ -160,10 +161,14 @@ export function useNativeComposerHeight(params: {
     animateInputHeight(INPUT_MIN_HEIGHT, true)
   }, [animateInputHeight])
 
-  const toggleExpand = useCallback(() => setIsExpanded((prev) => !prev), [setIsExpanded])
+  const toggleExpand = useCallback(() => {
+    if (!isExpandedRef.current) {
+      onBeforeExpand?.()
+    }
+    setIsExpanded((prev) => !prev)
+  }, [onBeforeExpand, setIsExpanded])
 
   const showExpandToggle = shouldShowComposerExpandToggle({
-    isFocused,
     isExpanded,
     text,
     contentHeight: Math.max(contentHeightRef.current, inputHeight)

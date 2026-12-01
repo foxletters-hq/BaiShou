@@ -1,4 +1,5 @@
 import { eq, and, gte, inArray, sql } from 'drizzle-orm'
+import { normalizePartData, sortAgentMessageParts } from '@baishou/shared'
 import type { AppDatabase } from '../types'
 import { agentMessagesTable as messagesTbl } from '../schema/agent-messages'
 import { agentPartsTable as partsTbl } from '../schema/agent-parts'
@@ -318,6 +319,23 @@ export async function clearCompactionMarkersFromOrderIndexDb(
   }
 }
 
+function isVisibleEditableTextPart(data: Record<string, unknown>): boolean {
+  if (Boolean(data.isReasoning)) return false
+  if (typeof data.streamStatus === 'string' && data.streamStatus.trim().length > 0) return false
+  return true
+}
+
+function buildEditedTextPartData(
+  existing: Record<string, unknown>,
+  newText: string
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...existing, text: newText }
+  delete next.displayText
+  delete next.content
+  delete next.isReasoning
+  return next
+}
+
 export async function updateMessageTextPartDb(
   db: AppDatabase,
   messageId: string,
@@ -325,50 +343,89 @@ export async function updateMessageTextPartDb(
 ): Promise<void> {
   const hasFts = await hasAgentMessagesFtsTable(db)
   const rows = await db
-    .select({ id: partsTbl.id })
+    .select({ id: partsTbl.id, data: partsTbl.data, createdAt: partsTbl.createdAt })
     .from(partsTbl)
     .where(and(eq(partsTbl.messageId, messageId), eq(partsTbl.type, 'text')))
-    .limit(1)
-  const nextData = { text: newText }
 
-  if (rows.length > 0) {
-    const partId = rows[0]!.id
-    if (hasFts && usesSyncTransaction(db)) {
+  const visibleRows: Array<{
+    id: string
+    type: 'text'
+    data: Record<string, unknown>
+    createdAt: Date | null
+  }> = []
+  for (const row of rows) {
+    const data = normalizePartData(row.data)
+    if (isVisibleEditableTextPart(data)) {
+      visibleRows.push({ id: row.id, type: 'text', data, createdAt: row.createdAt })
+    }
+  }
+
+  if (visibleRows.length > 0) {
+    const ordered = sortAgentMessageParts(visibleRows)
+    const target = ordered[ordered.length - 1]!
+    const extraIds = ordered.slice(0, -1).map((r) => r.id)
+    const nextData = buildEditedTextPartData(target.data, newText)
+    const deleteExistingIds = [target.id, ...extraIds]
+
+    if (usesSyncTransaction(db) && (hasFts || extraIds.length > 0)) {
       await (
         db as unknown as { transaction: (fn: (tx: unknown) => void) => Promise<void> }
       ).transaction((rawTx) => {
         const tx = rawTx as {
           update: AppDatabase['update']
+          delete: AppDatabase['delete']
           run: (query: ReturnType<typeof sql>) => void
         }
         ;(
-          tx.update(partsTbl).set({ data: nextData }).where(eq(partsTbl.id, partId)) as unknown as {
+          tx
+            .update(partsTbl)
+            .set({ data: nextData })
+            .where(eq(partsTbl.id, target.id)) as unknown as {
             run: () => void
           }
         ).run()
-        syncAgentPartsFtsSync(tx, [{ id: partId, type: 'text', data: nextData }], {
-          deleteExistingIds: [partId]
-        })
+        if (extraIds.length > 0) {
+          ;(
+            tx.delete(partsTbl).where(inArray(partsTbl.id, extraIds)) as unknown as {
+              run: () => void
+            }
+          ).run()
+        }
+        if (hasFts) {
+          syncAgentPartsFtsSync(tx, [{ id: target.id, type: 'text', data: nextData }], {
+            deleteExistingIds
+          })
+        }
       })
       return
     }
-    if (hasFts && typeof db.transaction === 'function') {
+    if (typeof db.transaction === 'function' && (hasFts || extraIds.length > 0)) {
       await db.transaction(async (tx) => {
-        await tx.update(partsTbl).set({ data: nextData }).where(eq(partsTbl.id, partId))
-        await syncAgentPartsFtsAsync(tx, [{ id: partId, type: 'text', data: nextData }], {
-          deleteExistingIds: [partId]
-        })
+        await tx.update(partsTbl).set({ data: nextData }).where(eq(partsTbl.id, target.id))
+        if (extraIds.length > 0) {
+          await tx.delete(partsTbl).where(inArray(partsTbl.id, extraIds))
+        }
+        if (hasFts) {
+          await syncAgentPartsFtsAsync(tx, [{ id: target.id, type: 'text', data: nextData }], {
+            deleteExistingIds
+          })
+        }
       })
       return
     }
-    await db.update(partsTbl).set({ data: nextData }).where(eq(partsTbl.id, partId))
+    await db.update(partsTbl).set({ data: nextData }).where(eq(partsTbl.id, target.id))
+    if (extraIds.length > 0) {
+      await db.delete(partsTbl).where(inArray(partsTbl.id, extraIds))
+    }
     if (hasFts) {
-      await syncAgentPartsFtsAsync(db, [{ id: partId, type: 'text', data: nextData }], {
-        deleteExistingIds: [partId]
+      await syncAgentPartsFtsAsync(db, [{ id: target.id, type: 'text', data: nextData }], {
+        deleteExistingIds
       })
     }
     return
   }
+
+  const nextData = { text: newText }
 
   const parent = await db
     .select({ sessionId: messagesTbl.sessionId })

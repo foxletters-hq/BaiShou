@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
-import { AppState, Keyboard } from 'react-native'
+import { AppState, Keyboard, Platform } from 'react-native'
 import { sharedTokens } from '@baishou/ui/theme/tokens'
 
 export interface UseAgentChatKeyboardInsetsParams {
   tabBarHeight: number
+  /** 底部系统导航栏/手势条安全区高度（用于把 Android Edge-to-Edge 的 JS 键盘高度还原到屏幕物理底边坐标系） */
+  bottomInset?: number
   inputDockHeight: number
   isBubbleEditing: boolean
   /** 为 false 时主输入栏不随键盘上移（侧边栏/弹层打开时） */
@@ -39,9 +41,29 @@ export const STALLED_CLOSE_PEAK_RATIO = 0.45
 /** Android IME 切换面板时单帧瞬态 0 高度毛刺保护的前帧最低高度阈值 */
 export const TRANSIENT_ZERO_GUARD_MIN_PREV_HEIGHT = 150
 
-export function readKeyboardHeightFromMetrics(): number {
+/**
+ * 将 RN JS 侧 Keyboard 事件 / Keyboard.metrics() 上报的高度归一化到与 Reanimated
+ * `useAnimatedKeyboard()` 一致的屏幕物理底边坐标系：
+ * - Android Edge-to-Edge 下，`ReactRootView.java` 上报 `imeInsets.bottom - systemBars.bottom`
+ *   （已扣除底部系统导航栏/手势条高度 `bottomInset`），而 Reanimated 4 (`isNavigationBarTranslucent=true`)
+ *   上报完整的 `imeInsets.bottom`；底部 Tab Bar 高度已包含 `bottomInset`，若直接用 JS 高度减
+ *   `tabBarHeight` 会重复扣除 `bottomInset`（三键导航约 42~50dp），导致输入栏下沉藏进键盘后方。
+ * - iOS 下 `keyboardWillShow` 与 Reanimated 均从屏幕物理底边起算，无需叠加。
+ */
+export function normalizeJsKeyboardHeight(
+  rawJsHeight: number,
+  bottomInset = 0,
+  platformOS: string = Platform.OS
+): number {
+  if (!Number.isFinite(rawJsHeight) || rawJsHeight <= 0) return 0
+  if (platformOS !== 'android') return rawJsHeight
+  const safeBottomInset = Number.isFinite(bottomInset) && bottomInset > 0 ? bottomInset : 0
+  return rawJsHeight + safeBottomInset
+}
+
+export function readKeyboardHeightFromMetrics(bottomInset = 0): number {
   const metrics = Keyboard.metrics()
-  return metrics?.height ?? 0
+  return normalizeJsKeyboardHeight(metrics?.height ?? 0, bottomInset)
 }
 
 export function computeComposerInset(rawHeight: number, tabBarHeight: number): number {

@@ -14,6 +14,7 @@ import { useAgentComposerExtras } from './useAgentComposerExtras'
 import { useAgentStore } from '@baishou/store'
 import { useTranslation } from 'react-i18next'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useBaishou } from '../../../providers/BaishouProvider'
 import { useAgentUI } from '../../../hooks/useAgentUI'
 import { useAgentChatKeyboardInsets } from '../../../hooks/useAgentChatKeyboardInsets'
@@ -48,6 +49,7 @@ export function useAgentScreenController() {
   const toggleSearchMode = useAgentStore((s) => s.toggleSearchMode)
   const { colors, isDark } = useNativeTheme()
   const tabBarHeight = useBottomTabBarHeight()
+  const { bottom: bottomInset } = useSafeAreaInsets()
   const [isBubbleEditing, setIsBubbleEditing] = useState(false)
   const { lookbackMonths: recallLookbackMonths, setLookbackMonths: setRecallLookbackMonths } =
     usePersistedSharedMemoryLookback()
@@ -235,6 +237,7 @@ export function useAgentScreenController() {
     resetKeyboardInset
   } = useAgentChatKeyboardInsets({
     tabBarHeight,
+    bottomInset,
     inputDockHeight: INPUT_DOCK_HEIGHT,
     isBubbleEditing,
     enableComposerKeyboardLift: composerKeyboardLiftEnabled,
@@ -260,6 +263,7 @@ export function useAgentScreenController() {
     setDrawerPrewarmRequested,
     keyboardInset,
     tabBarHeight,
+    bottomInset,
     resetKeyboardInset
   })
 

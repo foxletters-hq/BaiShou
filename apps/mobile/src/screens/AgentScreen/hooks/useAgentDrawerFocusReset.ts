@@ -3,6 +3,10 @@ import { useFocusEffect } from 'expo-router'
 import { Dimensions, Keyboard } from 'react-native'
 import { cancelAnimation, type SharedValue } from 'react-native-reanimated'
 import type { InputBarRef } from '@baishou/ui/native'
+import {
+  computeComposerInset,
+  normalizeJsKeyboardHeight
+} from '../../../hooks/agent-chat-keyboard-insets.helpers'
 
 export interface UseAgentDrawerFocusResetParams {
   inputBarRef: RefObject<InputBarRef | null>
@@ -12,6 +16,7 @@ export interface UseAgentDrawerFocusResetParams {
   setDrawerPrewarmRequested: Dispatch<SetStateAction<boolean>>
   keyboardInset: number
   tabBarHeight: number
+  bottomInset?: number
   resetKeyboardInset: (options?: { immediate?: boolean }) => void
 }
 
@@ -23,6 +28,7 @@ export function useAgentDrawerFocusReset({
   setDrawerPrewarmRequested,
   keyboardInset,
   tabBarHeight,
+  bottomInset = 0,
   resetKeyboardInset
 }: UseAgentDrawerFocusResetParams) {
   const resetKeyboardInsetRef = useRef(resetKeyboardInset)
@@ -57,10 +63,11 @@ export function useAgentDrawerFocusReset({
     const windowHeight = Dimensions.get('window').height
     const metrics = Keyboard.metrics()
     if (!metrics) return keyboardInset
-    const rawHeight =
+    const rawJsHeight =
       metrics.height > 0 ? metrics.height : metrics.screenY > 0 ? windowHeight - metrics.screenY : 0
-    return Math.max(0, Math.ceil(rawHeight) - tabBarHeight)
-  }, [keyboardInset, tabBarHeight])
+    const normalizedHeight = normalizeJsKeyboardHeight(rawJsHeight, bottomInset)
+    return computeComposerInset(normalizedHeight, tabBarHeight)
+  }, [bottomInset, keyboardInset, tabBarHeight])
 
   return { handleDrawerDragStart, readKeyboardInset }
 }

@@ -271,6 +271,7 @@ export async function generateSummaryTextFromModel(options: {
   onFirstOutput?: () => void
   onTextDelta?: (text: string) => void
   onReasoningDelta?: (reasoning: string) => void
+  headers?: Record<string, string>
   providerOptions?: Record<string, Record<string, unknown>>
 }): Promise<string> {
   const streamResult = streamText({
@@ -281,6 +282,7 @@ export async function generateSummaryTextFromModel(options: {
     abortSignal: options.abortController.signal,
     experimental_telemetry: { isEnabled: false },
     onError: () => {},
+    ...(options.headers ? { headers: options.headers } : {}),
     ...(options.providerOptions ? { providerOptions: options.providerOptions } : {})
   } as never)
 

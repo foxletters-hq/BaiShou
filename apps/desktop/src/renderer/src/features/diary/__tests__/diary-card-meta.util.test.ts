@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { composeDiaryEditorContent, countDiaryNetWords } from '@baishou/shared'
-import { normalizeLoadedDiaryEntry } from '@baishou/ui'
+import { normalizeLoadedDiaryEntry } from '@baishou/ui/desktop/DiaryEditor/diary-editor-baseline.utils'
 import {
   DIARY_VIEW_MODE_STORAGE_KEY,
   extractDiaryEntryMeta,

@@ -2,6 +2,7 @@ import { streamText } from 'ai'
 import { GRAPH_EDGE_TYPES, GRAPH_NODE_TYPES } from '@baishou/database/shared'
 import {
   buildDefaultReasoningOptions,
+  encodeOpenAiThinkingInjectHeaders,
   runWithOpenAiThinkingInjectAsync,
   wrapLanguageModelWithMiddlewares
 } from '@baishou/ai'
@@ -223,6 +224,7 @@ export function createDefaultGraphExtractLlm(deps: GraphExtractLlmDeps): GraphEx
       effort: normalizedEffort,
       small: normalizedEffort === 'auto'
     })
+    const injectHeaders = encodeOpenAiThinkingInjectHeaders(builtReasoning.openAiThinkingInject)
     return runWithOpenAiThinkingInjectAsync(builtReasoning.openAiThinkingInject, async () => {
       const abortController = new AbortController()
       const onUserAbort = () => abortController.abort()
@@ -247,6 +249,7 @@ export function createDefaultGraphExtractLlm(deps: GraphExtractLlmDeps): GraphEx
         abortSignal: abortController.signal,
         experimental_telemetry: { isEnabled: false },
         onError: () => {},
+        ...(injectHeaders ? { headers: injectHeaders } : {}),
         ...(builtReasoning.providerOptions
           ? { providerOptions: builtReasoning.providerOptions as never }
           : {})

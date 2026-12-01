@@ -6,6 +6,7 @@ import {
   computeComposerInset,
   evaluateNativeKeyboardFrame,
   isSettledZeroKeyboardState,
+  normalizeJsKeyboardHeight,
   resolveEffectiveKeyboardHeight,
   shouldClearNativeKeyboardDirty,
   shouldLiftComposerForKeyboard
@@ -79,6 +80,17 @@ describe('agent-chat-keyboard-insets.helpers', () => {
   it('subtracts tabBarHeight cleanly in computeComposerInset', () => {
     expect(computeComposerInset(300, 56)).toBe(244)
     expect(computeComposerInset(40, 56)).toBe(0)
+  })
+
+  it('normalizes Android edge-to-edge JS keyboard height with bottomInset while keeping iOS and zero heights untouched', () => {
+    // Android 三键导航（bottomInset=42）：ReactRootView 上报 imeInsets - systemBars，需补回 bottomInset
+    expect(normalizeJsKeyboardHeight(285, 42, 'android')).toBe(327)
+    // Android 隐藏手势条（bottomInset=0）：不产生额外偏移
+    expect(normalizeJsKeyboardHeight(327, 0, 'android')).toBe(327)
+    // 键盘关闭（height=0）：严禁误加 bottomInset 造成悬空
+    expect(normalizeJsKeyboardHeight(0, 42, 'android')).toBe(0)
+    // iOS 物理底边坐标系：原样返回不叠加 home indicator
+    expect(normalizeJsKeyboardHeight(336, 34, 'ios')).toBe(336)
   })
 
   it('never lifts composer when input is unfocused even if stale keyboard height remains after background resume', () => {

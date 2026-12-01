@@ -3,6 +3,7 @@ import { Keyboard, Platform, type KeyboardEvent } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import {
   BLUR_DISMISS_ANIM_MS,
+  normalizeJsKeyboardHeight,
   readKeyboardHeightFromMetrics,
   useKeyboardAppStateSync
 } from './agent-chat-keyboard-insets.helpers'
@@ -20,6 +21,7 @@ export interface UseAgentChatKeyboardEventsParams {
   }
   enableComposerKeyboardLift: boolean
   isBubbleEditing: boolean
+  bottomInsetRef: MutableRefObject<number>
   composerFocusedRef: MutableRefObject<boolean>
   isNativeInputFocusedRef: MutableRefObject<(() => boolean) | undefined>
   onKeyboardShowRef: MutableRefObject<(() => void) | undefined>
@@ -48,6 +50,7 @@ export function useAgentChatKeyboardEvents({
   keyboard,
   enableComposerKeyboardLift,
   isBubbleEditing,
+  bottomInsetRef,
   composerFocusedRef,
   isNativeInputFocusedRef,
   onKeyboardShowRef,
@@ -71,7 +74,7 @@ export function useAgentChatKeyboardEvents({
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
 
     const onShow = (event: KeyboardEvent) => {
-      const height = event.endCoordinates.height
+      const height = normalizeJsKeyboardHeight(event.endCoordinates.height, bottomInsetRef.current)
       if (height <= 0) return
       const now = Date.now()
       if (now < suppressShowUntilRef.current) return
@@ -99,6 +102,11 @@ export function useAgentChatKeyboardEvents({
         nativeKeyboardDirtySv.value === 0 &&
         keyboard.state.value === 1 &&
         keyboard.height.value > 0
+      const nativeAlreadyOpen =
+        Platform.OS === 'android' &&
+        nativeKeyboardDirtySv.value === 0 &&
+        keyboard.state.value === 2 &&
+        keyboard.height.value > 0
       if (
         !nativeActivelyOpening &&
         (keyboard.height.value <= 0 ||
@@ -108,23 +116,24 @@ export function useAgentChatKeyboardEvents({
         keyboardMotionSv.value = 1
         jsFallbackActiveSv.value = 1
       }
+      const effectiveShowHeight = nativeAlreadyOpen ? keyboard.height.value : height
       closingAnimActiveSv.value = 0
-      fallbackKeyboardHeightSv.value = height
+      fallbackKeyboardHeightSv.value = effectiveShowHeight
       peakKeyboardHeightSv.value = Math.max(
         peakKeyboardHeightSv.value,
-        height,
+        effectiveShowHeight,
         nativeKeyboardDirtySv.value === 1 ? 0 : keyboard.height.value
       )
       keyboardVisibleSv.value = 1
-      syncKeyboardInset(height)
+      syncKeyboardInset(effectiveShowHeight)
       if (enableComposerKeyboardLift && !isBubbleEditing) {
         // 若 Android WindowInsetsAnimationCompat 已在流畅上行，不抢跑跳满高再被下一帧拉回，交由原生动画跟帧
         if (!nativeActivelyOpening) {
-          applyComposerLift(height)
+          applyComposerLift(effectiveShowHeight)
         }
         onKeyboardShowRef.current?.()
       } else if (isBubbleEditing) {
-        applyListSpacerForBubbleEdit(height, event.duration ?? 250)
+        applyListSpacerForBubbleEdit(effectiveShowHeight, event.duration ?? 250)
       }
     }
 
@@ -164,6 +173,7 @@ export function useAgentChatKeyboardEvents({
       didHideExtraSub?.remove()
     }
   }, [
+    bottomInsetRef,
     composerFocusedRef,
     composerFocusedSv,
     closingAnimActiveSv,
@@ -222,7 +232,10 @@ export function useAgentChatKeyboardEvents({
         !isBubbleEditing &&
         Keyboard.isVisible?.() === true
       ) {
-        const rawHeight = readKeyboardHeightFromMetrics() || keyboard.height.value
+        const nativeSettledOpen = keyboard.state.value === 2 && keyboard.height.value > 0
+        const rawHeight = nativeSettledOpen
+          ? keyboard.height.value
+          : readKeyboardHeightFromMetrics(bottomInsetRef.current) || keyboard.height.value
         if (rawHeight > 0) {
           if (keyboard.height.value <= 0 || keyboard.state.value === 4) {
             keyboardMotionSv.value = 1
@@ -242,6 +255,7 @@ export function useAgentChatKeyboardEvents({
     }
   }, [
     applyComposerLift,
+    bottomInsetRef,
     composerFocusedRef,
     composerFocusedSv,
     enableComposerKeyboardLift,
