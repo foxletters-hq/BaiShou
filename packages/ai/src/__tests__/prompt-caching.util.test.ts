@@ -1,0 +1,318 @@
+import { describe, it, expect } from 'vitest'
+import type { ModelMessage } from 'ai'
+import {
+  ANTHROPIC_BREAKPOINT_CAP,
+  INLINE_CACHE_PROVIDER_OPTIONS,
+  applyInlineCacheMarkersToMessages,
+  applyInlineCacheMarkersToSystem,
+  applyInlineCacheMarkersToTools,
+  buildPromptCacheProviderOptions,
+  isClaudeModel,
+  normalizePromptCacheKey,
+  resolveCachingStrategy
+} from '../middleware/prompt-caching.util'
+
+describe('prompt-caching.util', () => {
+  describe('resolveCachingStrategy', () => {
+    it('enables inline markers for anthropic', () => {
+      expect(
+        resolveCachingStrategy({ providerType: 'anthropic', modelId: 'claude-3-5-sonnet' })
+      ).toEqual({
+        inlineMarkers: true,
+        promptCacheKey: false
+      })
+    })
+
+    it('enables promptCacheKey for openai-compatible providers', () => {
+      expect(
+        resolveCachingStrategy({
+          providerType: 'deepseek',
+          modelId: 'deepseek-chat',
+          sessionId: 'sess-1'
+        })
+      ).toEqual({
+        inlineMarkers: false,
+        promptCacheKey: true
+      })
+    })
+
+    it('enables both for claude on openrouter', () => {
+      expect(
+        resolveCachingStrategy({
+          providerType: 'openrouter',
+          modelId: 'anthropic/claude-3.5-sonnet',
+          sessionId: 'sess-1'
+        })
+      ).toEqual({
+        inlineMarkers: true,
+        promptCacheKey: true
+      })
+    })
+
+    it('skips markers for gemini', () => {
+      expect(
+        resolveCachingStrategy({ providerType: 'gemini', modelId: 'gemini-2.5-flash' })
+      ).toEqual({
+        inlineMarkers: false,
+        promptCacheKey: false
+      })
+    })
+
+    it('respects cachePolicy none', () => {
+      expect(
+        resolveCachingStrategy({
+          providerType: 'anthropic',
+          modelId: 'claude-3-5-sonnet',
+          cachePolicy: 'none'
+        })
+      ).toEqual({
+        inlineMarkers: false,
+        promptCacheKey: false
+      })
+    })
+  })
+
+  describe('isClaudeModel', () => {
+    it('detects claude model ids', () => {
+      expect(isClaudeModel('anthropic/claude-sonnet-4')).toBe(true)
+      expect(isClaudeModel('gpt-4o')).toBe(false)
+    })
+  })
+
+  describe('normalizePromptCacheKey', () => {
+    it('strips ses_ prefix and caps length', () => {
+      expect(normalizePromptCacheKey('ses_abc123')).toBe('abc123')
+      expect(normalizePromptCacheKey('x'.repeat(80)).length).toBe(64)
+    })
+  })
+
+  describe('applyInlineCacheMarkersToSystem', () => {
+    it('wraps string system prompt with cache providerOptions', () => {
+      const result = applyInlineCacheMarkersToSystem('You are helpful', {
+        providerType: 'anthropic',
+        modelId: 'claude-3-5-sonnet'
+      }) as { providerOptions: Record<string, unknown> }
+
+      expect(result.providerOptions.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+    })
+
+    it('marks the last element when system is an array instead of treating array as plain object', () => {
+      const result = applyInlineCacheMarkersToSystem(
+        [
+          { type: 'text', text: 'Part 1' },
+          { type: 'text', text: 'Part 2' }
+        ],
+        {
+          providerType: 'anthropic',
+          modelId: 'claude-3-5-sonnet'
+        }
+      ) as Array<{ type: string; text: string; providerOptions?: Record<string, unknown> }>
+
+      expect(Array.isArray(result)).toBe(true)
+      expect(result).toHaveLength(2)
+      expect(result[0]?.providerOptions).toBeUndefined()
+      expect(result[1]?.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+    })
+  })
+
+  describe('applyInlineCacheMarkersToMessages', () => {
+    it('marks latest user message for anthropic', () => {
+      const messages: ModelMessage[] = [
+        { role: 'user', content: 'first' },
+        { role: 'assistant', content: 'hi' },
+        { role: 'user', content: 'second' }
+      ]
+
+      const result = applyInlineCacheMarkersToMessages(
+        messages,
+        { providerType: 'anthropic', modelId: 'claude-3-5-sonnet' },
+        { remaining: ANTHROPIC_BREAKPOINT_CAP }
+      )
+
+      const lastUser = result[2] as { providerOptions?: Record<string, unknown> }
+      expect(lastUser.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+    })
+
+    it('accounts for pre-marked primary system message and also marks compaction summary system message', () => {
+      const budget = { remaining: ANTHROPIC_BREAKPOINT_CAP }
+      const messages: ModelMessage[] = [
+        {
+          role: 'system',
+          content: 'main system prompt',
+          providerOptions: { ...INLINE_CACHE_PROVIDER_OPTIONS }
+        } as ModelMessage,
+        {
+          role: 'system',
+          content: '[往期对话摘要压缩]：\nsummary'
+        },
+        { role: 'user', content: 'hello' }
+      ]
+
+      const result = applyInlineCacheMarkersToMessages(
+        messages,
+        { providerType: 'anthropic', modelId: 'claude-3-5-sonnet' },
+        budget
+      )
+
+      const summarySys = result[1] as { providerOptions?: Record<string, unknown> }
+      const lastUser = result[2] as { providerOptions?: Record<string, unknown> }
+      expect(summarySys.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      expect(lastUser.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      // 3 breakpoints used: pre-marked system[0] + newly marked system[1] + user[2], leaving 1 for tools
+      expect(budget.remaining).toBe(1)
+    })
+
+    it('marks trailing tool message and previous step anchor in multi-step tool loop while reserving 1 breakpoint for tools', () => {
+      const budget = { remaining: ANTHROPIC_BREAKPOINT_CAP }
+      const messages: ModelMessage[] = [
+        {
+          role: 'system',
+          content: 'main system prompt',
+          providerOptions: { ...INLINE_CACHE_PROVIDER_OPTIONS }
+        } as ModelMessage,
+        { role: 'user', content: 'read my diaries and summarize' },
+        {
+          role: 'assistant',
+          content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'diary_read', input: {} }]
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'c1',
+              toolName: 'diary_read',
+              output: { type: 'text', value: 'large diary body 1' }
+            }
+          ]
+        },
+        {
+          role: 'assistant',
+          content: [{ type: 'tool-call', toolCallId: 'c2', toolName: 'diary_read', input: {} }]
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'c2',
+              toolName: 'diary_read',
+              output: { type: 'text', value: 'large diary body 2' }
+            }
+          ]
+        }
+      ]
+
+      const result = applyInlineCacheMarkersToMessages(
+        messages,
+        { providerType: 'anthropic', modelId: 'claude-sonnet-4-5' },
+        budget
+      )
+
+      const tool1 = result[3] as { providerOptions?: Record<string, unknown> }
+      const tool2 = result[5] as { providerOptions?: Record<string, unknown> }
+      expect(tool2.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      expect(tool1.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      // 3 breakpoints used: system[0] + tool[5] + tool[3], leaving 1 for tools
+      expect(budget.remaining).toBe(1)
+    })
+
+    it('marks trailing tool message without starving tools when dual system breakpoints are already used', () => {
+      const budget = { remaining: ANTHROPIC_BREAKPOINT_CAP }
+      const messages: ModelMessage[] = [
+        {
+          role: 'system',
+          content: 'main system prompt',
+          providerOptions: { ...INLINE_CACHE_PROVIDER_OPTIONS }
+        } as ModelMessage,
+        { role: 'system', content: '[往期对话摘要压缩]：\nsummary' },
+        { role: 'user', content: 'check diary' },
+        {
+          role: 'assistant',
+          content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'diary_read', input: {} }]
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'c1',
+              toolName: 'diary_read',
+              output: { type: 'text', value: 'large diary body' }
+            }
+          ]
+        }
+      ]
+
+      const result = applyInlineCacheMarkersToMessages(
+        messages,
+        { providerType: 'anthropic', modelId: 'claude-sonnet-4-5' },
+        budget
+      )
+
+      const summarySys = result[1] as { providerOptions?: Record<string, unknown> }
+      const userMsg = result[2] as { providerOptions?: Record<string, unknown> }
+      const tailTool = result[4] as { providerOptions?: Record<string, unknown> }
+      expect(summarySys.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      expect(tailTool.providerOptions?.anthropic).toEqual(INLINE_CACHE_PROVIDER_OPTIONS.anthropic)
+      expect(userMsg.providerOptions).toBeUndefined()
+      expect(budget.remaining).toBe(1)
+    })
+  })
+
+  describe('applyInlineCacheMarkersToTools', () => {
+    it('marks last tool definition', () => {
+      const tools = {
+        search: { description: 'search', parameters: {} },
+        memory: { description: 'memory', parameters: {} }
+      }
+
+      const result = applyInlineCacheMarkersToTools(
+        tools,
+        { providerType: 'anthropic', modelId: 'claude-3-5-sonnet' },
+        { remaining: ANTHROPIC_BREAKPOINT_CAP }
+      ) as Record<string, { providerOptions?: Record<string, unknown> }>
+
+      expect(result.memory?.providerOptions?.anthropic).toEqual(
+        INLINE_CACHE_PROVIDER_OPTIONS.anthropic
+      )
+      expect(result.search?.providerOptions).toBeUndefined()
+    })
+  })
+
+  describe('buildPromptCacheProviderOptions', () => {
+    it('sets openai promptCacheKey by default', () => {
+      expect(
+        buildPromptCacheProviderOptions({ providerType: 'openai', modelId: 'gpt-4o' }, 'session-1')
+      ).toEqual({
+        openai: { promptCacheKey: 'session-1', store: false }
+      })
+    })
+
+    it('adds openrouter key for openrouter provider', () => {
+      const opts = buildPromptCacheProviderOptions(
+        { providerType: 'openrouter', modelId: 'gpt-4o' },
+        'session-1'
+      )
+      expect(opts.openrouter).toEqual({ prompt_cache_key: 'session-1' })
+      expect(opts.openaiCompatible).toBeUndefined()
+    })
+
+    it('never injects prompt_cache_key into generic openaiCompatible namespace', () => {
+      for (const providerType of [
+        'deepseek',
+        'ollama',
+        'custom',
+        'dashscope',
+        'openaiCompatible'
+      ]) {
+        const opts = buildPromptCacheProviderOptions(
+          { providerType, modelId: 'deepseek-chat' },
+          'session-1'
+        )
+        expect(opts.openaiCompatible).toBeUndefined()
+        expect(opts.openrouter).toBeUndefined()
+      }
+    })
+  })
+})

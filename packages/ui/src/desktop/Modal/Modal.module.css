@@ -1,0 +1,85 @@
+.overlay {
+  position: fixed;
+  /* Defaults match content card; .baishou-app-content-overlay reinforces with !important */
+  top: var(--app-titlebar-height, 40px);
+  left: var(--app-content-inset-inline, 8px);
+  right: var(--app-content-inset-inline, 8px);
+  bottom: var(--app-content-inset-bottom, 8px);
+  border-radius: var(--app-content-radius, var(--radius-md));
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: var(--bg-overlay);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn var(--duration-fast) ease-out;
+}
+
+.overlayFullWindow {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+}
+
+.modal {
+  background-color: var(--bg-surface-paper);
+  border: 1px solid var(--border-paper-hairline);
+  color: var(--text-primary);
+  border-radius: var(--radius-modal);
+  padding: var(--spacing-lg) var(--spacing-lg);
+  min-width: 400px;
+  max-width: 90vw;
+  max-height: 90vh;
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-family);
+  animation: scaleUp var(--duration-moderate) cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+}
+
+.modalFade {
+  animation: fadeIn var(--duration-fast, var(--duration-fast)) ease-out;
+}
+
+.overlayStatic,
+.modalStatic {
+  animation: none;
+}
+
+.header {
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: var(--spacing-md);
+  color: var(--text-primary);
+}
+
+.body {
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-lg);
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

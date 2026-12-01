@@ -1,0 +1,187 @@
+/* ========================================
+   第四章舞台右侧：接收设备逐篇解密 + 本地重建索引进度
+   ======================================== */
+
+.sync-node--device {
+  gap: 4px;
+  padding: 7px 10px;
+}
+
+.sync-node--device .sync-node-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.sync-node--device .sync-node-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.sync-node--device .sync-node-name strong {
+  font-size: 13px;
+}
+
+.sync-node--device .sync-node-name small {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-recv-list {
+  gap: 3px;
+}
+
+.sync-node--device.is-done {
+  border-color: var(--sync-ok-soft);
+}
+
+.sync-recv {
+  height: 19px;
+  padding: 0 7px;
+  font-size: 11px;
+  opacity: 0.5;
+  border: 1px dashed var(--accent-border);
+}
+
+.sync-recv-name {
+  font-size: 11.5px;
+}
+
+.sync-recv-tag {
+  color: var(--text-muted);
+}
+
+.sync-recv.is-arrived {
+  opacity: 1;
+  border-style: solid;
+  background: var(--surface-elevated-strong);
+  animation: sync-recv-land 0.5s var(--ease-out);
+}
+
+.sync-recv.is-arrived .sync-recv-tag {
+  color: var(--sync-ok);
+}
+
+.sync-rebuild {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated-strong);
+  border: 1px solid var(--accent-border);
+}
+
+.sync-rebuild-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sync-rebuild-row svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.sync-rebuild-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-rebuild-pct {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.sync-progress {
+  position: relative;
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--accent-soft);
+}
+
+.sync-progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent));
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.sync-rebuild-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.is-rebuilding .sync-rebuild-status {
+  color: var(--accent);
+}
+
+.is-done .sync-rebuild-pct,
+.is-done .sync-rebuild-status {
+  color: var(--sync-ok);
+}
+
+.is-done .sync-progress i {
+  background: var(--sync-ok);
+  box-shadow: 0 0 10px var(--sync-ok-soft);
+}
+
+.sync-spin {
+  animation: sync-spin 0.9s linear infinite;
+}
+
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sync-recv-land {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 var(--accent-border-hover);
+  }
+  60% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  100% {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .sync-node--device .sync-node-name small {
+    display: none;
+  }
+  /* 窄屏只保留对勾图标，隐藏「已解密 / 等待」文字 */
+  .sync-recv-tag {
+    font-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-spin,
+  .sync-recv.is-arrived {
+    animation: none;
+  }
+}

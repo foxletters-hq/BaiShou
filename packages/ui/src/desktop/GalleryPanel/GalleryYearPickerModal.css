@@ -1,0 +1,154 @@
+/* 年份选择弹窗 Overlay */
+.gallery-year-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  background-color: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: none;
+}
+
+/* 弹窗卡片 Content */
+.gallery-year-modal-content {
+  width: 420px;
+  max-width: 90vw;
+  background: var(--bg-surface);
+  border-radius: var(--radius-modal);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  padding: var(--spacing-md-plus);
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  overflow: hidden;
+}
+
+.gallery-year-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-sm-plus);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gallery-year-modal-header h3 {
+  font-size: var(--ui-fs-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.gallery-year-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: var(--spacing-xs);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--duration-swift);
+}
+
+.gallery-year-modal-close:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.gallery-year-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.gallery-year-modal-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.gallery-year-modal-body::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: var(--radius-2xs);
+}
+
+/* 全部年份 独立大按钮 */
+.gallery-year-modal-all-btn {
+  width: 100%;
+  padding: var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-lowest);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--duration-swift);
+  text-align: center;
+}
+
+.gallery-year-modal-all-btn:hover {
+  background: var(--bg-surface-high);
+  color: var(--color-primary);
+  border-color: rgba(var(--color-primary-rgb), 0.4);
+}
+
+.gallery-year-modal-all-btn.active {
+  background: var(--color-primary) !important;
+  color: var(--text-on-primary) !important;
+  border-color: var(--color-primary) !important;
+  box-shadow: none;
+}
+
+/* 粘性置顶容器 */
+.gallery-year-modal-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-surface);
+  padding-bottom: var(--spacing-sm);
+  margin-top: -4px;
+}
+
+/* 网格布局 */
+.gallery-year-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-sm);
+  padding-bottom: var(--spacing-sm);
+}
+
+.gallery-year-modal-grid-item {
+  padding: var(--spacing-sm-plus) 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-lowest);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--duration-swift);
+  text-align: center;
+}
+
+.gallery-year-modal-grid-item:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+  border-color: rgba(var(--color-primary-rgb), 0.3);
+}
+
+/* 激活的年份 */
+.gallery-year-modal-grid-item.active {
+  background: var(--color-primary) !important;
+  color: var(--text-on-primary) !important;
+  border-color: var(--color-primary) !important;
+  font-weight: 600;
+  box-shadow: none;
+}

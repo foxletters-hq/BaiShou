@@ -1,0 +1,95 @@
+/* `/` Skill 与 `@` 文件引用选择浮层：名称 + 描述，键盘可上下选择 */
+.skillSlashPicker {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  max-width: min(560px, 100%);
+  max-height: 280px;
+  margin-bottom: var(--spacing-sm);
+  padding: var(--spacing-xs-plus);
+  overflow-y: auto;
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  border-radius: var(--radius-control);
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  box-sizing: border-box;
+}
+
+.skillSlashItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-sm-plus);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.skillSlashItemSelected,
+.skillSlashItem:hover {
+  background: var(--menu-popup-item-hover-bg, var(--bg-surface-high));
+}
+
+.skillSlashIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--text-secondary);
+}
+
+.skillSlashName {
+  flex-shrink: 0;
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.skillSlashBadge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--spacing-xs);
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--border-muted));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface-high));
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-primary);
+}
+
+.skillSlashEmpty {
+  margin: 0;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  font-size: var(--ui-fs-sm);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+.skillSlashDesc {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ui-fs-sm);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

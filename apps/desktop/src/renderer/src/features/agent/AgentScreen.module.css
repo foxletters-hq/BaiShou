@@ -1,0 +1,217 @@
+.screen,
+.messageViewport,
+.messageList,
+.emptyIdle {
+  position: relative;
+  z-index: 1;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: transparent;
+}
+
+.messageViewport {
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.messageList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-behavior: auto;
+  display: flex;
+  flex-direction: column;
+  /* 顶部 48px 多段 Alpha 渐隐 + 底部 12px 紧凑柔边：滚到底部静止时末尾气泡与操作栏紧贴输入框上方且 100% 清晰无遮挡 */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.2) 9px,
+    rgba(0, 0, 0, 0.48) 18px,
+    rgba(0, 0, 0, 0.74) 28px,
+    rgba(0, 0, 0, 0.92) 38px,
+    rgba(0, 0, 0, 1) 48px,
+    rgba(0, 0, 0, 1) calc(100% - 12px),
+    rgba(0, 0, 0, 0.85) calc(100% - 8px),
+    rgba(0, 0, 0, 0.45) calc(100% - 4px),
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.2) 9px,
+    rgba(0, 0, 0, 0.48) 18px,
+    rgba(0, 0, 0, 0.74) 28px,
+    rgba(0, 0, 0, 0.92) 38px,
+    rgba(0, 0, 0, 1) 48px,
+    rgba(0, 0, 0, 1) calc(100% - 12px),
+    rgba(0, 0, 0, 0.85) calc(100% - 8px),
+    rgba(0, 0, 0, 0.45) calc(100% - 4px),
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.messageContent {
+  /* 短对话贴输入框：高度不够时靠 margin-top:auto 沉底；顶部留白避开 48px 渐隐区，底部收紧至 8px（叠加气泡 8px 内边距共 16px > 12px 柔边）紧贴输入框 */
+  margin-top: auto;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 1000px;
+  padding: calc(var(--spacing-2xl) + var(--spacing-xs)) 0 var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.compressionAnchor {
+  width: 100%;
+  max-width: min(800px, calc(100% - 60px));
+  margin: 0 auto var(--spacing-sm);
+  padding: 0 var(--spacing-md);
+  box-sizing: border-box;
+}
+
+.loadMoreBanner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: auto;
+  max-width: 100%;
+  margin: var(--spacing-xs) auto var(--spacing-md-tight);
+  padding: var(--spacing-xs-plus) var(--spacing-md-snug);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-cubic),
+    border-color var(--duration-fast) var(--ease-out-cubic),
+    color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.loadMoreBanner:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.loadMoreBanner:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.messageList::-webkit-scrollbar {
+  width: 10px;
+}
+
+.messageList::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--border-control-rgb), 0.3);
+  border-radius: var(--radius-2xs);
+}
+
+/* 无消息空态：伙伴欢迎区 + 720px 输入框 + 温和引导垂直居中 */
+.emptyIdle {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-xl);
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.emptyComposer {
+  width: 100%;
+  max-width: min(720px, calc(100% - var(--spacing-2xl)));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* 空态：去掉 InputBar 顶部多余留白，与上方欢迎区保持呼吸节奏 */
+.emptyComposer :global([data-desktop-input-bar]) {
+  padding: 0 0 var(--spacing-xs);
+}
+
+.inputFooter {
+  isolation: isolate;
+  z-index: 2;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--spacing-md) var(--spacing-md-tight);
+  background: transparent;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.inputContainer {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1000px;
+}
+
+/* 收紧输入框顶部死区，让消息列表底部渐隐紧贴输入框上沿过渡 */
+.inputContainer :global([data-desktop-input-bar]) {
+  padding: var(--spacing-2xs) 0 var(--spacing-xs);
+}
+
+/* 回到底部悬浮圆钮：锚定在消息视口底边上方，始终悬浮于底部输入栏正上方而不产生重叠 */
+.scrollToBottomBtn {
+  position: absolute;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: var(--spacing-md-snug);
+  transform: translateX(-50%);
+  z-index: 20;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition:
+    transform var(--duration-fast) var(--ease-out-cubic),
+    background-color var(--duration-fast) var(--ease-out-cubic),
+    border-color var(--duration-fast) var(--ease-out-cubic),
+    color var(--duration-fast) var(--ease-out-cubic),
+    box-shadow var(--duration-fast) var(--ease-out-cubic);
+  pointer-events: auto;
+}
+
+.scrollToBottomBtn:hover {
+  background-color: var(--bg-surface-raised);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.scrollToBottomBtn:active {
+  transform: translateX(-50%) scale(0.94);
+}
