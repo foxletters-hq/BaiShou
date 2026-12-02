@@ -1,0 +1,125 @@
+.previewCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--bg-surface-paper);
+  overflow: hidden;
+}
+
+.previewToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  padding: var(--spacing-xs-plus) var(--spacing-md);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border-muted);
+  background: var(--bg-app);
+  flex-shrink: 0;
+}
+
+.previewToolbarActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.previewMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.deltaPositive {
+  color: var(--color-success);
+  font-weight: 500;
+}
+
+.deltaNegative {
+  color: var(--color-warning);
+  font-weight: 500;
+}
+
+.previewScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-md-snug) var(--spacing-md-plus);
+}
+
+.previewText {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-lg);
+  line-height: 1.75;
+  color: var(--text-primary);
+}
+
+.diffContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  font-family: var(--font-family-mono);
+  font-size: var(--ui-fs-sm);
+  line-height: 1.65;
+}
+
+.diffLegend {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  margin-bottom: var(--spacing-sm);
+  padding-bottom: var(--spacing-xs-plus);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-sm);
+  color: var(--text-tertiary);
+}
+
+.diffLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-2xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diffLineSame {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--spacing-2xs) 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diffLineAdd {
+  background: var(--diff-add-bg);
+  color: var(--text-primary);
+}
+
+.diffLineRemove {
+  background: var(--diff-remove-bg);
+  color: var(--text-secondary);
+}
+
+.diffSign {
+  width: 12px;
+  flex-shrink: 0;
+  user-select: none;
+  color: var(--text-tertiary);
+}

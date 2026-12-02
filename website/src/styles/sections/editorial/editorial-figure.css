@@ -1,0 +1,106 @@
+/* ========================================
+   编辑式插画：可点击放大，说明文字放在图片下方
+   ======================================== */
+
+.editorial-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.editorial-figure-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-elevated);
+  box-shadow: var(--card-shadow);
+  cursor: zoom-in;
+  transition: border-color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+}
+
+.editorial-figure-trigger:hover {
+  border-color: var(--accent-border-hover);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.editorial-figure-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.editorial-figure-trigger img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-out);
+}
+
+.editorial-figure-trigger:hover img {
+  transform: scale(1.025);
+}
+
+/* 右上角小放大镜：仅一个图标，不遮挡画面 */
+.editorial-figure-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: rgba(12, 20, 34, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.editorial-figure-trigger:hover .editorial-figure-zoom,
+.editorial-figure-trigger:focus-visible .editorial-figure-zoom {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.editorial-figure-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-inline: 4px;
+}
+
+.editorial-figure-caption span {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.editorial-figure-caption p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+@media (hover: none) {
+  .editorial-figure-zoom {
+    opacity: 1;
+    transform: none;
+  }
+}

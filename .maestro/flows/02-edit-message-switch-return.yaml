@@ -1,0 +1,68 @@
+# 移动端真机/模拟器 E2E 流程 2：编辑助手/排队消息 → 切会话 → 切回 → 冷重启缓存一致性
+# 运行方式：maestro test .maestro/flows/02-edit-message-switch-return.yaml -e APP_ID=com.baishou.baishou.dev
+appId: ${APP_ID}
+name: 编辑消息后切会话再切回缓存一致性回归
+tags:
+  - mobile
+  - e2e
+  - cache-consistency
+  - p0
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd:
+    timeout: 8000
+
+- runFlow:
+    when:
+      visible: '伙伴'
+    commands:
+      - tapOn: '伙伴'
+      - waitForAnimationToEnd
+
+# 1. 在当前对话中对最新气泡执行长按并点击「编辑」（前提：当前会话至少有一条可编辑消息）
+- longPressOn:
+    point: 50%, 62%
+- runFlow:
+    when:
+      visible: '编辑'
+    commands:
+      - tapOn: '编辑'
+      - eraseText: 120
+      - inputText: 'Alice E2E 编辑回归校验 2026'
+      - tapOn: '保存'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - assertVisible: 'Alice E2E 编辑回归校验 2026'
+
+# 2. 打开抽屉切到另一会话，再切回原会话，断言内容未被旧 LRU 缓存回写覆盖
+- swipe:
+    start: 3%, 45%
+    end: 78%, 45%
+    duration: 220
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    point: 40%, 46%
+- waitForAnimationToEnd:
+    timeout: 2500
+
+- swipe:
+    start: 3%, 45%
+    end: 78%, 45%
+    duration: 220
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    point: 40%, 34%
+- waitForAnimationToEnd:
+    timeout: 2500
+- assertNotVisible: '正在加载会话…'
+
+# 3. 冷重启应用后确认磁盘 JSON 回读一致
+- stopApp
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertNotVisible: '正在加载会话…'

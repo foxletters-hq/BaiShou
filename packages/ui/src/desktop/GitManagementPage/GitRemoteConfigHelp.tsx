@@ -1,0 +1,30 @@
+import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Modal } from '../Modal/Modal'
+import { SettingsHelpIconButton } from '../HelpTooltip/SettingsHelpIconButton'
+import styles from './GitRemoteConfigHelp.module.css'
+
+export const GitRemoteConfigHelp: React.FC = () => {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <SettingsHelpIconButton
+        aria-label={t('version_control.remote_config_help_aria', '远程仓库配置说明')}
+        size={14}
+        onActivate={() => setOpen(true)}
+      />
+      <Modal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title={t('version_control.remote_config_help_title', '远程仓库配置说明')}
+        closeOnOverlayClick
+        className={styles.helpModal}
+        zIndex={10050}
+      >
+        <p className={styles.body}>{t('version_control.remote_config_help')}</p>
+      </Modal>
+    </>
+  )
+}

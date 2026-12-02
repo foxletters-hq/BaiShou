@@ -1,0 +1,4 @@
+flows:
+  - flows/*
+env:
+  APP_ID: com.baishou.baishou.dev
