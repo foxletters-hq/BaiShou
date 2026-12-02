@@ -1,0 +1,504 @@
+/* =========================================================
+   日记页顶部工具栏与筛选浮层样式
+   遵循 2-UI-Theme-Rule.md 语义化设计变量规范
+   ========================================================= */
+
+.diary-appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: var(--spacing-sm);
+  column-gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) max(var(--spacing-lg), var(--app-window-controls-safe-inset, 0px))
+    var(--spacing-sm-plus) var(--spacing-lg);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-muted);
+  box-shadow: none;
+  min-height: 56px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  container-type: inline-size;
+  container-name: diary-appbar;
+}
+
+/* 左侧操作簇禁止被压缩到小于内部按钮宽度，避免窄窗口下右侧搜索框向左挤压重叠 */
+.diary-appbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+/* ── 快捷前后翻月簇：[ ‹ ] [ 年月选择 ] [ › ] ── */
+.diary-month-nav {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.diary-month-step-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.diary-month-step-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.diary-this-month-btn {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--spacing-sm-plus);
+  background-color: transparent;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  flex-shrink: 0;
+}
+
+.diary-this-month-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+/* ── 篇数统计轻量徽章（细线通透风，对齐翻月与筛选描边按钮） ── */
+.diary-entry-count-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 var(--spacing-sm-plus);
+  border-radius: var(--radius-xs-plus);
+  border: 1px solid var(--border-muted);
+  background-color: color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.diary-entry-count-badge--filtered {
+  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--border-muted));
+  background-color: color-mix(in srgb, var(--text-selection-bg) 38%, transparent);
+  color: var(--color-primary);
+}
+
+/* 右侧操作簇在桌面端保持同排联动，避免「搜索框 + 切换」把主按钮单独挤到第二行 */
+.diary-appbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--spacing-xs-plus);
+  flex: 1 1 320px;
+  min-width: min-content;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* ── 搜索框 + 一键清空 ── */
+.diary-search-wrapper {
+  position: relative;
+  flex: 1 1 132px;
+  min-width: 128px;
+  max-width: 224px;
+}
+
+.diary-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: none;
+  width: 15px;
+  height: 15px;
+  color: var(--text-tertiary);
+}
+
+.diary-search-input {
+  min-width: 0;
+  height: 34px;
+  padding-left: var(--spacing-xl);
+  padding-right: var(--spacing-xl);
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-md);
+  font-weight: 400;
+}
+
+.diary-search-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background-color: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.diary-search-clear-btn:hover {
+  background-color: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+/* ── 双视图切换分段控件 ── */
+.diary-view-seg-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.diary-view-seg-wrap > * {
+  --segmented-btn-pad-x: var(--spacing-sm-plus);
+}
+
+.diary-view-seg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+/* ── 主操作按钮（写日记 / 续写今天） ── */
+.diary-add-btn {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: 0 var(--spacing-sm-plus);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  font-family: var(--font-family);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.diary-add-btn svg.lucide {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.diary-add-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.diary-add-btn--continue svg.lucide {
+  color: var(--color-primary);
+}
+
+/* ── 筛选按钮与锚定浮层 ── */
+.diary-filter-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.diary-filter-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  position: relative;
+}
+
+.diary-filter-btn svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+
+.diary-filter-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.diary-filter-btn.active {
+  color: var(--color-primary);
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.diary-filter-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  background-color: var(--color-primary);
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-surface);
+}
+
+.diary-filter-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 99;
+}
+
+.diary-filter-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: var(--spacing-sm);
+  background-color: var(--menu-popup-bg);
+  border: 1px solid var(--menu-popup-border);
+  border-radius: var(--menu-popup-radius);
+  box-shadow: var(--menu-popup-shadow);
+  min-width: 212px;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.diary-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-bottom: 1px solid var(--border-muted);
+}
+
+.diary-filter-title {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.diary-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  background-color: transparent;
+  border: none;
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.diary-filter-clear:hover {
+  color: var(--color-error);
+  background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
+}
+
+.diary-filter-section {
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+}
+
+.diary-filter-section + .diary-filter-section {
+  border-top: 1px solid var(--border-muted);
+}
+
+.diary-filter-section-label {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-tertiary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.diary-filter-option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-sm-plus);
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-xs-plus);
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1.25;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.diary-filter-option:hover {
+  background-color: var(--menu-popup-item-hover-bg);
+}
+
+.diary-filter-option.active {
+  background-color: var(--menu-popup-item-selected-bg);
+  color: var(--color-primary);
+}
+
+.diary-filter-option.diary-filter-favorite-option.active {
+  background-color: var(--menu-popup-item-selected-bg);
+  color: var(--text-primary);
+}
+
+.diary-filter-option.diary-filter-favorite-option.active .diary-filter-favorite-heart,
+.diary-filter-option.diary-filter-favorite-option:hover .diary-filter-favorite-heart {
+  color: var(--color-favorite);
+}
+
+.diary-filter-weather-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-xs-plus);
+}
+
+.diary-filter-weather-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.diary-filter-weather-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.diary-filter-weather-btn.active {
+  background-color: var(--bg-surface-high);
+  border-color: var(--color-primary);
+}
+
+.diary-filter-weather-emoji {
+  font-size: var(--settings-font-page-title-size);
+  line-height: 1;
+}
+
+@media (max-width: 1120px) {
+  .diary-appbar {
+    padding: var(--spacing-sm) max(var(--spacing-md), var(--app-window-controls-safe-inset, 0px))
+      var(--spacing-sm) var(--spacing-md);
+    column-gap: var(--spacing-sm);
+  }
+
+  .diary-search-wrapper {
+    max-width: 260px;
+  }
+}
+
+/* 较窄内容区先将视图切换收敛为纯图标，优先保住单行顶边栏 */
+@container diary-appbar (max-width: 745px) {
+  .diary-view-seg-wrap > * {
+    --segmented-btn-pad-x: var(--spacing-sm);
+  }
+
+  .diary-view-seg-label {
+    gap: 0;
+  }
+
+  .diary-view-seg-text {
+    display: none;
+  }
+}
+
+/* 宽度进一步收窄时，收起上下月步进和「回到本月」快捷按钮（点年月选择器即可跳转） */
+@container diary-appbar (max-width: 700px) {
+  .diary-month-step-btn,
+  .diary-this-month-btn {
+    display: none;
+  }
+}
+
+/* 极窄视口兜底：允许右侧簇内部换行，防止超窄分屏时横向溢出 */
+@container diary-appbar (max-width: 480px) {
+  .diary-appbar-right {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .diary-search-wrapper {
+    max-width: none;
+  }
+}

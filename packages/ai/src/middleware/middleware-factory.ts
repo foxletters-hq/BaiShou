@@ -1,0 +1,163 @@
+/**
+ * 中间件工厂 — 根据 Provider 类型自动组装中间件链
+ *
+ * 所有中间件的注册和管理都集中在这里。
+ * Client 无需直接 import 具体的中间件类，只需通过此工厂获取。
+ *
+ * 原始实现：lib/agent/middleware/middleware_factory.dart (36 行)
+ */
+
+import { MiddlewareChain } from './message-middleware'
+import type { MessageMiddleware } from './message-middleware'
+import { GeminiThoughtSignatureMiddleware } from './gemini-thought-signature'
+import { wrapLanguageModel, extractReasoningMiddleware, type LanguageModel } from 'ai'
+import type { LanguageModelV3Middleware } from '@ai-sdk/provider'
+import { createDeepSeekReasoningMiddleware } from './deepseek-reasoning'
+import { createMultimodalToolResultMiddleware } from './multimodal-tool-result.middleware'
+import { createPromptCachingMiddleware } from './prompt-caching.middleware'
+import { createTextSafetyMiddleware } from './text-safety.middleware'
+import type { PromptCachingContext } from './prompt-caching.types'
+import { logger } from '@baishou/shared'
+
+export type ProviderType = 'openai' | 'anthropic' | 'gemini' | 'vertexai' | 'deepseek' | 'custom'
+
+export interface WrapLanguageModelOptions {
+  providerType: string
+  providerId?: string
+  modelId?: string
+  sessionId?: string
+  baseUrl?: string
+  /** 底层原始模型协议版本（'v3' | 'v4'），由 wrapLanguageModelWithMiddlewares 自动透传 */
+  modelSpecificationVersion?: string
+}
+
+function resolveWrapOptions(options: string | WrapLanguageModelOptions): WrapLanguageModelOptions {
+  if (typeof options === 'string') {
+    return { providerType: options }
+  }
+  return options
+}
+
+function toCachingContext(options: WrapLanguageModelOptions): PromptCachingContext {
+  return {
+    providerType: options.providerType,
+    providerId: options.providerId,
+    modelId: options.modelId,
+    sessionId: options.sessionId,
+    baseUrl: options.baseUrl,
+    cachePolicy: 'auto'
+  }
+}
+
+/**
+ * 根据 Provider 类型构建对应的中间件链
+ */
+export function buildMiddlewareChain(providerType: ProviderType): MiddlewareChain {
+  const middlewares: MessageMiddleware[] = []
+
+  switch (providerType) {
+    case 'gemini':
+    case 'vertexai':
+      middlewares.push(new GeminiThoughtSignatureMiddleware())
+      break
+
+    case 'anthropic':
+    case 'deepseek':
+    case 'openai':
+    case 'custom':
+    default:
+      break
+  }
+
+  return new MiddlewareChain(middlewares)
+}
+
+/**
+ * 根据 Provider 类型构建对应的 Vercel AI SDK LanguageModelV3Middleware 列表
+ */
+export function buildLanguageModelMiddlewares(
+  options: string | WrapLanguageModelOptions
+): LanguageModelV3Middleware[] {
+  const resolved = resolveWrapOptions(options)
+  const middlewares: LanguageModelV3Middleware[] = []
+
+  // 0. 多模态工具结果桥接 — 将 tool-result 图片剥离为纯文本并紧跟 user 视觉消息
+  middlewares.push(
+    createMultimodalToolResultMiddleware({
+      modelSpecificationVersion: resolved.modelSpecificationVersion,
+      providerType: resolved.providerType
+    })
+  )
+
+  // 1. 文本安全 — 先清理孤立代理项，避免严格 JSON 解析器报 400
+  middlewares.push(createTextSafetyMiddleware())
+
+  // 1. 提示词缓存 — 默认开启，覆盖所有厂商
+  middlewares.push(createPromptCachingMiddleware(toCachingContext(resolved)))
+
+  // 2. DeepSeek reasoning 内容处理中间件
+  if (resolved.providerType === 'deepseek') {
+    try {
+      middlewares.push(createDeepSeekReasoningMiddleware())
+    } catch (e: unknown) {
+      const detail = e instanceof Error ? e.message : String(e)
+      logger.warn(
+        '[buildLanguageModelMiddlewares] createDeepSeekReasoningMiddleware not available:',
+        detail
+      )
+    }
+  }
+
+  // 3. 推理提取中间件（对齐参考：对所有非纯原生思考协议如 anthropic/gemini 的提供商，兜底提取正文中的 <think> 标签）
+  const isNativeThoughtsOnly =
+    resolved.providerType === 'anthropic' ||
+    resolved.providerType === 'gemini' ||
+    resolved.providerType === 'vertexai'
+
+  if (!isNativeThoughtsOnly) {
+    try {
+      middlewares.push(
+        extractReasoningMiddleware({ tagName: 'think' }) as LanguageModelV3Middleware
+      )
+    } catch (e: unknown) {
+      const detail = e instanceof Error ? e.message : String(e)
+      logger.warn(
+        '[buildLanguageModelMiddlewares] extractReasoningMiddleware not available:',
+        detail
+      )
+    }
+  }
+
+  return middlewares
+}
+
+/**
+ * 自动使用对应 Provider 的中间件包装基础语言模型
+ */
+export function wrapLanguageModelWithMiddlewares(
+  model: unknown,
+  options: string | WrapLanguageModelOptions
+): LanguageModel {
+  const resolved = resolveWrapOptions(options)
+  const rawSpecVersion =
+    typeof model === 'object' &&
+    model !== null &&
+    'specificationVersion' in model &&
+    typeof (model as { specificationVersion?: unknown }).specificationVersion === 'string'
+      ? (model as { specificationVersion: string }).specificationVersion
+      : undefined
+  const middlewares = buildLanguageModelMiddlewares({
+    ...resolved,
+    modelSpecificationVersion: resolved.modelSpecificationVersion ?? rawSpecVersion
+  })
+  if (middlewares.length > 0) {
+    return wrapLanguageModel({
+      model: model as Parameters<typeof wrapLanguageModel>[0]['model'],
+      middleware: middlewares as never
+    }) as unknown as LanguageModel
+  }
+  return model as LanguageModel
+}
+
+export { buildCachedSystemForStream } from './prompt-caching.util'
+export type { PromptCachingContext, PromptCachePolicy } from './prompt-caching.types'

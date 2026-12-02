@@ -1,0 +1,356 @@
+/* =====================================================
+   共享 SettingsListTile 样式 — 1:1 还原 Flutter Material
+   所有设置页卡片组件均引用此文件
+   ===================================================== */
+
+/* ExpansionTile 外层 */
+.settings-expansion-tile {
+  width: 100%;
+}
+
+.settings-expansion-tile-embedded .settings-expansion-summary {
+  padding: var(--spacing-md-snug) var(--spacing-md-snug);
+}
+
+.settings-expansion-summary-divider {
+  box-shadow: inset 0 -1px 0 var(--border-muted);
+}
+
+.settings-expansion-tile-embedded .settings-expansion-summary {
+  box-sizing: border-box;
+}
+
+.settings-expansion-content-embedded {
+  padding: 0 var(--spacing-md-snug) var(--spacing-md-snug);
+}
+
+.settings-expansion-content-divider {
+  box-shadow: inset 0 -1px 0 var(--border-muted);
+}
+
+.settings-card-link-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 128px;
+  align-self: flex-end;
+  margin-top: var(--spacing-md-tight);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.settings-card-link-action:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.settings-card-link-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ExpansionTile 标题行 (summary) */
+.settings-expansion-summary {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  transition: background-color var(--duration-fast);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.settings-expansion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-list-tile-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+/* Wraps ? help icons so clicks do not toggle expansion tiles or list rows */
+.settings-inline-help-host {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.settings-expansion-summary:hover {
+  background-color: transparent;
+}
+
+.settings-expansion-tile-embedded:not(.settings-open) .settings-expansion-summary:hover {
+  background-color: transparent;
+}
+
+/* 展开按钮：圆形描边；悬停仅按钮变灰，不整行变灰 */
+.settings-expansion-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-control);
+  background: transparent;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.settings-expansion-toggle:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+/* 展开箭头 */
+.settings-expansion-arrow {
+  width: 16px;
+  height: 16px;
+  font-size: var(--settings-font-shell-title-size);
+  color: currentColor;
+  transition: transform var(--duration-normal);
+  flex-shrink: 0;
+  display: block;
+}
+
+.settings-expansion-tile[open] .settings-expansion-arrow,
+.settings-expansion-tile.settings-open .settings-expansion-arrow,
+.settings-expansion-toggle.is-open .settings-expansion-arrow {
+  transform: rotate(180deg);
+}
+
+/* 子项容器与双向高度展开过渡动画 (CSS Grid transition) */
+.settings-expansion-grid-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  transition:
+    grid-template-rows var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--duration-fast) var(--ease-out-cubic);
+}
+
+.settings-expansion-grid-wrapper.expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.settings-expansion-grid-item {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-expansion-arrow,
+  .settings-expansion-grid-wrapper {
+    transition: none;
+  }
+}
+
+.settings-expansion-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 通用 ListTile 行 */
+.settings-list-tile {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  min-height: 54px;
+  box-sizing: border-box;
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--duration-fast);
+  font-family: inherit;
+  color: inherit;
+}
+
+.settings-list-tile:hover {
+  background-color: var(--bg-surface-high);
+}
+
+/* 带展开按钮 / 禁整行灰底的列表行（需高于 .settings-list-tile:hover 优先级） */
+.settings-list-tile.settings-list-tile-expandable:hover,
+.settings-list-tile.settings-list-tile-no-row-hover:hover {
+  background-color: transparent;
+}
+
+/* 非交互 ListTile（无 cursor pointer） */
+.settings-list-tile-noclick {
+  cursor: default;
+}
+
+.settings-list-tile-noclick:hover {
+  background-color: transparent;
+}
+
+/* Leading 图标区 — 见 --settings-icon-* */
+.settings-list-tile-leading {
+  width: var(--settings-icon-leading-slot);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  font-size: var(--settings-icon-leading-size);
+}
+
+.settings-list-tile-leading svg.lucide {
+  width: var(--settings-icon-leading-size);
+  height: var(--settings-icon-leading-size);
+}
+
+/* 文本内容区 */
+.settings-list-tile-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+}
+
+.settings-list-tile-title {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.settings-list-tile-subtitle {
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* monospace 字体（路径显示等，遇 CJK 回退至思源黑体） */
+.settings-monospace {
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-row-size);
+  word-break: break-all;
+}
+
+/* Trailing 图标 */
+.settings-list-tile-trailing {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  font-size: var(--settings-icon-trailing-size);
+}
+
+.settings-list-tile-trailing svg.lucide {
+  width: var(--settings-icon-trailing-size);
+  height: var(--settings-icon-trailing-size);
+}
+
+/* 列表行内直接放置的 Lucide 图标（如快捷键折叠箭头） */
+.settings-list-tile > svg.lucide {
+  width: var(--settings-icon-trailing-size);
+  height: var(--settings-icon-trailing-size);
+  flex-shrink: 0;
+}
+
+/* 分割线 */
+/* 卡内行分隔（小分割）；板块之间勿用此线，改用 sibling 卡 + 卡外标题 */
+.settings-list-divider {
+  height: 1px;
+  background-color: var(--border-muted);
+  margin: 0;
+}
+
+.settings-list-divider.indent {
+  margin-left: var(--spacing-2xl);
+  margin-right: var(--spacing-md);
+}
+
+/* 嵌套 ExpansionTile */
+.settings-nested .settings-expansion-summary {
+  padding-left: var(--spacing-md);
+}
+
+/* 空内容提示 */
+.settings-empty-hint {
+  padding: var(--spacing-md) var(--spacing-2xl);
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+}
+
+/* TextButton 样式（用于 trailing 操作按钮） */
+.settings-text-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--settings-font-desc-size);
+  font-weight: normal;
+  color: var(--color-primary);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+  transition: background-color var(--duration-fast);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+
+.settings-text-btn:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.08);
+}
+
+/* ---- Number input (for port fields etc.) ---- */
+.settings-number-input {
+  width: 100px;
+  padding: var(--spacing-xs-plus) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-card);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-family: inherit;
+  text-align: center;
+  outline: none;
+  transition: var(--form-field-transition);
+  flex-shrink: 0;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.settings-number-input::-webkit-outer-spin-button,
+.settings-number-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.settings-number-input:focus {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
