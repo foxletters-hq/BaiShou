@@ -1,0 +1,142 @@
+.modalContainer {
+  width: min(100%, 440px);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: 100%;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.fieldList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-snug);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.fieldLabel {
+  font-size: var(--settings-font-label-size);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.requiredMark {
+  font-size: var(--settings-font-label-size);
+  color: var(--color-error);
+}
+
+.genderGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.genderChip,
+.genderChipActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: var(--spacing-xs-plus) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--settings-font-label-size);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.genderChip {
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+.genderChip:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong, var(--border-control));
+}
+
+.genderChipActive {
+  border: 1px solid var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.genderChip:disabled,
+.genderChipActive:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.customGenderWrap {
+  margin-top: var(--spacing-2xs);
+}
+
+.switchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  padding-top: var(--spacing-md-tight);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.switchMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.switchTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.switchHint {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary, var(--text-secondary));
+  line-height: 1.4;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+}

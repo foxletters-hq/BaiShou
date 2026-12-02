@@ -1,0 +1,442 @@
+/* =========================================================
+   SETTINGS PAGE
+   ========================================================= */
+
+.settings-page-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background-color: transparent;
+  opacity: 1;
+}
+
+/* 退出/非活跃时隐藏内容，过渡遮罩由 SettingsOverlayHost 负责 */
+.settings-page-wrapper.is-exited {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 日记区 /hub 内嵌：不占全屏 overlay，与主导航并排 */
+.settings-page-wrapper.settings-hub-embedded {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: 100%;
+  z-index: auto;
+  animation: none;
+  background-color: transparent;
+}
+
+.settings-layout-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+/* Sidebar for Tabs — 与主侧边栏共享 --app-sidebar-width + border-box，切入/切出设置时分界线零跳动 */
+.settings-sidebar {
+  width: var(--app-sidebar-width);
+  min-width: var(--app-sidebar-width);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background-color: var(--bg-canvas-mist);
+  border-right: 1px solid var(--border-paper-hairline);
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-header {
+  padding: var(--spacing-md) var(--spacing-md-tight) var(--spacing-md-tight) var(--spacing-md-tight);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.settings-back-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  margin-right: 0;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.settings-back-btn:hover {
+  background-color: var(--bg-sidebar-hover);
+  color: var(--text-primary);
+}
+
+.settings-back-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.35);
+}
+
+.settings-title {
+  font-size: var(--settings-font-shell-title-size);
+  font-weight: var(--settings-font-shell-title-weight);
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.settings-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-xs) 0 var(--spacing-md-plus);
+}
+
+.settings-nav-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.settings-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-outline-variant);
+  border-radius: var(--radius-2xs);
+}
+
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-sm-plus);
+  gap: var(--spacing-2xs);
+}
+
+.settings-nav-section-label {
+  margin: var(--spacing-md-snug) var(--spacing-sm) var(--spacing-xs-plus);
+  padding: 0 var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  font-weight: var(--settings-font-meta-weight);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary, var(--text-secondary));
+  user-select: none;
+}
+
+.settings-nav-section-label:first-child {
+  margin-top: var(--spacing-xs);
+}
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  outline: none;
+  text-align: left;
+  font-family: inherit;
+}
+
+.settings-nav-item:hover:not(.active) {
+  background-color: var(--bg-sidebar-hover);
+}
+
+.settings-nav-item:focus-visible {
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.35);
+}
+
+.settings-nav-item.active {
+  background-color: var(--bg-surface-paper);
+  border-color: var(--border-paper-hairline);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-primary);
+}
+
+.settings-nav-item.active .settings-nav-label {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.settings-nav-icon {
+  width: 18px;
+  height: 18px;
+  font-size: var(--settings-icon-trailing-size);
+  margin-right: var(--spacing-md-tight);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.settings-nav-item.active .settings-nav-icon {
+  color: var(--color-primary);
+}
+
+.settings-nav-icon svg {
+  width: 1em;
+  height: 1em;
+}
+
+.settings-nav-label {
+  font-size: var(--settings-font-nav-size);
+  font-weight: var(--settings-font-nav-weight);
+  line-height: 1.25;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-divider {
+  height: 1px;
+  background-color: var(--color-outline-variant);
+  margin: var(--spacing-sm) var(--spacing-sm-plus);
+}
+
+.settings-content-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  min-height: 0;
+}
+
+.settings-content-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.settings-content-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.settings-content-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-outline-variant);
+  border-radius: var(--radius-2xs);
+}
+
+/* Animations for pane switching */
+@keyframes paneFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settingsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settingsFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.settings-pane {
+  max-width: none;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.settings-pane-full {
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding-bottom: 0;
+  background: transparent;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Scrollable settings tabs: pane height = content height (do not shrink to viewport) */
+.settings-content-scroll > .settings-pane,
+.settings-content-scroll > .settings-pane-full {
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+/* Full-bleed tabs (RAG, models, …): pane fills area and scrolls internally */
+.settings-content-area > .settings-pane-full,
+.settings-content-motion-host > .settings-pane-full,
+.settings-content-motion-host > .settings-pane-body > .settings-pane-full {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settings-content-motion-host > .settings-pane-body > .memory-center-embedded {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-content-motion-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.settings-content-enter {
+  animation: paneFadeIn var(--duration-swift) ease-out;
+}
+
+.settings-config-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+  animation: settingsFadeIn var(--duration-swift) ease-out;
+}
+
+.settings-config-loading-overlay--leaving {
+  animation: settingsFadeOut var(--duration-swift) ease-out forwards;
+}
+
+.settings-pane-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity var(--duration-swift) ease-out;
+  pointer-events: none;
+}
+
+.settings-pane-body--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.settings-config-failed-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md-tight);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  pointer-events: auto;
+  animation: settingsFadeIn var(--duration-swift) ease-out;
+}
+
+.settings-config-loading-spinner {
+  color: var(--color-primary);
+  animation: settings-config-spin 0.85s linear infinite;
+}
+
+.settings-config-loading-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.settings-config-failed-text {
+  margin: 0;
+  font-size: var(--settings-font-row-size);
+  color: var(--text-secondary);
+}
+
+@keyframes settings-config-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.settings-retry-btn {
+  padding: var(--spacing-xs-plus) var(--spacing-md-snug);
+  font-size: var(--settings-font-label-size);
+  border-radius: var(--radius-xs-plus);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.settings-retry-btn:hover {
+  background: var(--bg-surface-high);
+}
+
+.settings-retry-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.35);
+}
+
+/* Glass panel equivalent to Flutter cards (Card with elevation 0 or 1) */
+.glass-panel-card {
+  background: var(--bg-surface);
+  border: none;
+  border-bottom: 1px solid var(--border-muted);
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.glass-panel-card:last-child {
+  border-bottom: none;
+}
+
+.settings-card-section {
+  background: var(--bg-surface-paper);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-paper-card);
+  overflow: hidden;
+}
+
+.settings-item-divider {
+  height: 1px;
+  background-color: var(--color-outline-variant);
+  margin: 0;
+}
+
+/* Match dark mode nicely */
+/* Dark mode tweaks only for specific components not mapped to tokens */

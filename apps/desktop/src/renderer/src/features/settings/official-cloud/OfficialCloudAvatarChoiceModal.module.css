@@ -1,0 +1,81 @@
+.modalContainer {
+  width: min(100%, 440px);
+  border-radius: var(--radius-modal, var(--radius-md));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.desc {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.compareGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md-tight);
+}
+
+.avatarCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-md) var(--spacing-sm-plus);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-card);
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.avatarCardCloud {
+  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-card));
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--bg-surface));
+}
+
+.avatarFrame {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-high);
+  flex-shrink: 0;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardLabel {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: var(--spacing-2xs);
+}
+
+.cardSub {
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+}

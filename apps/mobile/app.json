@@ -1,0 +1,107 @@
+{
+  "expo": {
+    "name": "白守",
+    "slug": "mobile",
+    "version": "2.0.4",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mobile",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.baishou.baishou",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "用于在同一 Wi-Fi 下发现附近的设备并进行数据备份传输。",
+        "NSBonjourServices": ["_baishou._tcp"],
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "LSApplicationQueriesSchemes": ["weixin", "alipays", "alipay"]
+      }
+    },
+    "android": {
+      "package": "com.baishou.baishou",
+      "versionCode": 204,
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+        "android.permission.NEARBY_WIFI_DEVICES",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.WAKE_LOCK",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "requestLegacyExternalStorage": true
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withAndroidAdjustNothing.js",
+      "./plugins/withAndroidLanPermissions.js",
+      "./plugins/withAndroidStoragePermissions.js",
+      "./plugins/withAndroidKeepAlive.js",
+      "./plugins/withAndroidPaymentQueries.js",
+      "./plugins/withAndroidReleaseSigning.js",
+      "./plugins/withAndroidReleaseArchitectures.js",
+      "./plugins/withAndroidReleaseJvmArgs.js",
+      "./plugins/withAndroidDevVariant.js",
+      "expo-dev-client",
+      "./plugins/withAndroidMainActivitySplash.js",
+      "./plugins/withAndroidDevLauncherLaunchMode.js",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      "./plugins/withAndroidPlainSplash.js",
+      "./plugins/withDiaryEditorWebView.js",
+      "expo-image",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-web-browser",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#ffffff",
+          "defaultChannel": "agent-gate",
+          "sounds": []
+        }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "withSQLiteVecExtension": true
+        }
+      ],
+      "./plugins/withAndroidSqliteVec16Kb.js"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
