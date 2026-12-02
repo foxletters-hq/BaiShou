@@ -5,6 +5,85 @@ const HEADING_TIMESTAMP_PREFIX_RE =
   /^\s*#{1,6}\s*(\d{1,2}):(\d{2})(?::\d{2})?(?:\s+[-—–:：]?\s*\S.*)?$/
 const YAML_FIRST_NON_EMPTY_LINE_RE = /^\s*(?:#(?!\s)|[^:\r\n]+:(?:\s.*|$))/
 const LATIN_WORD_RE = /[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g
+const DATA_URI_BASE64_RE = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{64,}/gi
+
+/**
+ * 线性时间 O(n) 剥离单类 Markdown 图片/链接（零正则回溯、零栈溢出风险，兼容单层括号嵌套）。
+ * 当某次 `(` 未在同行闭合时直接跳过至 `]` 之后，确保任意畸形超长文本最坏仍严格 O(n)。
+ */
+function stripMarkdownBracketTargetLinear(text: string, imagesOnly: boolean): string {
+  if (!text.includes('](')) return text
+  const len = text.length
+  let out = ''
+  let cursor = 0
+  let i = 0
+
+  while (i < len) {
+    const ch = text.charCodeAt(i)
+    if (imagesOnly) {
+      if (ch !== 0x21 || i + 1 >= len || text.charCodeAt(i + 1) !== 0x5b) {
+        i += 1
+        continue
+      }
+    } else if (ch !== 0x5b) {
+      i += 1
+      continue
+    }
+
+    const labelStart = imagesOnly ? i + 2 : i + 1
+    const closeBracket = text.indexOf(']', labelStart)
+    if (closeBracket === -1) break
+
+    if (closeBracket + 1 >= len || text.charCodeAt(closeBracket + 1) !== 0x28) {
+      i += 1
+      continue
+    }
+
+    let j = closeBracket + 2
+    let nestedParen = false
+    let closedAt = -1
+    while (j < len) {
+      const c = text.charCodeAt(j)
+      if (c === 0x0a) break
+      if (c === 0x28) {
+        if (nestedParen) break
+        nestedParen = true
+      } else if (c === 0x29) {
+        if (nestedParen) {
+          nestedParen = false
+        } else {
+          closedAt = j
+          break
+        }
+      }
+      j += 1
+    }
+
+    if (closedAt === -1) {
+      i = closeBracket + 1
+      continue
+    }
+
+    if (i > cursor) {
+      out += text.slice(cursor, i)
+    }
+    out += imagesOnly ? ' ' : text.slice(labelStart, closeBracket)
+    cursor = closedAt + 1
+    i = closedAt + 1
+  }
+
+  if (cursor === 0) return text
+  if (cursor < len) out += text.slice(cursor)
+  return out
+}
+
+function stripMarkdownImagesAndLinksLinear(text: string): string {
+  const withoutImages = stripMarkdownBracketTargetLinear(text, true)
+  const withoutLinks = stripMarkdownBracketTargetLinear(withoutImages, false)
+  return withoutLinks.includes(';base64,')
+    ? withoutLinks.replace(DATA_URI_BASE64_RE, ' ')
+    : withoutLinks
+}
 
 export interface DiaryCleanProseExtraction {
   withoutFrontmatter: string
@@ -164,11 +243,8 @@ export function extractDiaryCleanProseAndSlots(
     proseLines.push(line)
   }
 
-  const cleanedForText = proseLines
-    .join('\n')
-    .replace(/^```[^\n]*$/gm, ' ')
-    .replace(/!\[[^\]]*\]\((?:[^()\n]|\([^()\n]*\))*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, '$1')
+  const joined = proseLines.join('\n').replace(/^```[^\n]*$/gm, ' ')
+  const cleanedForText = stripMarkdownImagesAndLinksLinear(joined)
     .replace(/<\/?[^>]+>/g, ' ')
     .replace(/(?:https?|local):\/\/\S+/gi, ' ')
     .replace(/^\s*#{1,6}\s+/gm, '')

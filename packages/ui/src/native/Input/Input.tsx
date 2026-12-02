@@ -88,6 +88,7 @@ export const Input = forwardRef<any, NativeInputProps>(
       onFocus,
       placeholderTextColor,
       selectionColor,
+      underlineColorAndroid = 'transparent',
       ...props
     },
     ref
@@ -175,6 +176,7 @@ export const Input = forwardRef<any, NativeInputProps>(
         style={inputStyle}
         placeholderTextColor={resolvedPlaceholderColor}
         selectionColor={resolvedSelectionColor}
+        underlineColorAndroid={underlineColorAndroid}
         selectionColorClassName="accent-primary"
         placeholderColorClassName="accent-neutral-400"
         onFocus={handleFocus}

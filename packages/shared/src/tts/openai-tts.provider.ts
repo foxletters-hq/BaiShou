@@ -16,6 +16,7 @@ export class OpenAiTtsProvider implements TtsProvider {
     const lower = modelId.toLowerCase()
     if (lower.includes('mimo-v2.5-tts')) return false
     if (lower.startsWith('speech-')) return false
+    if (lower.startsWith('eleven_')) return false
     return true
   }
 

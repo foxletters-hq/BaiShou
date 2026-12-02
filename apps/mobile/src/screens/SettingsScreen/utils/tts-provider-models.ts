@@ -1,1 +1,1 @@
-export { fetchTtsProviderModels } from '@baishou/shared'
+export { fetchTtsProviderModels, fetchTtsProviderVoices } from '@baishou/shared'

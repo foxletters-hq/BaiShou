@@ -17,6 +17,7 @@ interface DiarySyncSnapshot {
 
 export interface UseDiaryRemoteUpdateSyncParams {
   isLoading: boolean
+  disabled?: boolean
   savePhase: 'idle' | 'saving' | 'leaving'
   savePhaseRef: MutableRefObject<'idle' | 'saving' | 'leaving'>
   initialStateRef: MutableRefObject<DiaryEditorInitialState | null>
@@ -41,6 +42,7 @@ export interface UseDiaryRemoteUpdateSyncParams {
 export function useDiaryRemoteUpdateSync(params: UseDiaryRemoteUpdateSyncParams) {
   const {
     isLoading,
+    disabled = false,
     savePhase,
     savePhaseRef,
     initialStateRef,
@@ -53,6 +55,10 @@ export function useDiaryRemoteUpdateSync(params: UseDiaryRemoteUpdateSyncParams)
   const [hasRemoteUpdate, setHasRemoteUpdate] = useState(false)
 
   useEffect(() => {
+    if (disabled) {
+      setHasRemoteUpdate(false)
+      return
+    }
     if (isLoading || savePhase !== 'idle') return
     const api = typeof window !== 'undefined' ? (window as any).api?.diary : undefined
     if (!api?.onSyncEvent || !api?.findByDate) return
@@ -147,6 +153,7 @@ export function useDiaryRemoteUpdateSync(params: UseDiaryRemoteUpdateSyncParams)
       if (typeof unsubscribe === 'function') unsubscribe()
     }
   }, [
+    disabled,
     isLoading,
     savePhase,
     applyLoadedEntry,

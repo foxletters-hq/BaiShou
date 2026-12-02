@@ -21,11 +21,18 @@ const CLEAN_CJK_LEADING_SPACE_RE =
 const PURE_ASCII_ALNUM_RE = /^[a-zA-Z0-9]+$/
 const HAS_ALNUM_OR_LETTER_RE = /[\p{L}\p{N}]/u
 const EDGE_NON_ALNUM_RE = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu
+const INLINE_BASE64_DATA_URI_RE = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{128,}/gi
+/** 单条 FTS 索引分词上限（512K 字符），剥离 Base64 后仍保护极端大文本不因 CJK 拆字 3 倍膨胀触发 OOM */
+const MAX_FTS_SEGMENT_INPUT_CHARS = 512_000
 
 /** 对中日韩字符逐字插空以适配 SQLite FTS5 `unicode61` 分词器（保留换行及 `#标签` vs `# 标题` 空格边界） */
 export function segmentCJK(text: string | null | undefined): string {
   if (!text) return ''
-  return text
+  let sanitized = text.includes(';base64,') ? text.replace(INLINE_BASE64_DATA_URI_RE, ' ') : text
+  if (sanitized.length > MAX_FTS_SEGMENT_INPUT_CHARS) {
+    sanitized = sanitized.slice(0, MAX_FTS_SEGMENT_INPUT_CHARS)
+  }
+  return sanitized
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((line) =>

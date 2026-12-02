@@ -1,5 +1,6 @@
 import i18n from 'i18next'
-import React from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import type { CallChainFlatEntry } from './useContextChainView'
 import { AgentMarkdownRenderer } from '../AgentMarkdown'
 import { ContextChainRecompressBar } from './ContextChainRecompressBar'
@@ -25,6 +26,52 @@ export function ContextChainDetailPane(props: {
   detailContentRef: React.RefObject<HTMLDivElement | null>
 }) {
   const { view } = props
+  const [copied, setCopied] = useState(false)
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const copyableText = props.compressionSelected
+    ? (props.recompressBusy ? props.recompressStreamText : props.effectiveCompressionSummary).trim()
+    : (view.selected?.content ?? '').trim()
+
+  useEffect(() => {
+    setCopied(false)
+    if (copiedTimerRef.current) {
+      clearTimeout(copiedTimerRef.current)
+      copiedTimerRef.current = null
+    }
+  }, [props.compressionSelected, view.selectedMessageKey])
+
+  useEffect(
+    () => () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+    },
+    []
+  )
+
+  const handleCopy = useCallback(() => {
+    if (!copyableText || !navigator?.clipboard?.writeText) return
+    void navigator.clipboard
+      .writeText(copyableText)
+      .then(() => {
+        setCopied(true)
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+        copiedTimerRef.current = setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => {})
+  }, [copyableText])
+
+  const copyButton = copyableText ? (
+    <button
+      type="button"
+      className={`${panelStyles.copyBtn} ${copied ? panelStyles.copyBtnCopied : ''}`}
+      onClick={handleCopy}
+      title={copied ? view.t('common.copied', '已复制') : view.t('common.copy', '复制')}
+      aria-label={copied ? view.t('common.copied', '已复制') : view.t('common.copy', '复制')}
+    >
+      {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+      <span>{copied ? view.t('common.copied', '已复制') : view.t('common.copy', '复制')}</span>
+    </button>
+  ) : null
 
   return (
     <div className={panelStyles.detailPane}>
@@ -44,6 +91,9 @@ export function ContextChainDetailPane(props: {
                 />
               )}
             </div>
+            {copyButton ? (
+              <div className={panelStyles.detailHeaderActions}>{copyButton}</div>
+            ) : null}
           </div>
           <div className={panelStyles.detailContent} ref={props.detailContentRef}>
             {props.recompressBusy ? (
@@ -79,6 +129,9 @@ export function ContextChainDetailPane(props: {
             >
               {view.getMessageLabel(view.selected)}
             </span>
+            {copyButton ? (
+              <div className={panelStyles.detailHeaderActions}>{copyButton}</div>
+            ) : null}
           </div>
           <div className={panelStyles.detailContent} ref={props.detailContentRef}>
             {view.selected.attachments && view.selected.attachments.length > 0 && (

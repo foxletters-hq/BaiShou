@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,7 +12,8 @@ import {
   Modal,
   modalActionsStyle,
   resolveNativeUserAvatarSource,
-  type useNativeTheme
+  scrollIndicatorStyle,
+  useNativeTheme
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 import { useResolvedUserAvatar } from '../../hooks/useResolvedUserAvatar'
@@ -21,6 +22,7 @@ import {
   readMobileLastSyncedCloudAvatarSig
 } from '../../lib/cloud-avatar-sync.util'
 import type { BaishouContextValue } from '../../providers/baishou-provider/types'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -143,6 +145,8 @@ export const OfficialCloudMobileAvatarChoiceModal: React.FC<
   OfficialCloudMobileAvatarChoiceModalProps
 > = ({ prompt, colors, onUseCloudAvatar, onKeepLocalAvatar }) => {
   const { t } = useTranslation()
+  const { isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const [applying, setApplying] = useState(false)
   const { uri: resolvedLocalUri } = useResolvedUserAvatar(prompt?.localAvatarPath)
 
@@ -162,82 +166,93 @@ export const OfficialCloudMobileAvatarChoiceModal: React.FC<
     <Modal
       visible={prompt !== null}
       title={t('official_cloud.avatar_choice_modal_title', '选择要使用的个人头像')}
+      contentMaxHeight={modalMaxHeight}
+      avoidKeyboard={false}
       onClose={() => {
         if (!applying) onKeepLocalAvatar()
       }}
     >
       {prompt ? (
         <View style={styles.stack}>
-          <Text style={[styles.desc, { color: colors.textSecondary }]}>
-            {t(
-              'official_cloud.avatar_choice_modal_desc',
-              '检测到你的官方云账号已设置专属头像，是否将其应用为当前设备的本地头像？'
-            )}
-          </Text>
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator
+            indicatorStyle={scrollIndicatorStyle(isDark)}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
+            <Text style={[styles.desc, { color: colors.textSecondary }]}>
+              {t(
+                'official_cloud.avatar_choice_modal_desc',
+                '检测到你的官方云账号已设置专属头像，是否将其应用为当前设备的本地头像？'
+              )}
+            </Text>
 
-          <View style={styles.compareRow}>
-            <View
-              style={[
-                styles.avatarCard,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderColor: colors.primary
-                }
-              ]}
-            >
+            <View style={styles.compareRow}>
               <View
                 style={[
-                  styles.avatarFrame,
+                  styles.avatarCard,
                   {
-                    borderColor: colors.borderControl,
-                    backgroundColor: colors.primaryContainer
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.primary
                   }
                 ]}
               >
-                <Image
-                  source={{ uri: prompt.cloudAvatarUrl }}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                />
-              </View>
-              <Text style={[styles.cardLabel, { color: colors.textPrimary }]} numberOfLines={1}>
-                {t('official_cloud.avatar_choice_cloud_label', '云账号头像')}
-              </Text>
-              {prompt.cloudAccountName ? (
-                <Text style={[styles.cardSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {prompt.cloudAccountName}
+                <View
+                  style={[
+                    styles.avatarFrame,
+                    {
+                      borderColor: colors.borderControl,
+                      backgroundColor: colors.primaryContainer
+                    }
+                  ]}
+                >
+                  <Image
+                    source={{ uri: prompt.cloudAvatarUrl }}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                </View>
+                <Text style={[styles.cardLabel, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {t('official_cloud.avatar_choice_cloud_label', '云账号头像')}
                 </Text>
-              ) : null}
-            </View>
+                {prompt.cloudAccountName ? (
+                  <Text style={[styles.cardSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {prompt.cloudAccountName}
+                  </Text>
+                ) : null}
+              </View>
 
-            <View
-              style={[
-                styles.avatarCard,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderColor: colors.borderControl
-                }
-              ]}
-            >
               <View
                 style={[
-                  styles.avatarFrame,
+                  styles.avatarCard,
                   {
-                    borderColor: colors.borderControl,
-                    backgroundColor: colors.primaryContainer
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderControl
                   }
                 ]}
               >
-                <Image source={localSource} style={styles.avatarImage} resizeMode="cover" />
+                <View
+                  style={[
+                    styles.avatarFrame,
+                    {
+                      borderColor: colors.borderControl,
+                      backgroundColor: colors.primaryContainer
+                    }
+                  ]}
+                >
+                  <Image source={localSource} style={styles.avatarImage} resizeMode="cover" />
+                </View>
+                <Text style={[styles.cardLabel, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {t('official_cloud.avatar_choice_local_label', '当前本地头像')}
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {prompt.localNickname || t('profile.default_nickname', '用户')}
+                </Text>
               </View>
-              <Text style={[styles.cardLabel, { color: colors.textPrimary }]} numberOfLines={1}>
-                {t('official_cloud.avatar_choice_local_label', '当前本地头像')}
-              </Text>
-              <Text style={[styles.cardSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                {prompt.localNickname || t('profile.default_nickname', '用户')}
-              </Text>
             </View>
-          </View>
+          </ScrollView>
 
           <View style={modalActionsStyle}>
             <Button variant="outline" disabled={applying} onPress={onKeepLocalAvatar}>
@@ -260,7 +275,19 @@ export const OfficialCloudMobileAvatarChoiceModal: React.FC<
 
 const styles = StyleSheet.create({
   stack: {
-    gap: sharedTokens.spacing.md
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0
+  },
+  modalScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0
+  },
+  modalScrollContent: {
+    gap: sharedTokens.spacing.md,
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   desc: {
     fontSize: mobileTypography.secondary.fontSize,

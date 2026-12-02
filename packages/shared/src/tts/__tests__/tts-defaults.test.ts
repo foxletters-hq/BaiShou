@@ -13,15 +13,26 @@ describe('tts-defaults', () => {
   it('resolveTtsProviderBaseUrl uses MiMo default when baseUrl is empty', () => {
     expect(resolveTtsProviderBaseUrl('mimo-tts', '')).toBe('https://api.xiaomimimo.com/v1')
     expect(resolveTtsProviderBaseUrl('openai-tts', '')).toBe('https://api.openai.com/v1')
+    expect(resolveTtsProviderBaseUrl('elevenlabs-tts', '')).toBe('https://api.elevenlabs.io')
+    expect(resolveTtsProviderBaseUrl('elevenlabs-tts', 'https://proxy.example.com/v1/')).toBe(
+      'https://proxy.example.com'
+    )
   })
 
-  it('getTtsInitialConfigs pre-fills MiMo defaults', () => {
+  it('getTtsInitialConfigs pre-fills MiMo and ElevenLabs defaults', () => {
     const configs = getTtsInitialConfigs()
     expect(configs['mimo-tts']).toMatchObject({
       baseUrl: 'https://api.xiaomimimo.com/v1',
       modelId: 'mimo-v2.5-tts',
       voice: '冰糖',
       responseFormat: 'wav'
+    })
+    expect(configs['elevenlabs-tts']).toMatchObject({
+      baseUrl: 'https://api.elevenlabs.io',
+      modelId: 'eleven_flash_v2_5',
+      voice: '21m00Tcm4TlvDq8ikWAM',
+      speed: 1.0,
+      responseFormat: 'mp3'
     })
   })
 

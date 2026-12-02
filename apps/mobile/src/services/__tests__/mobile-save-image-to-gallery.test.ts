@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockPlatform, mockCheck, mockRequest, mockSaveImageToGalleryAsync } = vi.hoisted(() => ({
@@ -85,5 +87,18 @@ describe('mobile-save-image-to-gallery', () => {
     await expect(saveMobileImageToGallery('data:image/png;base64,iVBORw0KGgo=')).rejects.toThrow(
       'Unsupported mobile platform: ios'
     )
+  })
+
+  it('Android MediaStoreGallerySaver uses ExternalStorageFiles.uriToPath and SAF tree fallback', () => {
+    const saverSource = readFileSync(
+      resolve(
+        __dirname,
+        '../../../modules/expo-baishou-server/android/src/main/java/expo/modules/baishouserver/MediaStoreGallerySaver.kt'
+      ),
+      'utf8'
+    )
+    expect(saverSource).toContain('ExternalStorageFiles.uriToPath(')
+    expect(saverSource).toContain('StorageTreeAccess.resolveReadableFile(')
+    expect(saverSource).not.toContain('Uri.parse(trimmed).path')
   })
 })

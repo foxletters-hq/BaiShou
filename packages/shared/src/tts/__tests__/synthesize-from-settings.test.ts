@@ -305,4 +305,57 @@ describe('synthesizeTtsFromSettings', () => {
 
     expect(result).toEqual({ success: false, errorCode: 'tts_not_configured' })
   })
+
+  it('synthesizes with elevenlabs-tts from settings with clamped speed and normalized baseUrl', async () => {
+    const audioBytes = new Uint8Array([0x49, 0x44, 0x33, 0x03])
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => audioBytes.buffer
+    } as Response)
+
+    const result = await synthesizeTtsFromSettings(registry, {
+      globalModels: {
+        globalTtsProviderId: 'elevenlabs-tts',
+        globalTtsModelId: 'eleven_multilingual_v2',
+        globalTtsProviderConfigs: {
+          'elevenlabs-tts': {
+            baseUrl: 'https://proxy.example.com/v1/',
+            apiKey: 'sk_example_elevenlabs'
+          }
+        },
+        globalTtsSettings: {
+          voice: 'custom_voice_id',
+          speed: 1.8,
+          responseFormat: 'mp3'
+        }
+      } as unknown as Parameters<typeof synthesizeTtsFromSettings>[1]['globalModels'],
+      text: 'Hello ElevenLabs'
+    })
+
+    expect(result).toEqual({
+      success: true,
+      audioBase64: uint8ArrayToBase64(audioBytes),
+      format: 'mp3',
+      fromCache: false
+    })
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://proxy.example.com/v1/text-to-speech/custom_voice_id?output_format=mp3_44100_128',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'xi-api-key': 'sk_example_elevenlabs',
+          Accept: 'audio/mpeg'
+        }),
+        body: JSON.stringify({
+          text: 'Hello ElevenLabs',
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: {
+            stability: 0.5,
+            similarity_boost: 0.75,
+            speed: 1.2
+          }
+        })
+      })
+    )
+  })
 })

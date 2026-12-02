@@ -203,4 +203,31 @@ describe('FileSyncService', () => {
     const content = fs.readFileSync(nestedFile, 'utf8')
     expect(content).toContain('新正文')
   })
+
+  it('should read, update in place, and delete diary inside custom external subdirectory without shadow hint', async () => {
+    const subDir = path.join(rootPath, 'diary')
+    fs.mkdirSync(subDir, { recursive: true })
+    const subFile = path.join(subDir, '2026-12-01.md')
+    fs.writeFileSync(subFile, '---\ndate: 2026-12-01\nid: 101\n---\n\n外部子目录原文', 'utf8')
+
+    const targetDate = new Date(2026, 11, 1)
+    const readBack = await service.readJournal(targetDate)
+    expect(readBack?.id).toBe(101)
+    expect(readBack?.content).toBe('外部子目录原文')
+
+    await service.writeJournal({
+      ...sampleDiary,
+      id: 101,
+      date: targetDate,
+      content: '原地更新后的子目录正文'
+    })
+
+    // 必须原地写回 diary/2026-12-01.md，绝不额外生成 2026/12/2026-12-01.md 平行副本
+    expect(fs.existsSync(subFile)).toBe(true)
+    expect(fs.existsSync(path.join(rootPath, '2026', '12', '2026-12-01.md'))).toBe(false)
+    expect(fs.readFileSync(subFile, 'utf8')).toContain('原地更新后的子目录正文')
+
+    await service.deleteJournalFile(targetDate)
+    expect(fs.existsSync(subFile)).toBe(false)
+  })
 })

@@ -59,4 +59,16 @@ describe('Mobile session switch smoothness safeguards', () => {
     expect(scrollEffectsSrc).toContain('messages === lastCommittedMessagesRef.current')
     expect(scrollEffectsSrc).toContain('setScrollSettledSessionId')
   })
+
+  it('keeps pinned session scrolling smooth by failing horizontal close pan early, refreshing pin silently, and gating stale loadMore', () => {
+    const sessionsHookSrc = readFileSync(
+      join(here, '..', '..', 'hooks', 'useAgentSessions.ts'),
+      'utf8'
+    )
+    expect(drawerMotionHookSrc).toContain('.failOffsetY([-12, 12])')
+    expect(drawerSrc).toContain('onSilentRefreshSessions')
+    expect(drawerSrc).toContain('silentRefreshSessions()')
+    expect(sessionsHookSrc).toContain('hasMoreSessionsRef')
+    expect(sessionsHookSrc).toContain('!hasMoreSessionsRef.current')
+  })
 })

@@ -13,10 +13,14 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
 import {
   MOBILE_COMPRESS_IMAGES_STORAGE_KEY,
+  MOBILE_NEW_DIARY_FOCUS_FRAGMENT_STORAGE_KEY,
   getMobileCompressImagesOnInsert,
+  getMobileNewDiaryFocusFragment,
   hydrateMobileCompressImagesOnInsert,
+  hydrateMobileNewDiaryFocusFragment,
   resetMobileSettingsStoreForTesting,
   setMobileCompressImagesOnInsert,
+  setMobileNewDiaryFocusFragment,
   useMobileSettingsStore,
   type MobileSettingsManagerLike
 } from '../settings.store'
@@ -155,5 +159,33 @@ describe('mobile settings.store compressImagesOnInsert', () => {
     expect(hydratedVal).toBe(false)
     expect(useMobileSettingsStore.getState().compressImagesOnInsert).toBe(false)
     expect(storageMap.get(MOBILE_COMPRESS_IMAGES_STORAGE_KEY)).toBe('0')
+  })
+
+  it('defaults newDiaryFocusFragment to true and persists/hydrates across AsyncStorage and feature_settings', async () => {
+    expect(useMobileSettingsStore.getState().newDiaryFocusFragment).toBe(true)
+    expect(await getMobileNewDiaryFocusFragment(null)).toBe(true)
+    expect(useMobileSettingsStore.getState().focusFragmentHydrated).toBe(true)
+
+    const backing: Record<string, Record<string, unknown>> = {
+      feature_settings: { compressImagesOnInsert: true },
+      settings: { language: 'zh' }
+    }
+    const settingsManager: MobileSettingsManagerLike = {
+      get: vi.fn(async (key: string) => backing[key] as never),
+      set: vi.fn(async (key: string, value: unknown) => {
+        backing[key] = value as Record<string, unknown>
+      })
+    }
+
+    await setMobileNewDiaryFocusFragment(false, settingsManager)
+    expect(useMobileSettingsStore.getState().newDiaryFocusFragment).toBe(false)
+    expect(storageMap.get(MOBILE_NEW_DIARY_FOCUS_FRAGMENT_STORAGE_KEY)).toBe('0')
+    expect(backing.feature_settings?.newDiaryFocusFragment).toBe(false)
+    expect(backing.settings?.newDiaryFocusFragment).toBe(false)
+
+    backing.feature_settings = { newDiaryFocusFragment: true }
+    const hydrated = await hydrateMobileNewDiaryFocusFragment(settingsManager)
+    expect(hydrated).toBe(true)
+    expect(useMobileSettingsStore.getState().newDiaryFocusFragment).toBe(true)
   })
 })

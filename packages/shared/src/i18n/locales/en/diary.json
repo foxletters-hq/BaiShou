@@ -278,7 +278,9 @@
     "loading_diary": "Loading diary…",
     "loading_history": "Loading versions…",
     "loading_snapshot": "Loading snapshot…",
-    "decrypting_snapshot": "Decrypting snapshot…"
+    "decrypting_snapshot": "Decrypting snapshot…",
+    "fragment_merged_toast": "Merged into today's diary",
+    "focus_fragment_empty_hint": "Write something before saving"
   },
   "input": {
     "upload_attachment": "Upload Attachment",

@@ -10,9 +10,12 @@ import {
   normalizeDiaryTagColorRegistry,
   parseDiaryEditorContent,
   pickEntryTagColors,
+  prepareDiaryFocusFragmentBody,
   resolveDiaryAppendBlock,
+  resolveDiaryAppendSafeMetadata,
   resolveDiaryNewEntryContent,
   shouldSkipDiaryTagExtractionLine,
+  type DiaryAppendExistingMetaLike,
   type DiaryTagColorRegistry,
   type DiaryTemplateConfig
 } from '@baishou/shared'
@@ -103,6 +106,7 @@ type DiaryEditorLifecycleRefs = {
   previousTagsRef: MutableRefObject<string[]>
   latestContentRef?: MutableRefObject<string>
   isNewEntryModeRef?: MutableRefObject<boolean>
+  isFocusFragmentModeRef?: MutableRefObject<boolean>
 }
 
 export type CreateDiaryEditorLifecycleHandlersOptions = {
@@ -156,7 +160,8 @@ export function createDiaryEditorLifecycleHandlers({
     originalTagsRef,
     previousTagsRef,
     latestContentRef,
-    isNewEntryModeRef
+    isNewEntryModeRef,
+    isFocusFragmentModeRef
   } = refs
 
   const initBlankDiaryEntry = (
@@ -285,6 +290,9 @@ export function createDiaryEditorLifecycleHandlers({
     if (isNewEntryModeRef) {
       isNewEntryModeRef.current = false
     }
+    if (isFocusFragmentModeRef) {
+      isFocusFragmentModeRef.current = false
+    }
     const savedAt = new Date()
     if (restored) {
       applyLoadedDiary(restored, {}, savedAt, {
@@ -346,6 +354,7 @@ export async function loadMobileDiaryEditorEntry(params: {
   normalizeDiaryCalendarDate: (date: Date) => Date
   initBlankDiaryEntry: (templateConfig: DiaryTemplateConfig, now: Date, targetDate: Date) => void
   applyLoadedDiary: ReturnType<typeof createDiaryEditorLifecycleHandlers>['applyLoadedDiary']
+  onTemplateConfigLoaded?: (templateConfig: DiaryTemplateConfig) => void
   captureBeforeEditSnapshot: (
     diary: NonNullable<
       Parameters<ReturnType<typeof createDiaryEditorLifecycleHandlers>['applyLoadedDiary']>[0]
@@ -361,10 +370,12 @@ export async function loadMobileDiaryEditorEntry(params: {
     normalizeDiaryCalendarDate,
     initBlankDiaryEntry,
     applyLoadedDiary,
+    onTemplateConfigLoaded,
     captureBeforeEditSnapshot
   } = params
   const templateConfig =
     (await services.settingsManager.get<DiaryTemplateConfig>('diary_template_config')) || {}
+  onTemplateConfigLoaded?.(templateConfig)
   const now = new Date()
 
   if (id) {
@@ -437,28 +448,55 @@ export function buildMobileDiarySaveRequest(params: {
   mood: string | null
   isFavorite: boolean
   isNewEntryMode: boolean
+  isFocusFragmentMode?: boolean
   existingId: number | null
   loadedDateKey: string | null
+  existingDiary?: DiaryAppendExistingMetaLike | null
+  templateConfig?: DiaryTemplateConfig | null
+  now?: Date
 }) {
-  const { tags: parsedTags, body } = parseDiaryEditorContent(params.liveContent)
+  const { tags: parsedTags, body: rawBody } = parseDiaryEditorContent(params.liveContent)
   const entryTagColors = pickEntryTagColors(parsedTags, params.tagColorRegistry)
   const saveId =
     !params.isNewEntryMode &&
+    !params.isFocusFragmentMode &&
     params.existingId !== null &&
     params.loadedDateKey === formatLocalDate(params.targetDate)
       ? params.existingId
       : null
+
+  const isAppendSave = saveId === null
+  const body =
+    params.isFocusFragmentMode && isAppendSave
+      ? prepareDiaryFocusFragmentBody(rawBody, params.templateConfig, params.now)
+      : rawBody
+  const isEmptyFocusFragment = Boolean(params.isFocusFragmentMode && isAppendSave && !body)
+
+  const safeMeta = isAppendSave
+    ? resolveDiaryAppendSafeMetadata({
+        weather: params.weather,
+        mood: params.mood,
+        isFavorite: params.isFavorite,
+        existing: params.existingDiary
+      })
+    : {
+        weather: params.weather || undefined,
+        mood: params.mood || undefined,
+        isFavorite: params.isFavorite
+      }
+
   return {
     saveId,
     parsedTags,
     body,
+    isEmptyFocusFragment,
     input: {
       content: body,
       tagColors: Object.keys(entryTagColors).length > 0 ? entryTagColors : undefined,
       date: params.targetDate,
-      weather: params.weather || undefined,
-      mood: params.mood || undefined,
-      isFavorite: params.isFavorite
+      weather: safeMeta.weather,
+      mood: safeMeta.mood,
+      isFavorite: safeMeta.isFavorite
     }
   }
 }

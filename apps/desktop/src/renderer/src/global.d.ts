@@ -156,6 +156,11 @@ interface SettingsAPI {
   ): Promise<import('@baishou/shared').BaishouAgentGateConfig>
   getGraphSelfNameConfigured(): Promise<boolean>
   setGraphSelfNameConfigured(configured: boolean): Promise<boolean>
+  fetchTtsVoices?(
+    providerId: string,
+    tempKey?: string,
+    tempUrl?: string
+  ): Promise<import('@baishou/shared').TtsVoiceOption[]>
   testTts(
     config: unknown,
     text: string

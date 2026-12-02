@@ -174,6 +174,18 @@ object StorageTreeAccess {
         } ?: throw java.io.IOException("Failed to write: $absolutePath")
     }
 
+    data class ReadableTreeFile(
+        val uri: Uri,
+        val name: String?,
+        val byteSize: Long?
+    )
+
+    fun resolveReadableFile(context: Context, absolutePath: String): ReadableTreeFile? {
+        val doc = documentForPath(context, absolutePath)?.takeIf { it.isFile } ?: return null
+        val len = doc.length().takeIf { it > 0L }
+        return ReadableTreeFile(doc.uri, doc.name, len)
+    }
+
     fun readBytes(context: Context, absolutePath: String): ByteArray {
         val doc = documentForPath(context, absolutePath)?.takeIf { it.isFile }
             ?: throw java.io.FileNotFoundException(absolutePath)

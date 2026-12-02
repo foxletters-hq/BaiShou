@@ -29,11 +29,12 @@ import { useAgentAssistants } from './useAgentAssistants'
 
 export function useAgentScreenSession(deps: {
   drawerOpen: boolean
+  isScreenFocused?: boolean
   tr: (key: string, fallback?: string) => string
   webSearchEngine: WebSearchConfig['webSearchEngine']
   setWebSearchEngine: (engine: WebSearchConfig['webSearchEngine']) => void
 }) {
-  const { drawerOpen, tr, webSearchEngine, setWebSearchEngine } = deps
+  const { drawerOpen, isScreenFocused = true, tr, webSearchEngine, setWebSearchEngine } = deps
   const searchMode = useAgentStore((s) => s.searchMode)
   const clearSession = useAgentStore((s) => s.clearSession)
   const routeParams = useLocalSearchParams<{
@@ -303,6 +304,8 @@ export function useAgentScreenSession(deps: {
     [invalidateSessionMessages, patchCachedMessageContent]
   )
 
+  const streamUiOptions = useMemo(() => ({ isScreenFocused }), [isScreenFocused])
+
   const {
     isStreaming,
     isStreamBridgeActive,
@@ -343,7 +346,8 @@ export function useAgentScreenSession(deps: {
     refreshSessionMessages,
     bumpReloadEpoch,
     openModelSwitcherOnRequired,
-    sessionCacheCallbacks
+    sessionCacheCallbacks,
+    streamUiOptions
   )
 
   const activeToolDisplayName = useMemo(

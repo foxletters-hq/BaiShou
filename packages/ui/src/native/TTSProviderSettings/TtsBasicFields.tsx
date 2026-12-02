@@ -13,9 +13,13 @@ import type { TtsProviderConfig } from './tts-provider-settings.types'
 import { TtsModelCombobox } from './TtsModelCombobox'
 import { Switch } from '../Switch/Switch'
 import {
+  ELEVENLABS_TTS_MAX_SPEED,
+  ELEVENLABS_TTS_MIN_SPEED,
+  clampElevenLabsTtsSpeed,
   getTtsDefaultBaseUrl,
   isMimoVoiceCloneModel,
-  supportsTtsProviderStreaming
+  supportsTtsProviderStreaming,
+  type TtsVoiceOption
 } from '@baishou/shared'
 import { ttsProviderSettingsStyles as styles } from './tts-provider-settings.styles'
 
@@ -28,19 +32,28 @@ interface TtsBasicFieldsProps {
   showApiKeyField: boolean
   apiKeyOptional: boolean
   canFetchModels: boolean
+  canFetchVoices: boolean
   loadingModels: boolean
+  loadingVoices: boolean
   modelPlaceholder: string
   voicePlaceholder: string
   getModelOptions: () => string[]
+  getVoiceOptions: () => TtsVoiceOption[]
   isModelDropdownOpen: boolean
+  isVoiceDropdownOpen: boolean
   onUpdate: (patch: Partial<TtsProviderConfig>) => void
   onProviderChange: (id: string) => void
   onToggleApiKey: () => void
   onFetchModels: () => void
+  onFetchVoices: () => void
   onSelectModel: (modelId: string) => void
+  onSelectVoice: (voiceId: string) => void
   onModelDropdownOpen: () => void
   onModelDropdownToggle: () => void
   onModelTextChange: (text: string) => void
+  onVoiceDropdownOpen: () => void
+  onVoiceDropdownToggle: () => void
+  onVoiceTextChange: (text: string) => void
   showSpeedControl: boolean
   showVoiceField?: boolean
 }
@@ -54,19 +67,28 @@ export const TtsBasicFields: React.FC<TtsBasicFieldsProps> = ({
   showApiKeyField,
   apiKeyOptional,
   canFetchModels,
+  canFetchVoices,
   loadingModels,
+  loadingVoices,
   modelPlaceholder,
   voicePlaceholder,
   getModelOptions,
+  getVoiceOptions,
   isModelDropdownOpen,
+  isVoiceDropdownOpen,
   onUpdate,
   onProviderChange,
   onToggleApiKey,
   onFetchModels,
+  onFetchVoices,
   onSelectModel,
+  onSelectVoice,
   onModelDropdownOpen,
   onModelDropdownToggle,
   onModelTextChange,
+  onVoiceDropdownOpen,
+  onVoiceDropdownToggle,
+  onVoiceTextChange,
   showSpeedControl,
   showVoiceField = true
 }) => {
@@ -92,16 +114,35 @@ export const TtsBasicFields: React.FC<TtsBasicFieldsProps> = ({
     return <View style={[sectionDividerStyle, raised && styles.fieldGroupRaised]}>{children}</View>
   }
 
+  const isElevenLabs = config.id === 'elevenlabs-tts'
+
   const baseUrlPlaceholder =
     config.id === 'mimo-tts'
       ? t('tts.settings.mimo_base_url_placeholder')
       : config.id === 'minimax-tts'
         ? t('tts.settings.minimax_base_url_placeholder')
-        : getTtsDefaultBaseUrl(config.id)
+        : isElevenLabs
+          ? t('tts.settings.elevenlabs_base_url_placeholder')
+          : getTtsDefaultBaseUrl(config.id)
 
   const showStreamToggle =
     supportsTtsProviderStreaming(config.id) &&
     !(config.id === 'mimo-tts' && isMimoVoiceCloneModel(config.modelId || ''))
+
+  const voiceOptions = isElevenLabs ? getVoiceOptions() : []
+  const voiceOptionIds = voiceOptions.map((item) => item.id)
+  const voiceOptionLabels: Record<string, string> = {}
+  for (const item of voiceOptions) {
+    voiceOptionLabels[item.id] = item.category ? `${item.name} (${item.category})` : item.name
+  }
+
+  const rawSpeed =
+    typeof config.speed === 'number' && Number.isFinite(config.speed)
+      ? config.speed
+      : Number(config.speed) || 1
+  const minSpeed = isElevenLabs ? ELEVENLABS_TTS_MIN_SPEED : 0.5
+  const maxSpeed = isElevenLabs ? ELEVENLABS_TTS_MAX_SPEED : 2.0
+  const displayedSpeed = isElevenLabs ? clampElevenLabsTtsSpeed(rawSpeed) : rawSpeed
 
   return (
     <>
@@ -154,7 +195,11 @@ export const TtsBasicFields: React.FC<TtsBasicFieldsProps> = ({
             style={styles.input}
             value={config.apiKey}
             onChangeText={(v) => onUpdate({ apiKey: v })}
-            placeholder={t('tts.settings.api_key_placeholder')}
+            placeholder={
+              isElevenLabs
+                ? t('tts.settings.elevenlabs_api_key_placeholder')
+                : t('tts.settings.api_key_placeholder')
+            }
             secureTextEntry={!showApiKey}
             autoCapitalize="none"
             autoCorrect={false}
@@ -218,16 +263,62 @@ export const TtsBasicFields: React.FC<TtsBasicFieldsProps> = ({
           <Text style={[styles.label, { color: colors.textPrimary }]}>
             {t('tts.settings.voice_label')}
           </Text>
-          <Input
-            style={styles.input}
-            value={config.voice}
-            onChangeText={(v) => onUpdate({ voice: v })}
-            placeholder={voicePlaceholder}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+          {isElevenLabs ? (
+            <View style={styles.modelRow}>
+              <View style={styles.modelInput}>
+                <TtsModelCombobox
+                  value={config.voice}
+                  placeholder={voicePlaceholder}
+                  options={voiceOptionIds}
+                  optionLabels={voiceOptionLabels}
+                  modalTitle={t('tts.settings.select_voice_title', '选择发音人 (Voice ID)')}
+                  searchPlaceholder={t(
+                    'tts.settings.search_or_custom_voice',
+                    '搜索音色名称或输入自定义 Voice ID…'
+                  )}
+                  customLabel={t('tts.settings.use_custom_voice_label', '使用自定义 Voice ID')}
+                  noMatchedText={t(
+                    'tts.settings.no_matched_preset_voice',
+                    '未找到匹配的音色，可点击上方直接使用自定义 Voice ID'
+                  )}
+                  noOptionsText={t(
+                    'tts.settings.no_preset_voices',
+                    '暂无已拉取音色，可直接输入 Voice ID 或先点击「获取」'
+                  )}
+                  isOpen={isVoiceDropdownOpen}
+                  onChangeText={onVoiceTextChange}
+                  onFocus={onVoiceDropdownOpen}
+                  onToggleDropdown={onVoiceDropdownToggle}
+                  onSelect={onSelectVoice}
+                />
+              </View>
+              {canFetchVoices && (
+                <Button
+                  variant="outline"
+                  size="md"
+                  onPress={onFetchVoices}
+                  isLoading={loadingVoices}
+                  isDisabled={loadingVoices}
+                  style={styles.fetchModelsBtn}
+                >
+                  {loadingVoices
+                    ? t('tts.settings.fetching_voices', '获取中...')
+                    : t('tts.settings.fetch_voices', '获取')}
+                </Button>
+              )}
+            </View>
+          ) : (
+            <Input
+              style={styles.input}
+              value={config.voice}
+              onChangeText={(v) => onUpdate({ voice: v })}
+              placeholder={voicePlaceholder}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          )}
           <Text style={[styles.helperText, { color: colors.textTertiary }]}>
-            {t('tts.settings.voice_hint')}
+            {isElevenLabs ? t('tts.settings.elevenlabs_voice_hint') : t('tts.settings.voice_hint')}
           </Text>
         </Section>
       )}
@@ -239,24 +330,29 @@ export const TtsBasicFields: React.FC<TtsBasicFieldsProps> = ({
               {t('tts.settings.speed_label')}
             </Text>
             <Text style={[styles.sliderValue, { color: colors.primary }]}>
-              {(typeof config.speed === 'number' && Number.isFinite(config.speed)
-                ? config.speed
-                : Number(config.speed) || 1
-              ).toFixed(1)}
-              x
+              {displayedSpeed.toFixed(1)}x
             </Text>
           </View>
           <NativeSlider
-            value={config.speed}
-            minValue={0.5}
-            maxValue={2.0}
+            value={displayedSpeed}
+            minValue={minSpeed}
+            maxValue={maxSpeed}
             step={0.1}
             onChange={(v) => onUpdate({ speed: v })}
           />
           <View style={styles.rangeRow}>
-            <Text style={[styles.rangeLabel, { color: colors.textTertiary }]}>0.5x</Text>
-            <Text style={[styles.rangeLabel, { color: colors.textTertiary }]}>2.0x</Text>
+            <Text style={[styles.rangeLabel, { color: colors.textTertiary }]}>
+              {minSpeed.toFixed(1)}x
+            </Text>
+            <Text style={[styles.rangeLabel, { color: colors.textTertiary }]}>
+              {maxSpeed.toFixed(1)}x
+            </Text>
           </View>
+          {isElevenLabs && (
+            <Text style={[styles.helperText, { color: colors.textTertiary }]}>
+              {t('tts.settings.elevenlabs_speed_hint')}
+            </Text>
+          )}
         </Section>
       )}
 

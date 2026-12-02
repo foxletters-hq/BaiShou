@@ -271,4 +271,87 @@ describe('DiaryService - Single Source of Truth architecture', () => {
     expect(rows[0]?.contentHash).toBe(hashEmbedSourceContent('正文'))
     expect(rows[0]?.contentHash).not.toBe('file-md5')
   })
+
+  it('delete() forwards shadow filePath so external subdirectory file is removed', async () => {
+    mockShadowRepo.findById.mockResolvedValue({
+      id: 301,
+      date: '2026-12-01',
+      filePath: 'external-workspace/diary/2026-12-01.md',
+      contentHash: 'h1',
+      createdAt: '',
+      updatedAt: '',
+      isFavorite: false,
+      hasMedia: false,
+      weather: null,
+      mood: null,
+      location: null,
+      locationDetail: null,
+      vaultId: TEST_VAULT_ID
+    })
+
+    await service.delete(301)
+
+    expect(mockFileSync.deleteJournalFile).toHaveBeenCalledWith(
+      parseDateStr('2026-12-01'),
+      'external-workspace/diary/2026-12-01.md'
+    )
+    expect(mockShadowSync.syncJournal).toHaveBeenCalledWith('2026-12-01')
+  })
+
+  it('update() with date change deletes old subdirectory file by shadow path and does not pass old path to new date write', async () => {
+    const oldDate = parseDateStr('2026-11-28')
+    const newDate = parseDateStr('2026-11-29')
+
+    mockShadowRepo.findById.mockResolvedValue({
+      id: 302,
+      date: '2026-11-28',
+      filePath: 'external-workspace/diary/2026-11-28.md',
+      contentHash: 'h2',
+      createdAt: '',
+      updatedAt: '',
+      isFavorite: false,
+      hasMedia: false,
+      weather: null,
+      mood: null,
+      location: null,
+      locationDetail: null,
+      vaultId: TEST_VAULT_ID
+    })
+    mockShadowRepo.findByDate.mockResolvedValue(null)
+    mockFileSync.readJournal.mockImplementation(async (d) => {
+      if (formatLocalDate(d) === '2026-11-28') {
+        return {
+          id: 302,
+          date: oldDate,
+          content: '原日期子目录内容',
+          isFavorite: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          mediaPaths: []
+        } as Diary
+      }
+      return null
+    })
+    mockShadowSync.syncJournal.mockResolvedValue({
+      isChanged: true,
+      meta: {
+        id: 302,
+        date: newDate,
+        preview: '修改后的内容',
+        tags: [],
+        updatedAt: new Date()
+      }
+    })
+
+    await service.update(302, { date: newDate, content: '修改后的内容' })
+
+    expect(mockFileSync.deleteJournalFile).toHaveBeenCalledWith(
+      oldDate,
+      'external-workspace/diary/2026-11-28.md'
+    )
+    expect(mockFileSync.writeJournal).toHaveBeenCalledWith(
+      expect.objectContaining({ date: newDate, content: '修改后的内容' }),
+      undefined
+    )
+  })
 })

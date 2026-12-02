@@ -66,9 +66,15 @@ export const agentSessionListStyles = StyleSheet.create({
     flex: 1,
     minWidth: 0
   },
-  pinIcon: { fontSize: mobileTypography.secondary.fontSize, marginRight: sharedTokens.spacing.xs },
+  pinIcon: {
+    fontSize: mobileTypography.secondary.fontSize,
+    lineHeight: 20,
+    includeFontPadding: false,
+    marginRight: sharedTokens.spacing.xs
+  },
   itemTitle: {
     fontSize: mobileTypography.secondary.fontSize,
+    lineHeight: 20,
     fontWeight: '500',
     flex: 1
   },

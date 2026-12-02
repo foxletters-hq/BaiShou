@@ -8,7 +8,16 @@ import * as chokidar from 'chokidar'
 
 const DIARY_ATTACHMENT_YEAR_MONTH_RE = /(?:^|\/)(\d{4})\/(\d{2})\/attachment\/[^/]+$/i
 const DIARY_ATTACHMENT_DIR_RE = /(?:^|\/)attachment\/[^/]+$/i
-const DATE_FILE_REGEX = /^(\d{4}-\d{2}-\d{2})\.md$/
+const DATE_FILE_REGEX = /^(\d{4}-\d{2}-\d{2})\.md$/i
+
+/** 检查相对于监听根目录的路径是否含隐藏目录或隐藏文件段，避免外部根目录父级含点目录时被整体忽略 */
+export function isHiddenRelativeWatchPath(journalsRoot: string, targetPath: string): boolean {
+  const rel = path.relative(journalsRoot, targetPath)
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    return false
+  }
+  return rel.split(/[\\/]/).some((segment) => segment.length > 0 && segment.startsWith('.'))
+}
 
 /** 识别日记附件落盘路径，返回归属年月（`YYYY-MM`）或空串（无法提取年月时），非附件返回 null */
 export function matchDiaryAttachmentWatchPath(filePath: string): string | null {
@@ -97,11 +106,12 @@ export class DiaryWatcherService {
     }
 
     // 初始化 Chokidar 监听 (去除 awaitWriteFinish 防止因体积未变导致的响应延迟或者漏事件，去除 cwd 防止路径匹配失效)
+    const watchedRoot = this.journalsPath
     const watchOptions: NonNullable<Parameters<typeof chokidar.watch>[1]> & {
       disableGlobbing?: boolean
     } = {
       ignored: (filePath: string) =>
-        /(^|[\/\\])\../.test(filePath) || isJournalPathUnderSkippedDir(filePath),
+        isHiddenRelativeWatchPath(watchedRoot, filePath) || isJournalPathUnderSkippedDir(filePath),
       ignoreInitial: true,
       disableGlobbing: true
     }

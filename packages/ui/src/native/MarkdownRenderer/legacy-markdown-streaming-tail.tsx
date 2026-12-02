@@ -156,6 +156,7 @@ export type StreamingLeafCache = Map<
 export function buildStreamingMarkdownRules(options: {
   tailFadeCharsRef: { current: number }
   defaultTextColor: string
+  selectable?: boolean
   memoizer?: StreamingElementMemoizer
   leafCache?: StreamingLeafCache
   revision?: number
@@ -163,6 +164,7 @@ export function buildStreamingMarkdownRules(options: {
   const {
     tailFadeCharsRef,
     defaultTextColor,
+    selectable,
     memoizer = createStreamingElementMemoizer(),
     leafCache = new Map()
   } = options
@@ -372,11 +374,17 @@ export function buildStreamingMarkdownRules(options: {
       styles: { textgroup?: object }
     ) => {
       const stableKey = getStableAstNodeKey(node, parentNodes)
-      return memoizer.memoizeContainer(stableKey, children, styles.textgroup, 'tg', () => (
-        <Text key={stableKey} style={styles.textgroup}>
-          {children}
-        </Text>
-      ))
+      return memoizer.memoizeContainer(
+        stableKey,
+        children,
+        styles.textgroup,
+        selectable === true ? 'tg:1' : selectable === false ? 'tg:0' : 'tg',
+        () => (
+          <Text key={stableKey} style={styles.textgroup} selectable={selectable}>
+            {children}
+          </Text>
+        )
+      )
     },
     text: (
       node: MarkdownAstNodeLike,

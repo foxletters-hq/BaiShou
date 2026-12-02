@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
@@ -11,10 +11,12 @@ import {
   Button,
   Modal,
   modalActionsStyle,
-  useNativeToast,
-  type useNativeTheme
+  scrollIndicatorStyle,
+  useNativeTheme,
+  useNativeToast
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -70,6 +72,8 @@ export const OfficialCloudMobileWorkspaceSwitchModal: React.FC<
   OfficialCloudMobileWorkspaceSwitchModalProps
 > = ({ prompt, colors, onResolve }) => {
   const { t } = useTranslation()
+  const { isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const toast = useNativeToast()
   const [busyMode, setBusyMode] = useState<'switch-directory' | 'keep-and-reset-baseline' | null>(
     null
@@ -112,51 +116,62 @@ export const OfficialCloudMobileWorkspaceSwitchModal: React.FC<
     <Modal
       visible={Boolean(prompt?.required)}
       title={t('official_cloud.workspace_switch_modal_title', '检测到切换官方云账号')}
+      contentMaxHeight={modalMaxHeight}
+      avoidKeyboard={false}
       onClose={() => {}}
     >
       <View style={styles.stack}>
-        <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-          {prompt.targetMode === 'existing-history'
-            ? t(
-                'official_cloud.workspace_switch_modal_desc_history',
-                '当前本地数据目录曾绑定账号 {{prevAccount}}，而你刚登录了账号 {{nextAccount}}。检测到该账号在本机已有专属历史数据目录，推荐直接切回：',
-                { prevAccount, nextAccount }
-              )
-            : t(
-                'official_cloud.workspace_switch_modal_desc_sibling',
-                '当前本地数据目录曾绑定账号 {{prevAccount}}，而你刚登录了新账号 {{nextAccount}}。为防止两个账号的日记互相混入或误同步，推荐自动在同级父目录下创建并切换至独立数据目录：',
-                { prevAccount, nextAccount }
-              )}
-        </Text>
-
-        <View
-          style={[
-            styles.pathCard,
-            { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle }
-          ]}
+        <ScrollView
+          style={styles.modalScroll}
+          contentContainerStyle={styles.modalScrollContent}
+          showsVerticalScrollIndicator
+          indicatorStyle={scrollIndicatorStyle(isDark)}
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
         >
-          <View style={styles.pathBlock}>
-            <Text style={[styles.pathLabel, { color: colors.textPrimary }]}>
-              {t('official_cloud.workspace_switch_current_label', '当前目录（原账号）：')}
-            </Text>
-            <Text style={[styles.pathValue, { color: colors.textSecondary }]} selectable>
-              {displayPath(prompt.currentRootPath)}
-            </Text>
+          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+            {prompt.targetMode === 'existing-history'
+              ? t(
+                  'official_cloud.workspace_switch_modal_desc_history',
+                  '当前本地数据目录曾绑定账号 {{prevAccount}}，而你刚登录了账号 {{nextAccount}}。检测到该账号在本机已有专属历史数据目录，推荐直接切回：',
+                  { prevAccount, nextAccount }
+                )
+              : t(
+                  'official_cloud.workspace_switch_modal_desc_sibling',
+                  '当前本地数据目录曾绑定账号 {{prevAccount}}，而你刚登录了新账号 {{nextAccount}}。为防止两个账号的日记互相混入或误同步，推荐自动在同级父目录下创建并切换至独立数据目录：',
+                  { prevAccount, nextAccount }
+                )}
+          </Text>
+
+          <View
+            style={[
+              styles.pathCard,
+              { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle }
+            ]}
+          >
+            <View style={styles.pathBlock}>
+              <Text style={[styles.pathLabel, { color: colors.textPrimary }]}>
+                {t('official_cloud.workspace_switch_current_label', '当前目录（原账号）：')}
+              </Text>
+              <Text style={[styles.pathValue, { color: colors.textSecondary }]} selectable>
+                {displayPath(prompt.currentRootPath)}
+              </Text>
+            </View>
+            <View style={styles.pathBlock}>
+              <Text style={[styles.pathLabel, { color: colors.textPrimary }]}>
+                {t('official_cloud.workspace_switch_target_label', '目标独立目录（新账号）：')}
+              </Text>
+              <Text style={[styles.pathValue, { color: colors.textSecondary }]} selectable>
+                {prompt.suggestedRootPath
+                  ? displayPath(prompt.suggestedRootPath)
+                  : t(
+                      'official_cloud.workspace_switch_target_saf_fallback',
+                      '点击下方推荐按钮后将为你切至应用独立同级目录或选择新文件夹'
+                    )}
+              </Text>
+            </View>
           </View>
-          <View style={styles.pathBlock}>
-            <Text style={[styles.pathLabel, { color: colors.textPrimary }]}>
-              {t('official_cloud.workspace_switch_target_label', '目标独立目录（新账号）：')}
-            </Text>
-            <Text style={[styles.pathValue, { color: colors.textSecondary }]} selectable>
-              {prompt.suggestedRootPath
-                ? displayPath(prompt.suggestedRootPath)
-                : t(
-                    'official_cloud.workspace_switch_target_saf_fallback',
-                    '点击下方推荐按钮后将为你切至应用独立同级目录或选择新文件夹'
-                  )}
-            </Text>
-          </View>
-        </View>
+        </ScrollView>
 
         <View style={modalActionsStyle}>
           <Button
@@ -184,7 +199,13 @@ export const OfficialCloudMobileWorkspaceSwitchModal: React.FC<
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: sharedTokens.spacing.smPlus },
+  stack: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  modalScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  modalScrollContent: {
+    gap: sharedTokens.spacing.smPlus,
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
+  },
   bodyText: { fontSize: mobileTypography.secondary.fontSize, lineHeight: 20 },
   pathCard: {
     borderRadius: sharedTokens.radius.md,

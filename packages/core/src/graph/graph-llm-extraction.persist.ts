@@ -17,6 +17,7 @@ import {
   type ResolveGraphEndpointResult
 } from './find-or-create-graph-node'
 import { alignedEmbeddingForNodeCard, type AlignedEntity } from './graph-entity-align'
+import { isDisallowedGraphEntityName, sanitizeGraphEntityAliases } from './graph-entity-name.guard'
 import type { GraphExtractDraft } from './graph-llm-extraction.types'
 import { parseJsonObject } from './graph-llm-extraction.prompt'
 import {
@@ -164,13 +165,17 @@ export async function persistGraphExtractDraft(
   bindEndpointName(nameToId, 'entry', entryCreated.id, false)
 
   for (const ent of draft.entities) {
+    if (isDisallowedGraphEntityName(ent.name)) continue
     const hit = aligned.get(entityAlignKey(ent.type, ent.name))
+    const resolvedName = hit?.canonicalName || ent.name
+    if (isDisallowedGraphEntityName(resolvedName)) continue
+    const sanitizedAliases = sanitizeGraphEntityAliases(hit?.aliases ?? ent.aliases)
     const created = await findOrCreateGraphNode(ctx.repo, {
       vaultId,
       vaultName,
       nodeType: ent.type,
-      name: hit?.canonicalName || ent.name,
-      aliases: hit?.aliases ?? ent.aliases,
+      name: resolvedName,
+      aliases: sanitizedAliases,
       summary: hit?.summary || ent.summary,
       shardMonth,
       origin: 'ai',
@@ -199,10 +204,12 @@ export async function persistGraphExtractDraft(
 
   const typeByName = new Map<string, string>()
   for (const ent of draft.entities) {
+    if (isDisallowedGraphEntityName(ent.name)) continue
     const key = normalizeGraphName(ent.name)
     if (key) typeByName.set(key, ent.type)
   }
   for (const edge of draft.edges) {
+    if (isDisallowedGraphEntityName(edge.from) || isDisallowedGraphEntityName(edge.to)) continue
     const from = await resolveGraphEndpointId(ctx.repo, vaultId, edge.from, nameToId, {
       nodeType: typeByName.get(normalizeGraphName(edge.from)),
       role: 'from',

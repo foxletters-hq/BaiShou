@@ -31,7 +31,9 @@ export const TTSProviderSettings: React.FC<TTSProviderSettingsProps> = (props) =
         showApiKeyField={vm.showApiKeyField}
         apiKeyOptional={vm.apiKeyOptional}
         canFetchModels={vm.canFetchModels}
+        canFetchVoices={vm.canFetchVoices}
         loadingModels={vm.loadingModels}
+        loadingVoices={vm.loadingVoices}
         modelPlaceholder={vm.modelPlaceholder}
         voicePlaceholder={vm.voicePlaceholder}
         showVoiceField={
@@ -40,17 +42,26 @@ export const TTSProviderSettings: React.FC<TTSProviderSettingsProps> = (props) =
           isMimoPresetModel(vm.config.modelId)
         }
         getModelOptions={vm.getModelOptions}
+        getVoiceOptions={vm.getVoiceOptions}
         isModelDropdownOpen={vm.isModelDropdownOpen}
+        isVoiceDropdownOpen={vm.isVoiceDropdownOpen}
         onUpdate={vm.update}
         onProviderChange={vm.handleProviderChange}
         onToggleApiKey={() => vm.setShowApiKey(!vm.showApiKey)}
         onFetchModels={vm.handleFetchModels}
+        onFetchVoices={vm.handleFetchVoices}
         onSelectModel={vm.handleSelectModel}
+        onSelectVoice={vm.handleSelectVoice}
         onModelDropdownOpen={() => vm.setIsModelDropdownOpen(true)}
         onModelDropdownToggle={() => vm.setIsModelDropdownOpen(!vm.isModelDropdownOpen)}
         onModelTextChange={(text) => {
           vm.update({ modelId: text })
           vm.setIsModelDropdownOpen(true)
+        }}
+        onVoiceDropdownOpen={() => vm.setIsVoiceDropdownOpen(true)}
+        onVoiceDropdownToggle={() => vm.setIsVoiceDropdownOpen(!vm.isVoiceDropdownOpen)}
+        onVoiceTextChange={(text) => {
+          vm.update({ voice: text })
         }}
         showSpeedControl={vm.showSpeedControl}
       />

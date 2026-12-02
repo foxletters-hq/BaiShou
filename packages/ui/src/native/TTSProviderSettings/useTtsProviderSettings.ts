@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  ELEVENLABS_TTS_DEFAULT_MODELS,
+  ELEVENLABS_TTS_DEFAULT_VOICE,
+  ELEVENLABS_TTS_DEFAULT_VOICE_OPTION,
   MIMO_TTS_DEFAULT_MODELS,
   MINIMAX_TTS_DEFAULT_MODELS,
-  MINIMAX_TTS_DEFAULT_VOICE
+  MINIMAX_TTS_DEFAULT_VOICE,
+  type TtsVoiceOption
 } from '@baishou/shared'
 import { useNativeToast } from '../Toast'
 import type {
@@ -25,6 +29,7 @@ export function useTtsProviderSettings({
   onSaveConfig,
   onTestTts,
   onFetchModels,
+  onFetchVoices,
   onPlayTestAudio,
   onPickRefAudio
 }: Pick<
@@ -36,6 +41,7 @@ export function useTtsProviderSettings({
   | 'onSaveConfig'
   | 'onTestTts'
   | 'onFetchModels'
+  | 'onFetchVoices'
   | 'onPlayTestAudio'
   | 'onPickRefAudio'
 >) {
@@ -44,15 +50,18 @@ export function useTtsProviderSettings({
 
   const [providerType, setProviderType] = useState<string>(activeProviderId || 'openai-tts')
   const [configs, setConfigs] = useState<Record<string, ProviderLocalState>>(getInitialConfigs)
+  const [voicesByProvider, setVoicesByProvider] = useState<Record<string, TtsVoiceOption[]>>({})
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [loadingModels, setLoadingModels] = useState(false)
+  const [loadingVoices, setLoadingVoices] = useState(false)
   const [testText, setTestText] = useState(() =>
     t('tts.settings.test_default', '你好呀，我是Latte，今天怎么样？')
   )
   const [showApiKey, setShowApiKey] = useState(false)
   const [isInitialized, setIsInitialized] = useState(false)
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
+  const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false)
   const skipAutoSaveRef = useRef(true)
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -65,6 +74,8 @@ export function useTtsProviderSettings({
           return t('tts.settings.provider_mimo')
         case 'minimax-tts':
           return t('tts.settings.provider_minimax')
+        case 'elevenlabs-tts':
+          return t('tts.settings.provider_elevenlabs', 'ElevenLabs TTS')
         case 'clone-tts':
           return t('tts.settings.provider_clone')
         case 'gpt-sovits':
@@ -83,6 +94,7 @@ export function useTtsProviderSettings({
       { value: 'openai-tts', label: getProviderName('openai-tts') },
       { value: 'mimo-tts', label: getProviderName('mimo-tts') },
       { value: 'minimax-tts', label: getProviderName('minimax-tts') },
+      { value: 'elevenlabs-tts', label: getProviderName('elevenlabs-tts') },
       { value: 'clone-tts', label: getProviderName('clone-tts') },
       { value: 'gpt-sovits', label: getProviderName('gpt-sovits') }
     ],
@@ -108,11 +120,13 @@ export function useTtsProviderSettings({
             { value: 'wav', label: 'WAV' },
             { value: 'flac', label: 'FLAC' }
           ]
-        : [
-            { value: 'mp3', label: 'MP3' },
-            { value: 'wav', label: 'WAV' },
-            { value: 'aac', label: 'AAC' }
-          ],
+        : providerType === 'elevenlabs-tts'
+          ? [{ value: 'mp3', label: 'MP3' }]
+          : [
+              { value: 'mp3', label: 'MP3' },
+              { value: 'wav', label: 'WAV' },
+              { value: 'aac', label: 'AAC' }
+            ],
     [providerType]
   )
 
@@ -179,6 +193,7 @@ export function useTtsProviderSettings({
     setProviderType(id)
     setShowApiKey(false)
     setIsModelDropdownOpen(false)
+    setIsVoiceDropdownOpen(false)
     onActiveProviderIdChange?.(id)
   }
 
@@ -186,6 +201,7 @@ export function useTtsProviderSettings({
     if (providerType === 'clone-tts' || providerType === 'gpt-sovits') return ['default']
     if (providerType === 'mimo-tts') return [...MIMO_TTS_DEFAULT_MODELS]
     if (providerType === 'minimax-tts') return [...MINIMAX_TTS_DEFAULT_MODELS]
+    if (providerType === 'elevenlabs-tts') return [...ELEVENLABS_TTS_DEFAULT_MODELS]
     return ['tts-1', 'tts-1-hd']
   }, [providerType])
 
@@ -195,21 +211,35 @@ export function useTtsProviderSettings({
     return availableModels.length > 0 ? availableModels : defaults
   }, [providerType, configs, currentConfig, getDefaultModelOptions])
 
+  const getVoiceOptions = useCallback((): TtsVoiceOption[] => {
+    const fetched = voicesByProvider[providerType]
+    if (fetched && fetched.length > 0) return fetched
+    if (providerType === 'elevenlabs-tts') {
+      return [ELEVENLABS_TTS_DEFAULT_VOICE_OPTION]
+    }
+    return []
+  }, [providerType, voicesByProvider])
+
   const {
     persistCurrentConfig,
     handleFetchModels,
+    handleFetchVoices,
     handleSelectModel,
+    handleSelectVoice,
     handleTest,
     handlePickMimoRefAudio
   } = useTtsProviderHandlers({
     providerType,
     configs,
     setConfigs,
+    setVoicesByProvider,
     updateCurrentConfig,
     setIsModelDropdownOpen,
+    setIsVoiceDropdownOpen,
     setSaving,
     setTesting,
     setLoadingModels,
+    setLoadingVoices,
     skipAutoSaveRef,
     testText,
     getProviderName,
@@ -218,6 +248,7 @@ export function useTtsProviderSettings({
     toast,
     onSaveConfig,
     onFetchModels,
+    onFetchVoices,
     onTestTts,
     onPlayTestAudio,
     onPickRefAudio
@@ -266,6 +297,7 @@ export function useTtsProviderSettings({
   const showSpeedControl =
     providerType === 'openai-tts' ||
     providerType === 'minimax-tts' ||
+    providerType === 'elevenlabs-tts' ||
     providerType === 'clone-tts' ||
     providerType === 'gpt-sovits'
 
@@ -276,7 +308,9 @@ export function useTtsProviderSettings({
         ? 'mimo-v2.5-tts'
         : providerType === 'minimax-tts'
           ? 'speech-2.8-hd'
-          : 'tts-1'
+          : providerType === 'elevenlabs-tts'
+            ? 'eleven_flash_v2_5'
+            : 'tts-1'
 
   const voicePlaceholder =
     providerType === 'clone-tts' || providerType === 'gpt-sovits'
@@ -285,7 +319,9 @@ export function useTtsProviderSettings({
         ? defaultMimoVoice
         : providerType === 'minimax-tts'
           ? MINIMAX_TTS_DEFAULT_VOICE
-          : 'alloy'
+          : providerType === 'elevenlabs-tts'
+            ? ELEVENLABS_TTS_DEFAULT_VOICE
+            : 'alloy'
 
   return {
     config,
@@ -301,18 +337,25 @@ export function useTtsProviderSettings({
     saving,
     testing,
     loadingModels,
+    loadingVoices,
     testText,
     setTestText,
     showApiKey,
     setShowApiKey,
     handleTest,
     handleFetchModels,
+    handleFetchVoices,
     handleSelectModel,
+    handleSelectVoice,
     handlePickMimoRefAudio,
     getModelOptions,
+    getVoiceOptions,
     isModelDropdownOpen,
     setIsModelDropdownOpen,
+    isVoiceDropdownOpen,
+    setIsVoiceDropdownOpen,
     canFetchModels: !!onFetchModels,
+    canFetchVoices: !!onFetchVoices,
     isGptSovits: providerType === 'gpt-sovits',
     isMimoTts: providerType === 'mimo-tts',
     mimoModelId: config.modelId || '',

@@ -1,5 +1,6 @@
 import { logger } from '@baishou/shared'
-import { searchExaMcp } from './exa-mcp-search'
+import { searchDeepSeek } from './deepseek-search'
+import { formatExaMcpUnavailableError, searchExaMcp } from './exa-mcp-search'
 import { LocalBingProvider } from './local-bing-provider'
 import { LocalGoogleProvider } from './local-google-provider'
 import { DEFAULT_WEB_SEARCH_LIMITS, normalizeWebSearchEngine } from './web-search-config.util'
@@ -11,7 +12,7 @@ export type { SearchDiagnostics, SearchEngineType, SearchResult } from './web-se
 
 /**
  * 搜索引擎分流网关及底层抓取器（无头实现）
- * 包含 Fallback 策略保护与遗留引擎自动回退
+ * 包含遗留引擎配置归一化与各引擎直连路由
  */
 export class WebSearchService {
   private static readonly defaultMaxResults = DEFAULT_WEB_SEARCH_LIMITS.maxResults
@@ -27,6 +28,7 @@ export class WebSearchService {
     apiKey?: string
     exaApiKey?: string
     anysearchApiKey?: string
+    deepseekApiKey?: string
     webSearchResultFetcher?: (url: string) => Promise<string>
     fetchSearchPage?: (url: string) => Promise<string>
     plainSnippetLength?: number
@@ -40,6 +42,7 @@ export class WebSearchService {
       apiKey,
       exaApiKey,
       anysearchApiKey,
+      deepseekApiKey,
       webSearchResultFetcher,
       fetchSearchPage,
       plainSnippetLength,
@@ -58,7 +61,8 @@ export class WebSearchService {
         webSearchResultFetcher,
         fetchSearchPage,
         plainSnippetLength,
-        onDiagnostics
+        onDiagnostics,
+        deepseekApiKey
       )
     }
 
@@ -73,23 +77,35 @@ export class WebSearchService {
         webSearchResultFetcher,
         fetchSearchPage,
         plainSnippetLength,
-        onDiagnostics
+        onDiagnostics,
+        deepseekApiKey
       )
     )
     const allResultsRaw = await Promise.allSettled(promises)
 
     const seen = new Set<string>()
     const merged: SearchResult[] = []
+    let fulfilledCount = 0
+    let firstRejectedError: unknown = null
 
     for (const settled of allResultsRaw) {
       if (settled.status === 'fulfilled') {
+        fulfilledCount += 1
         for (const r of settled.value) {
           if (!seen.has(r.url)) {
             seen.add(r.url)
             merged.push(r)
           }
         }
+      } else if (firstRejectedError === null) {
+        firstRejectedError = settled.reason
       }
+    }
+
+    if (fulfilledCount === 0 && firstRejectedError !== null) {
+      throw firstRejectedError instanceof Error
+        ? firstRejectedError
+        : new Error(String(firstRejectedError))
     }
 
     return merged.slice(0, totalMaxResults)
@@ -105,18 +121,24 @@ export class WebSearchService {
     webSearchResultFetcher?: (url: string) => Promise<string>,
     fetchSearchPage?: (url: string) => Promise<string>,
     plainSnippetLength?: number,
-    onDiagnostics?: (diag: SearchDiagnostics) => void
+    onDiagnostics?: (diag: SearchDiagnostics) => void,
+    deepseekApiKey?: string
   ): Promise<SearchResult[]> {
     const resolvedEngine = normalizeWebSearchEngine(engine) as SearchEngineType
     logger.info(
       `[WebSearchService] search engine=${resolvedEngine} query="${query}" maxResults=${maxResults}`
     )
 
+    if (resolvedEngine === 'deepseek') {
+      return searchDeepSeek(query, maxResults, deepseekApiKey, onDiagnostics, {
+        maxSnippetLength: plainSnippetLength
+      })
+    }
     if (resolvedEngine === 'exa') {
       return searchExa(query, maxResults, exaApiKey, onDiagnostics)
     }
     if (resolvedEngine === 'exa-mcp') {
-      return searchExaMcp(query, maxResults, onDiagnostics, plainSnippetLength)
+      return this.searchExaMcp(query, maxResults, plainSnippetLength, onDiagnostics)
     }
     if (resolvedEngine === 'anysearch') {
       return searchAnysearch(query, maxResults, anysearchApiKey, onDiagnostics)
@@ -127,7 +149,8 @@ export class WebSearchService {
         maxResults,
         webSearchResultFetcher,
         fetchSearchPage,
-        plainSnippetLength
+        plainSnippetLength,
+        onDiagnostics
       )
     }
     if (resolvedEngine === 'local-google') {
@@ -136,10 +159,36 @@ export class WebSearchService {
         maxResults,
         webSearchResultFetcher,
         fetchSearchPage,
-        plainSnippetLength
+        plainSnippetLength,
+        onDiagnostics
       )
     }
     return searchTavily(query, maxResults, apiKey, onDiagnostics)
+  }
+
+  /**
+   * Exa MCP 国内无需代理即可直连；超时或异常时不静默回退至 local-bing，
+   * 直接抛出清晰友好的引导错误，提示用户稍后重试或切换其他搜索引擎。
+   */
+  private static async searchExaMcp(
+    query: string,
+    maxResults: number,
+    plainSnippetLength?: number,
+    onDiagnostics?: (diag: SearchDiagnostics) => void
+  ): Promise<SearchResult[]> {
+    try {
+      return await searchExaMcp(query, maxResults, onDiagnostics, plainSnippetLength)
+    } catch (exaErr: unknown) {
+      const exaReason = exaErr instanceof Error ? exaErr.message : String(exaErr)
+      logger.warn(`[WebSearchService] exa-mcp failed (${exaReason}) for query="${query}"`)
+      onDiagnostics?.({
+        engine: 'exa-mcp',
+        query,
+        error: exaReason,
+        detail: 'exa-mcp unavailable'
+      })
+      throw formatExaMcpUnavailableError(exaReason)
+    }
   }
 
   private static async searchLocalBing(
@@ -147,7 +196,8 @@ export class WebSearchService {
     maxResults: number,
     webSearchResultFetcher?: (url: string) => Promise<string>,
     fetchSearchPage?: (url: string) => Promise<string>,
-    plainSnippetLength?: number
+    plainSnippetLength?: number,
+    onDiagnostics?: (diag: SearchDiagnostics) => void
   ): Promise<SearchResult[]> {
     try {
       const provider = new LocalBingProvider(fetchSearchPage)
@@ -158,7 +208,7 @@ export class WebSearchService {
         plainSnippetLength
       )
 
-      return response.results.map((r) => ({
+      const results = response.results.map((r) => ({
         title: r.title,
         url: r.url,
         snippet: truncateSearchSnippet(
@@ -166,9 +216,23 @@ export class WebSearchService {
           plainSnippetLength ?? DEFAULT_WEB_SEARCH_LIMITS.plainSnippetLength
         )
       }))
-    } catch (e) {
-      console.error('[WebSearchService] Local Bing search failed:', e)
-      throw new Error(`Local Bing search failed: ${e instanceof Error ? e.message : String(e)}`)
+
+      onDiagnostics?.({
+        engine: 'local-bing',
+        query,
+        parsedCount: results.length,
+        detail: `parsed ${results.length} result(s)`
+      })
+      return results
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e)
+      logger.error('[WebSearchService] Local Bing search failed:', message)
+      onDiagnostics?.({
+        engine: 'local-bing',
+        query,
+        error: message
+      })
+      throw new Error(`Local Bing search failed: ${message}`)
     }
   }
 
@@ -177,7 +241,8 @@ export class WebSearchService {
     maxResults: number,
     webSearchResultFetcher?: (url: string) => Promise<string>,
     fetchSearchPage?: (url: string) => Promise<string>,
-    plainSnippetLength?: number
+    plainSnippetLength?: number,
+    onDiagnostics?: (diag: SearchDiagnostics) => void
   ): Promise<SearchResult[]> {
     try {
       const provider = new LocalGoogleProvider(fetchSearchPage)
@@ -188,7 +253,7 @@ export class WebSearchService {
         plainSnippetLength
       )
 
-      return response.results.map((r) => ({
+      const results = response.results.map((r) => ({
         title: r.title,
         url: r.url,
         snippet: truncateSearchSnippet(
@@ -196,9 +261,23 @@ export class WebSearchService {
           plainSnippetLength ?? DEFAULT_WEB_SEARCH_LIMITS.plainSnippetLength
         )
       }))
-    } catch (e) {
-      console.error('[WebSearchService] Local Google search failed:', e)
-      throw new Error(`Local Google search failed: ${e instanceof Error ? e.message : String(e)}`)
+
+      onDiagnostics?.({
+        engine: 'local-google',
+        query,
+        parsedCount: results.length,
+        detail: `parsed ${results.length} result(s)`
+      })
+      return results
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e)
+      logger.error('[WebSearchService] Local Google search failed:', message)
+      onDiagnostics?.({
+        engine: 'local-google',
+        query,
+        error: message
+      })
+      throw new Error(`Local Google search failed: ${message}`)
     }
   }
 }

@@ -82,13 +82,28 @@ export class ShadowIndexQueryOps {
    * 供全量扫描时避免 N 次单条查询，并支持按 mtime/size 快路径跳过。
    */
   async getHashesByDates(dateIsos: string[]): Promise<Map<string, ShadowSyncFingerprint>> {
-    const uniqueDates = [...new Set(dateIsos.filter(Boolean))]
-    if (uniqueDates.length === 0) return new Map()
+    const candidateDates: string[] = []
+    const seenCandidates = new Set<string>()
+    for (const raw of dateIsos) {
+      if (!raw) continue
+      if (!seenCandidates.has(raw)) {
+        seenCandidates.add(raw)
+        candidateDates.push(raw)
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        const legacyIso = `${raw}T00:00:00.000Z`
+        if (!seenCandidates.has(legacyIso)) {
+          seenCandidates.add(legacyIso)
+          candidateDates.push(legacyIso)
+        }
+      }
+    }
+    if (candidateDates.length === 0) return new Map()
 
     const BATCH_SIZE = 350
     const map = new Map<string, ShadowSyncFingerprint>()
-    for (let i = 0; i < uniqueDates.length; i += BATCH_SIZE) {
-      const chunk = uniqueDates.slice(i, i + BATCH_SIZE)
+    for (let i = 0; i < candidateDates.length; i += BATCH_SIZE) {
+      const chunk = candidateDates.slice(i, i + BATCH_SIZE)
       const rows = await this.ctx.database
         .select({
           date: shadowJournalIndexTable.date,

@@ -22,7 +22,7 @@ vi.mock('../../cache/domain-mutation-bridge', () => ({
   emitDiaryWatcherMutation: emitDiaryWatcherMutationMock
 }))
 
-import { DiaryWatcherService } from '../diary-watcher.service'
+import { DiaryWatcherService, isHiddenRelativeWatchPath } from '../diary-watcher.service'
 
 describe('DiaryWatcherService RAG sync suppression lock', () => {
   beforeEach(() => {
@@ -89,5 +89,35 @@ describe('DiaryWatcherService RAG sync suppression lock', () => {
       expect.objectContaining({ pathsByDate: expect.any(Map) })
     )
     expect(emitDiaryWatcherMutationMock).toHaveBeenCalledWith('diary-watcher-sync-echo')
+  })
+
+  it('passes nested custom external subdirectory path in pathsByDate and does not ignore hidden ancestor segments', async () => {
+    expect(
+      isHiddenRelativeWatchPath(
+        '/home/alice/.companion/workspace',
+        '/home/alice/.companion/workspace/diary/2026-12-01.md'
+      )
+    ).toBe(false)
+    expect(
+      isHiddenRelativeWatchPath(
+        '/home/alice/.companion/workspace',
+        '/home/alice/.companion/workspace/.git/2026-12-01.md'
+      )
+    ).toBe(true)
+
+    const watcher = new DiaryWatcherService()
+    const schedule = (p: string) =>
+      (watcher as unknown as { scheduleSync: (path: string) => void }).scheduleSync(p)
+
+    const nestedPath = '/home/alice/.companion/workspace/diary/2026-12-01.md'
+    schedule(nestedPath)
+
+    await vi.advanceTimersByTimeAsync(600)
+
+    expect(syncJournalsBatchMock).toHaveBeenCalledTimes(1)
+    const [dates, skipRag, opts] = syncJournalsBatchMock.mock.calls[0]!
+    expect(dates).toEqual(['2026-12-01'])
+    expect(skipRag).toBe(false)
+    expect(opts?.pathsByDate?.get('2026-12-01')).toBe(nestedPath)
   })
 })

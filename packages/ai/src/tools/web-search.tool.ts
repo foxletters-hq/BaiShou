@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { logger } from '@baishou/shared'
 import { AgentTool, ToolContext, ToolConfigParam } from './agent.tool'
 import {
   WebSearchService,
@@ -50,12 +51,21 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
         defaultValue: 'exa-mcp',
         enumOptions: [
           { label: 'Exa MCP (Free / No Key Required)', value: 'exa-mcp' },
+          { label: 'DeepSeek Search API', value: 'deepseek' },
           { label: 'Bing (Local Browser)', value: 'local-bing' },
           { label: 'Google (Local Browser)', value: 'local-google' },
           { label: 'Tavily (Requires API Key)', value: 'tavily' },
           { label: 'Exa (Requires API Key)', value: 'exa' },
           { label: 'AnySearch (Requires API Key)', value: 'anysearch' }
         ]
+      },
+      {
+        key: 'deepseek_api_key',
+        label: 'DeepSeek Search API Key',
+        type: 'string',
+        defaultValue: '',
+        isSecret: true,
+        placeholder: 'Leave empty to reuse DeepSeek provider key'
       },
       {
         key: 'tavily_api_key',
@@ -110,6 +120,7 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
     const tavilyKey = context.userConfig?.['tavily_api_key'] as string | undefined
     const exaKey = context.userConfig?.['exa_api_key'] as string | undefined
     const anysearchKey = context.userConfig?.['anysearch_api_key'] as string | undefined
+    const deepseekKey = context.userConfig?.['deepseek_api_key'] as string | undefined
     const diagnostics: SearchDiagnostics[] = []
     const onDiagnostics = (diag: SearchDiagnostics) => {
       diagnostics.push(diag)
@@ -129,6 +140,7 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
           apiKey: tavilyKey,
           exaApiKey: exaKey,
           anysearchApiKey: anysearchKey,
+          deepseekApiKey: deepseekKey,
           webSearchResultFetcher: context.webSearchResultFetcher,
           fetchSearchPage: context.fetchSearchPage,
           plainSnippetLength: limits.plainSnippetLength,
@@ -137,16 +149,22 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
 
       try {
         results = await runSearch(actualEngine)
-      } catch (primaryErr) {
-        console.warn(
+      } catch (primaryErr: unknown) {
+        logger.warn(
           `[WebSearchTool] Primary engine ${actualEngine} failed, trying fallback. Error:`,
-          primaryErr
+          primaryErr instanceof Error ? primaryErr.message : String(primaryErr)
         )
-        // 本地搜索引擎失败时不 fallback 到其他引擎
-        if (actualEngine.startsWith('local-')) {
+        // 本地搜索引擎与 Exa MCP 失败时不隐式回退到其他引擎，避免静默切换或误触发其他计费引擎
+        if (actualEngine.startsWith('local-') || actualEngine === 'exa-mcp') {
           throw primaryErr
         }
-        const fallbacks = this.getFallbackEngines(actualEngine, tavilyKey, exaKey, anysearchKey)
+        const fallbacks = this.getFallbackEngines(
+          actualEngine,
+          tavilyKey,
+          exaKey,
+          anysearchKey,
+          deepseekKey
+        )
         let lastErr: unknown = primaryErr
         for (const fb of fallbacks) {
           try {
@@ -154,11 +172,18 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
             results = await runSearch(fb)
             lastErr = null
             break
-          } catch (e) {
+          } catch (e: unknown) {
             lastErr = e
           }
         }
         if (lastErr) throw lastErr
+      }
+
+      const lastSuccessfulDiag = [...diagnostics]
+        .reverse()
+        .find((d) => typeof d.parsedCount === 'number' && d.parsedCount > 0 && !d.error)
+      if (lastSuccessfulDiag) {
+        actualEngine = lastSuccessfulDiag.engine
       }
 
       if (results.length === 0) {
@@ -190,7 +215,7 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
 
       // 3. Fallback 到朴素无 RAG 格式化输出
       return this.formatPlainResults(queries, results, actualEngine, limits.plainSnippetLength)
-    } catch (e) {
+    } catch (e: unknown) {
       return `Web search failed: ${e instanceof Error ? e.message : String(e)}`
     }
   }
@@ -199,10 +224,12 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
     primary: SearchEngineType,
     tavilyKey?: string,
     exaKey?: string,
-    anysearchKey?: string
+    anysearchKey?: string,
+    deepseekKey?: string
   ): SearchEngineType[] {
     const hasKey = (key?: string) => Boolean((key || '').replace(/\s/g, '').trim())
     const candidates: SearchEngineType[] = []
+    if (primary !== 'deepseek' && hasKey(deepseekKey)) candidates.push('deepseek')
     if (primary !== 'anysearch' && hasKey(anysearchKey)) candidates.push('anysearch')
     if (primary !== 'exa-mcp' && !primary.startsWith('local-')) candidates.push('exa-mcp')
     if (primary !== 'exa' && hasKey(exaKey)) candidates.push('exa')
@@ -259,6 +286,7 @@ export class WebSearchTool extends AgentTool<typeof webSearchParams> {
       tavily: 'Tavily API',
       exa: 'Exa API',
       'exa-mcp': 'Exa MCP',
+      deepseek: 'DeepSeek Search API',
       anysearch: 'AnySearch API',
       'local-bing': 'Bing Local',
       'local-google': 'Google Local'

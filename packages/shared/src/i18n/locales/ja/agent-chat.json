@@ -223,6 +223,8 @@
       "plus_panel_shortcuts": "スキル",
       "plus_panel_recall": "記憶呼出",
       "plus_panel_web_search": "Web検索",
+      "web_search_on": "Web検索：オン",
+      "web_search_off": "Web検索：オフ",
       "plus_panel_auto_tts": "自動読上",
       "plus_panel_tools": "ツール管理",
       "plus_panel_context_status": "モデルコンテキスト",

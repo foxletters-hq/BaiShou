@@ -75,6 +75,9 @@
       "param_exa_api_key_desc": "Exa 検索 API キー（https://dashboard.exa.ai/api-keys で取得）",
       "param_anysearch_api_key": "AnySearch API キー",
       "param_anysearch_api_key_desc": "AnySearch API キー（https://www.anysearch.com/console/api-keys で無料取得）",
+      "param_deepseek_api_key": "DeepSeek Search API キー（任意）",
+      "param_deepseek_api_key_desc": "直接接続で高速・安定。空欄の場合は設定済みの DeepSeek プロバイダー API キーを自動再利用します（DeepSeek 公式 API 料金が適用されます）。",
+      "param_deepseek_api_key_placeholder": "空欄で DeepSeek プロバイダーキーを自動再利用",
       "shortcuts": {
         "translate_name": "翻訳",
         "translate_content": "次の文章を日本語に忠実かつ適切に翻訳してください（専門用語の解説を含む）：\n\n",

@@ -142,7 +142,7 @@ describe('Official Cloud Sync Round 4 UX, Visual Iron Law & Seamless Auto-Sync',
     expect(formatCloudBytes(2 * 1024 ** 3)).toBe('2 GB')
 
     const mockPlainT = ((_key: string, fallback: string) => fallback) as unknown as TFunction
-    expect(resolveTierHumanCapacityHint('sakura', mockPlainT)).toContain('100 张高清压缩图片')
+    expect(resolveTierHumanCapacityHint('sakura', mockPlainT)).toContain('200 张高清压缩图片')
     expect(resolveTierHumanCapacityHint('breeze', mockPlainT)).toContain('2,000+ 张高清压缩图片')
     expect(resolveTierHumanCapacityHint('amber', mockPlainT)).toContain('6,000+ 张高清压缩图片')
     expect(resolveTierHumanCapacityHint('serene', mockPlainT)).toContain('20,000+ 张高清压缩图片')

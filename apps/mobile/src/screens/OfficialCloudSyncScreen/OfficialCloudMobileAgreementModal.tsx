@@ -9,6 +9,7 @@ import {
 import { Button, Modal, modalActionsStyle, type useNativeTheme } from '@baishou/ui/native'
 import { AgreementMarkdownBody } from '../../components/AgreementMarkdownBody'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -25,6 +26,7 @@ export const OfficialCloudMobileAgreementModal: React.FC<
   OfficialCloudMobileAgreementModalProps
 > = ({ visible, apiBaseUrl, onClose, onAccept, onVersionLoaded }) => {
   const { t } = useTranslation()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const [markdown, setMarkdown] = useState(BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN)
   const [loadedVersion, setLoadedVersion] = useState(DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION)
 
@@ -60,9 +62,17 @@ export const OfficialCloudMobileAgreementModal: React.FC<
     [markdown, modalTitle]
   )
 
+  const bodyMaxHeight = modalMaxHeight ? Math.max(200, modalMaxHeight - 160) : 360
+
   return (
-    <Modal visible={visible} title={modalTitle} onClose={onClose} avoidKeyboard={false}>
-      <AgreementMarkdownBody blocks={blocks} maxHeight={360} />
+    <Modal
+      visible={visible}
+      title={modalTitle}
+      contentMaxHeight={modalMaxHeight}
+      onClose={onClose}
+      avoidKeyboard={false}
+    >
+      <AgreementMarkdownBody blocks={blocks} maxHeight={bodyMaxHeight} />
       <View style={modalActionsStyle}>
         <Button variant="outline" size="sm" onPress={onClose}>
           {t('common.close', '关闭')}

@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { TtsSynthesizeFromSettingsResult } from '@baishou/shared'
+import type { TtsSynthesizeFromSettingsResult, TtsVoiceOption } from '@baishou/shared'
 
 export const settingsApi = {
   settings: {
@@ -109,6 +109,12 @@ export const settingsApi = {
     ) => ipcRenderer.invoke('settings:test-connection', providerId, tempKey, tempUrl, testModelId),
     fetchProviderModels: (providerId: string, tempKey?: string, tempUrl?: string) =>
       ipcRenderer.invoke('settings:fetch-models', providerId, tempKey, tempUrl),
+    fetchTtsVoices: (
+      providerId: string,
+      tempKey?: string,
+      tempUrl?: string
+    ): Promise<TtsVoiceOption[]> =>
+      ipcRenderer.invoke('settings:fetch-tts-voices', providerId, tempKey, tempUrl),
     testTts: (config: unknown, text: string): Promise<TtsSynthesizeFromSettingsResult> =>
       ipcRenderer.invoke('settings:tts-test', config, text),
     pickTtsRefAudio: (): Promise<string | null> => ipcRenderer.invoke('settings:pick-tts-ref-audio')

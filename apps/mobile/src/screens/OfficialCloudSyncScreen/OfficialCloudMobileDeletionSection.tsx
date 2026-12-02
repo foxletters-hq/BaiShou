@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { AlertTriangle } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,12 +12,14 @@ import {
   Input,
   Modal,
   modalActionsStyle,
-  useNativeToast,
-  type useNativeTheme
+  scrollIndicatorStyle,
+  useNativeTheme,
+  useNativeToast
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
 import { formatOfficialCloudLocalDateTime } from './official-cloud-mobile.utils'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -32,6 +34,8 @@ export const OfficialCloudMobileDeletionSection: React.FC<
   OfficialCloudMobileDeletionSectionProps
 > = ({ user, apiBaseUrl, colors, onStateUpdated }) => {
   const { t } = useTranslation()
+  const { isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const toast = useNativeToast()
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -223,61 +227,71 @@ export const OfficialCloudMobileDeletionSection: React.FC<
       <Modal
         visible={modalOpen}
         title={t('official_cloud.account_delete_modal_title', '申请注销白守官方云账户')}
+        contentMaxHeight={modalMaxHeight}
         onClose={() => !submitting && setModalOpen(false)}
       >
         <View style={styles.modalStack}>
-          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-            {t(
-              'official_cloud.account_delete_modal_intro',
-              '提交注销申请前，请仔细确认以下数据销毁与冷静期规则：'
-            )}
-          </Text>
-
-          <View
-            style={[
-              styles.ruleCard,
-              { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle }
-            ]}
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator
+            indicatorStyle={scrollIndicatorStyle(isDark)}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
-            {rules.map((item, idx) => (
-              <Text key={idx} style={[styles.caption, { color: colors.textSecondary }]}>
-                {`${idx + 1}. ${item}`}
-              </Text>
-            ))}
-          </View>
+            <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+              {t(
+                'official_cloud.account_delete_modal_intro',
+                '提交注销申请前，请仔细确认以下数据销毁与冷静期规则：'
+              )}
+            </Text>
 
-          <Text style={[styles.caption, { color: colors.textSecondary }]}>
-            {t(
-              'official_cloud.account_delete_code_hint',
-              '我们将向当前绑定邮箱 {{email}} 发送 6 位注销确认验证码：',
-              { email: user.email }
-            )}
-          </Text>
-
-          <View style={styles.inlineRow}>
-            <View style={styles.flex1}>
-              <Input
-                value={code}
-                onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
-                placeholder={t('official_cloud.label_code', '6 位邮箱验证码')}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-            </View>
-            <Button
-              variant="outline"
-              size="md"
-              onPress={() => void handleSendDeleteCode()}
-              isLoading={sendingCode}
-              isDisabled={sendingCode || countdown > 0 || submitting}
+            <View
+              style={[
+                styles.ruleCard,
+                { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle }
+              ]}
             >
-              {countdown > 0
-                ? t('official_cloud.btn_resend_countdown', '{{seconds}}s 后重发', {
-                    seconds: countdown
-                  })
-                : t('official_cloud.btn_send_code', '发送验证码')}
-            </Button>
-          </View>
+              {rules.map((item, idx) => (
+                <Text key={idx} style={[styles.caption, { color: colors.textSecondary }]}>
+                  {`${idx + 1}. ${item}`}
+                </Text>
+              ))}
+            </View>
+
+            <Text style={[styles.caption, { color: colors.textSecondary }]}>
+              {t(
+                'official_cloud.account_delete_code_hint',
+                '我们将向当前绑定邮箱 {{email}} 发送 6 位注销确认验证码：',
+                { email: user.email }
+              )}
+            </Text>
+
+            <View style={styles.inlineRow}>
+              <View style={styles.flex1}>
+                <Input
+                  value={code}
+                  onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
+                  placeholder={t('official_cloud.label_code', '6 位邮箱验证码')}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                />
+              </View>
+              <Button
+                variant="outline"
+                size="md"
+                onPress={() => void handleSendDeleteCode()}
+                isLoading={sendingCode}
+                isDisabled={sendingCode || countdown > 0 || submitting}
+              >
+                {countdown > 0
+                  ? t('official_cloud.btn_resend_countdown', '{{seconds}}s 后重发', {
+                      seconds: countdown
+                    })
+                  : t('official_cloud.btn_send_code', '发送验证码')}
+              </Button>
+            </View>
+          </ScrollView>
 
           <View style={modalActionsStyle}>
             <Button
@@ -339,7 +353,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flexShrink: 1
   },
-  modalStack: { gap: sharedTokens.spacing.smPlus },
+  modalStack: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  modalScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  modalScrollContent: {
+    gap: sharedTokens.spacing.smPlus,
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
+  },
   bodyText: { fontSize: mobileTypography.secondary.fontSize, lineHeight: 20 },
   caption: { fontSize: mobileTypography.caption.fontSize, lineHeight: 18 },
   ruleCard: {

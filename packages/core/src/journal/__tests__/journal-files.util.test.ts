@@ -5,9 +5,11 @@ import path from 'node:path'
 import { createNodeFileSystem } from '../../fs/create-node-file-system'
 import {
   collectJournalPathsByDateInTree,
+  findJournalFileInTree,
   isJournalPathUnderSkippedDir,
   journalMarkdownExistsInTree,
   resolveGraphExtractDiaryPath,
+  resolveJournalFilePath,
   resolveShadowJournalAbsolutePath
 } from '../journal-files.util'
 
@@ -154,5 +156,50 @@ describe('journal-files.util', () => {
     } finally {
       statSpy.mockRestore()
     }
+  })
+
+  it('resolveJournalFilePath locates diaries in custom external subdirectories without hint and skips Archives', async () => {
+    const workspaceRoot = path.join(tempDir, 'external-workspace')
+    const nestedDiary = path.join(workspaceRoot, 'diary', '2026-12-01.md')
+    const deepNestedDiary = path.join(workspaceRoot, 'notes', 'nested', '2026-12-02.md')
+    const archiveCopy = path.join(workspaceRoot, 'Archives', 'Weekly', '2026-12-03.md')
+    await fs.mkdir(path.dirname(nestedDiary), { recursive: true })
+    await fs.mkdir(path.dirname(deepNestedDiary), { recursive: true })
+    await fs.mkdir(path.dirname(archiveCopy), { recursive: true })
+    await fs.writeFile(nestedDiary, '---\ndate: 2026-12-01\n---\n\n子目录日记')
+    await fs.writeFile(deepNestedDiary, '---\ndate: 2026-12-02\n---\n\n深层子目录日记')
+    await fs.writeFile(archiveCopy, '# summary')
+
+    const found1 = await resolveJournalFilePath(fileSystem, workspaceRoot, '2026-12-01')
+    const found2 = await findJournalFileInTree(fileSystem, workspaceRoot, '2026-12-02')
+    const skipped = await resolveJournalFilePath(fileSystem, workspaceRoot, '2026-12-03')
+
+    expect(path.resolve(found1!)).toBe(path.resolve(nestedDiary))
+    expect(path.resolve(found2!)).toBe(path.resolve(deepNestedDiary))
+    expect(skipped).toBeNull()
+  })
+
+  it('resolveJournalFilePath ignores mismatched date hint and resolves trailing-slash base paths', async () => {
+    const workspaceRoot = path.join(tempDir, 'external-workspace')
+    const oldDiary = path.join(workspaceRoot, 'diary', '2026-11-28.md')
+    const newDiary = path.join(workspaceRoot, 'diary', '2026-11-29.md')
+    await fs.mkdir(path.dirname(oldDiary), { recursive: true })
+    await fs.writeFile(oldDiary, 'old')
+    await fs.writeFile(newDiary, 'new')
+
+    // 传入旧日期 hint 时绝不能误返回旧日期文件
+    const resolved = await resolveJournalFilePath(
+      fileSystem,
+      `${workspaceRoot}${path.sep}`,
+      '2026-11-29',
+      oldDiary
+    )
+    expect(path.resolve(resolved!)).toBe(path.resolve(newDiary))
+
+    const inverted = resolveShadowJournalAbsolutePath(
+      `${workspaceRoot}${path.sep}`,
+      'external-workspace/diary/2026-11-29.md'
+    )
+    expect(path.resolve(inverted)).toBe(path.resolve(newDiary))
   })
 })

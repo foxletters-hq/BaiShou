@@ -12,6 +12,7 @@ import {
 } from '@baishou/shared'
 import { DiaryRepository, SummaryRepository } from '@baishou/database'
 import {
+  appendSummaryPronounGuidance,
   buildWeeklyPrompt,
   buildMonthlyPrompt,
   buildQuarterlyPrompt,
@@ -178,7 +179,7 @@ export class SummaryGeneratorService {
         `[SummaryGeneratorService] Dispatching prompt to AI client (Model: ${modelId})...`
       )
       const generatedResult = await this.aiClient.generateContent(combinedPrompt, modelId, {
-        system: options.systemPrompt,
+        system: appendSummaryPronounGuidance(options.systemPrompt, promptLocale),
         providerId: options.providerId,
         abortSignal: options.abortSignal
       })

@@ -251,7 +251,7 @@ describe('i18n locales integrity, placeholder consistency, and max-lines boundar
           flatByLocale[locale]['official_cloud.quota_download_addon_frozen_paused']!
         )
       ).toEqual(['addonExpiresAt', 'remaining'])
-      expect(flatByLocale[locale]['official_cloud.plan_human_sakura']).toContain('100')
+      expect(flatByLocale[locale]['official_cloud.plan_human_sakura']).toContain('200')
       expect(flatByLocale[locale]['official_cloud.plan_human_breeze']).toContain('2,000')
       expect(flatByLocale[locale]['official_cloud.plan_human_amber']).toContain('6,000')
       expect(flatByLocale[locale]['official_cloud.plan_human_serene']).toContain('20,000')

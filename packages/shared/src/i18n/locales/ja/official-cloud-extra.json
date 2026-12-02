@@ -58,7 +58,7 @@
     "plan_yearly_save_badge": "{{percent}}% OFF",
     "plan_human_amber": "高頻度の写真記録 · 高画質圧縮画像 約 6,000 枚以上",
     "plan_human_breeze": "日常の図文記録 · 高画質圧縮画像 約 2,000 枚以上",
-    "plan_human_sakura": "軽量テキスト記録 · 約 1,000 万字または高画質圧縮画像 100 枚",
+    "plan_human_sakura": "軽量テキスト記録 · 約 2,000 万字または高画質圧縮画像 200 枚",
     "plan_human_serene": "大容量長期アーカイブ · 高画質圧縮画像 約 20,000 枚以上",
     "plan_spec_clean": "{{storage}} 暗号化容量 · 月間DL {{download}} · 最大 {{devices}} 台",
     "plan_spec_clean_with_history": "{{storage}} メイン + {{history}} 履歴 · 月間DL {{download}} · 最大 {{devices}} 台",

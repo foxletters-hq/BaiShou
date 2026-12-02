@@ -22,6 +22,12 @@ interface TtsModelComboboxProps {
   value: string
   placeholder: string
   options: string[]
+  optionLabels?: Record<string, string>
+  modalTitle?: string
+  searchPlaceholder?: string
+  customLabel?: string
+  noMatchedText?: string
+  noOptionsText?: string
   isOpen: boolean
   onChangeText: (text: string) => void
   onFocus: () => void
@@ -36,6 +42,12 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
   value,
   placeholder,
   options,
+  optionLabels,
+  modalTitle,
+  searchPlaceholder,
+  customLabel,
+  noMatchedText,
+  noOptionsText,
   isOpen,
   onChangeText,
   onFocus,
@@ -53,10 +65,15 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
   const filteredOptions = useMemo(() => {
     const query = trimmedQuery.toLowerCase()
     if (!query) return options
-    return options.filter((opt) => opt.toLowerCase().includes(query))
-  }, [options, trimmedQuery])
+    return options.filter((opt) => {
+      if (opt.toLowerCase().includes(query)) return true
+      const label = optionLabels?.[opt]
+      return label ? label.toLowerCase().includes(query) : false
+    })
+  }, [options, optionLabels, trimmedQuery])
 
   const hasValue = Boolean(value.trim())
+  const displayValue = hasValue ? (optionLabels?.[value] ?? value) : placeholder
 
   useEffect(() => {
     if (isOpen) {
@@ -119,7 +136,7 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
           ]}
           numberOfLines={1}
         >
-          {hasValue ? value : placeholder}
+          {displayValue}
         </Text>
         <Text style={[settingsSelectorStyles.chevron, { color: colors.textTertiary }]}>›</Text>
       </TouchableOpacity>
@@ -129,7 +146,7 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
           <View style={comboboxStyles.modalHeader}>
             <View style={comboboxStyles.modalTitleRow}>
               <Text style={[comboboxStyles.modalTitle, { color: colors.textPrimary }]}>
-                {t('tts.settings.select_model_title', '选择模型 ID')}
+                {modalTitle ?? t('tts.settings.select_model_title', '选择模型 ID')}
               </Text>
               {options.length > 0 ? (
                 <View
@@ -156,7 +173,10 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
           <Input
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder={t('tts.settings.search_or_custom_model', '搜索预设或输入自定义模型 ID…')}
+            placeholder={
+              searchPlaceholder ??
+              t('tts.settings.search_or_custom_model', '搜索预设或输入自定义模型 ID…')
+            }
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="done"
@@ -197,7 +217,7 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
               </View>
               <View style={comboboxStyles.customTextCol}>
                 <Text style={[comboboxStyles.customLabel, { color: colors.primary }]}>
-                  {t('tts.settings.use_custom_model_label', '使用自定义模型 ID')}
+                  {customLabel ?? t('tts.settings.use_custom_model_label', '使用自定义模型 ID')}
                 </Text>
                 <Text
                   style={[comboboxStyles.customValue, { color: colors.textPrimary }]}
@@ -232,19 +252,23 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
               >
                 <Text style={[comboboxStyles.emptyText, { color: colors.textSecondary }]}>
                   {trimmedQuery.length > 0
-                    ? t(
+                    ? (noMatchedText ??
+                      t(
                         'tts.settings.no_matched_preset_model',
                         '未找到匹配的预设模型，可点击上方直接使用自定义模型 ID'
-                      )
-                    : t(
+                      ))
+                    : (noOptionsText ??
+                      t(
                         'tts.settings.no_preset_models',
                         '暂无预设模型，可直接输入模型 ID 或先点击「获取」'
-                      )}
+                      ))}
                 </Text>
               </View>
             ) : (
               filteredOptions.map((opt, index) => {
                 const selected = opt === value
+                const label = optionLabels?.[opt]
+                const hasDistinctLabel = Boolean(label && label !== opt)
                 return (
                   <TouchableOpacity
                     key={`${opt}-${index}`}
@@ -262,18 +286,28 @@ export const TtsModelCombobox: React.FC<TtsModelComboboxProps> = ({
                       close()
                     }}
                   >
-                    <Text
-                      style={[
-                        comboboxStyles.optionText,
-                        {
-                          color: selected ? colors.primary : colors.textPrimary,
-                          fontWeight: selected ? '600' : '400'
-                        }
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {opt}
-                    </Text>
+                    <View style={comboboxStyles.optionTextCol}>
+                      <Text
+                        style={[
+                          comboboxStyles.optionText,
+                          {
+                            color: selected ? colors.primary : colors.textPrimary,
+                            fontWeight: selected ? '600' : '400'
+                          }
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {label ?? opt}
+                      </Text>
+                      {hasDistinctLabel ? (
+                        <Text
+                          style={[comboboxStyles.optionSubText, { color: colors.textTertiary }]}
+                          numberOfLines={1}
+                        >
+                          {opt}
+                        </Text>
+                      ) : null}
+                    </View>
                     <View
                       style={[
                         comboboxStyles.radioBadge,
@@ -407,10 +441,18 @@ const comboboxStyles = StyleSheet.create({
     paddingVertical: sharedTokens.spacing.smPlus,
     borderRadius: sharedTokens.radius.md
   },
-  optionText: {
+  optionTextCol: {
     flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  optionText: {
     fontSize: mobileTypography.body.fontSize,
     lineHeight: 20
+  },
+  optionSubText: {
+    fontSize: mobileTypography.caption.fontSize,
+    lineHeight: 16
   },
   radioBadge: {
     width: 20,

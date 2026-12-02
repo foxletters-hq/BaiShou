@@ -21,7 +21,7 @@ import { useBaishou } from '../../../providers/BaishouProvider'
 import { synthesizeTtsFromForm } from '../../../services/mobile-tts-synthesize'
 import { pickAndStoreTtsRefAudio } from '../../../services/mobile-tts-ref-audio.service'
 import { playTtsAudio } from '../../../services/play-tts-audio'
-import { fetchTtsProviderModels } from '../utils/tts-provider-models'
+import { fetchTtsProviderModels, fetchTtsProviderVoices } from '../utils/tts-provider-models'
 import { setTtsPlaybackSettingsCache } from '../../../services/mobile-tts-settings.service'
 import { SettingsGroupCard } from './SettingsGroupCard'
 import { sharedTokens } from '@baishou/ui/theme/tokens'
@@ -130,6 +130,7 @@ export const TTSSettingsSection: React.FC<TTSSettingsSectionProps> = ({ provider
           onActiveProviderIdChange={handleProviderChange}
           onSaveConfig={handleSaveConfig}
           onFetchModels={fetchTtsProviderModels}
+          onFetchVoices={fetchTtsProviderVoices}
           onPickRefAudio={handlePickRefAudio}
           onPlayTestAudio={playTtsAudio}
           onTestTts={async (config, text) => {

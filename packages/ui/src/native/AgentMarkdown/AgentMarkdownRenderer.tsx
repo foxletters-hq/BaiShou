@@ -17,6 +17,8 @@ export interface AgentMarkdownRendererProps {
   revealScopeKey?: string | null
   variant?: MarkdownRendererVariant
   plainText?: boolean
+  /** 开启原生文字长按选中与复制 */
+  selectable?: boolean
   style?: MarkdownRendererProps['style']
   resolveImageUri?: MarkdownRendererProps['resolveImageUri']
   loadImageUri?: MarkdownRendererProps['loadImageUri']
@@ -34,6 +36,7 @@ export const AgentMarkdownRenderer = React.memo(function AgentMarkdownRenderer({
   revealScopeKey,
   variant = 'chat',
   plainText = false,
+  selectable,
   style,
   resolveImageUri,
   loadImageUri,
@@ -49,7 +52,10 @@ export const AgentMarkdownRenderer = React.memo(function AgentMarkdownRenderer({
 
   if (plainText) {
     return (
-      <Text style={[styles.plainText, { color: colors.textPrimary }, style as object]}>
+      <Text
+        selectable={selectable}
+        style={[styles.plainText, { color: colors.textPrimary }, style as object]}
+      >
         {content}
       </Text>
     )
@@ -64,6 +70,7 @@ export const AgentMarkdownRenderer = React.memo(function AgentMarkdownRenderer({
         isStreaming={isStreaming}
         streamingTailFadeChars={streamingTailFadeChars}
         variant={variant}
+        selectable={selectable}
         style={style}
         resolveImageUri={resolveImageUri}
         loadImageUri={loadImageUri}

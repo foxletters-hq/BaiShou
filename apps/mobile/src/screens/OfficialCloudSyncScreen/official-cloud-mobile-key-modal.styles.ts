@@ -3,10 +3,11 @@ import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 
 export const officialCloudMobileKeyModalStyles = StyleSheet.create({
   caption: { fontSize: mobileTypography.caption.fontSize, lineHeight: 18 },
-  modalScroll: { flexGrow: 0, flexShrink: 1 },
+  modalScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   modalScrollContent: {
     gap: sharedTokens.spacing.smPlus,
-    paddingRight: sharedTokens.spacing.mdTight
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   rightActionRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   clarifyBox: {

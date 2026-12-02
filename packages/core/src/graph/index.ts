@@ -1,4 +1,5 @@
 export * from './graph-llm-extraction.service'
+export * from './graph-entity-name.guard'
 export * from './graph-rag.service'
 export * from './find-or-create-graph-node'
 export * from './graph-entity-align'

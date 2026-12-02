@@ -1,14 +1,20 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
+  EXA_MCP_UNAVAILABLE_GUIDANCE,
   decodeExaMcpTransport,
   parseExaLabeledResultBlocks,
-  parseExaMcpResponse
+  parseExaMcpResponse,
+  searchExaMcp
 } from '../exa-mcp-search'
 
 const SSE_FIXTURE =
   'data: {"result":{"content":[{"type":"text","text":"Title: Exa MCP Title\\nURL: https://mcp.exa.ai/result\\nText: Exa MCP Content"}]}}\n'
 
 describe('exa-mcp-search', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('decodes SSE JSON-RPC tool result from Exa MCP', () => {
     const items = decodeExaMcpTransport(SSE_FIXTURE)
     expect(items).toHaveLength(1)
@@ -43,5 +49,17 @@ describe('exa-mcp-search', () => {
   it('keeps legacy parseExaMcpResponse shape', () => {
     const items = parseExaMcpResponse(SSE_FIXTURE)
     expect(items[0]!.text).toBe('Exa MCP Content')
+  })
+
+  it('throws friendly guidance error when Exa MCP times out or returns HTTP error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('The operation timed out'))
+    await expect(searchExaMcp('hello', 5)).rejects.toThrow(EXA_MCP_UNAVAILABLE_GUIDANCE)
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      text: async () => 'Service Unavailable'
+    } as unknown as Response)
+    await expect(searchExaMcp('hello', 5)).rejects.toThrow(EXA_MCP_UNAVAILABLE_GUIDANCE)
   })
 })

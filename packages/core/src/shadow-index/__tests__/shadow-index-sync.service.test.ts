@@ -3,8 +3,13 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as os from 'node:os'
 
-import { createNodeFileSystem } from '../../fs/create-node-file-system'
-import { ShadowIndexSyncService, IEmbeddingCallback } from '../shadow-index-sync.service'
+import type { ShadowIndexRepository } from '@baishou/database'
+import { createNodeFileSystem, type IFileSystem } from '../../fs/create-node-file-system'
+import {
+  SHADOW_SYNC_CHUNK_SIZE,
+  ShadowIndexSyncService,
+  IEmbeddingCallback
+} from '../shadow-index-sync.service'
 import { IStoragePathService } from '../../vault/storage-path.types'
 import { IVaultService, VaultInfo } from '../../vault/vault.types'
 
@@ -559,5 +564,157 @@ describe('ShadowIndexSyncService', () => {
     const result = await service.syncJournal('2026-09-15')
     expect(result.isChanged).toBe(true)
     expect(result.meta!.preview).toContain('这是没有 Frontmatter 的纯文本日记')
+  })
+
+  // ── 13. 自定义外部目录嵌套子目录全链路回归（不误删孤立索引 + 路径对齐） ──
+  it('自定义外部目录含嵌套子目录（如 external-workspace/diary/2026-12-01.md）反复单篇同步绝不误判为孤立索引删除', async () => {
+    const externalWorkspace = path.join(tmpDir, 'external-workspace')
+    const subDiaryDir = path.join(externalWorkspace, 'diary')
+    await fsp.mkdir(subDiaryDir, { recursive: true })
+    const file1 = path.join(subDiaryDir, '2026-12-01.md')
+    const file2 = path.join(subDiaryDir, '2026-11-28.md')
+    await fsp.writeFile(file1, '---\ndate: 2026-12-01\n---\n\n第一篇子目录日记', 'utf8')
+    await fsp.writeFile(file2, '---\ndate: 2026-11-28\n---\n\n第二篇子目录日记', 'utf8')
+
+    const extPathService = {
+      ...mockPathService,
+      getJournalsBaseDirectory: async () => externalWorkspace
+    } as unknown as IStoragePathService
+    const extService = new ShadowIndexSyncService(
+      mockRepo as unknown as ShadowIndexRepository,
+      extPathService,
+      mockVaultService,
+      createNodeFileSystem(),
+      mockEmbeddingCb
+    )
+
+    // 1. 启动全量扫描：两篇子目录日记全部入库
+    await extService.fullScanVault(true)
+    expect(mockRepo._getRecordCount()).toBe(2)
+    expect(mockRepo._getRecord('2026-12-01')?.filePath).toBe(
+      'external-workspace/diary/2026-12-01.md'
+    )
+
+    // 2. 模拟用户在前端反复点进日记并退出（触发无 pathsByDate 的 syncJournal(date, true)）
+    const open1 = await extService.syncJournal('2026-12-01', true)
+    const open2 = await extService.syncJournal('2026-11-28', true)
+    expect(open1.isChanged).toBe(false)
+    expect(open2.isChanged).toBe(false)
+    expect(mockRepo._getRecordCount()).toBe(2)
+
+    // 3. 即使外部子目录文件被移动到另一个子目录，也能自动重新发现并更新路径而不误删
+    const movedDir = path.join(externalWorkspace, 'journal-archive')
+    await fsp.mkdir(movedDir, { recursive: true })
+    const movedFile2 = path.join(movedDir, '2026-11-28.md')
+    await fsp.rename(file2, movedFile2)
+    await extService.syncJournal('2026-11-28', true)
+    expect(mockRepo._getRecordCount()).toBe(2)
+    expect(mockRepo._getRecord('2026-11-28')?.filePath).toBe(
+      'external-workspace/journal-archive/2026-11-28.md'
+    )
+
+    // 4. 真正删除该子目录文件（但外部根目录仍存在）后，应正常清理孤立索引
+    await fsp.unlink(file1)
+    const deletedRes = await extService.syncJournal('2026-12-01', true)
+    expect(deletedRes.isChanged).toBe(true)
+    expect(deletedRes.meta).toBeNull()
+    expect(mockRepo._getRecordCount()).toBe(1)
+
+    // 5. 若外部根目录整体暂不可用，syncJournal 绝不应清理剩余影子索引
+    await fsp.rm(externalWorkspace, { recursive: true, force: true })
+    const offlineRes = await extService.syncJournal('2026-11-28', true)
+    expect(offlineRes.isChanged).toBe(false)
+    expect(mockRepo._getRecordCount()).toBe(1)
+  })
+
+  // ── 14. 小批次流式恢复 + 单文件异常容错隔离 ──
+  it('fullScanVault 应按严格受控的小批次流式入库并递增发射进度', async () => {
+    const totalFiles = 55
+    for (let i = 0; i < totalFiles; i += 1) {
+      const month = Math.floor(i / 28) + 1
+      const day = (i % 28) + 1
+      const dateStr = `2026-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      await writeJournal(dateStr, `第 ${i + 1} 篇备份恢复日记`)
+    }
+
+    const batchSizes: number[] = []
+    const origBatchUpsert = mockRepo.batchUpsert.bind(mockRepo)
+    mockRepo.batchUpsert = async (payloads: Parameters<typeof origBatchUpsert>[0]) => {
+      batchSizes.push(payloads.length)
+      return origBatchUpsert(payloads)
+    }
+
+    const progressUpdates: Array<{ indexed: number; total: number }> = []
+    service.onScanProgress((p) => progressUpdates.push(p))
+
+    await service.fullScanVault(true)
+
+    expect(mockRepo._getRecordCount()).toBe(totalFiles)
+    expect(batchSizes.length).toBe(Math.ceil(totalFiles / SHADOW_SYNC_CHUNK_SIZE))
+    expect(Math.max(...batchSizes)).toBeLessThanOrEqual(SHADOW_SYNC_CHUNK_SIZE)
+    expect(progressUpdates[progressUpdates.length - 1]).toEqual({
+      indexed: totalFiles,
+      total: totalFiles
+    })
+  })
+
+  it('fullScanVault 与 syncJournalsBatch 应对读盘异常、超大文件、畸形日期及批量写入报错做单文件级容错隔离', async () => {
+    await writeJournal('2026-10-01', '正常日记一')
+    await writeJournal('2026-10-02', '将触发读取异常的坏文件')
+    await writeJournal('2026-10-03', '将模拟超大体积的文件')
+    const malformedDir = path.join(journalsDir, '2026', '10')
+    await fsp.mkdir(malformedDir, { recursive: true })
+    await fsp.writeFile(
+      path.join(malformedDir, '2026-10-04.md'),
+      '---\ndate: 2026-10-04\ncreated_at: not-a-date\nupdated_at: +999999-99-99\n---\n\n畸形时间戳日记',
+      'utf8'
+    )
+    await writeJournal('2026-10-05', '正常日记五')
+
+    const baseFs = createNodeFileSystem()
+    const faultyFs = {
+      ...baseFs,
+      exists: (p: string) => baseFs.exists(p),
+      readdir: (p: string) => baseFs.readdir(p),
+      stat: async (p: string) => {
+        const s = await baseFs.stat(p)
+        if (p.endsWith('2026-10-03.md')) {
+          return { ...s, size: 32 * 1024 * 1024 }
+        }
+        return s
+      },
+      readFile: async (p: string, enc?: Parameters<IFileSystem['readFile']>[1]) => {
+        if (p.endsWith('2026-10-02.md')) {
+          throw new Error('EIO: simulated corrupted encoding or unreadable file')
+        }
+        return baseFs.readFile(p, enc)
+      }
+    }
+
+    const origUpsert = mockRepo.upsert.bind(mockRepo)
+    mockRepo.batchUpsert = async () => {
+      throw new Error('SQLITE_CONSTRAINT: simulated batch failure')
+    }
+    mockRepo.upsert = async (payload: Parameters<typeof origUpsert>[0]) => {
+      if (payload.date === '2026-10-04') {
+        throw new Error('SQLITE_CORRUPT_ROW: simulated single row write failure')
+      }
+      return origUpsert(payload)
+    }
+
+    const resilientService = new ShadowIndexSyncService(
+      mockRepo as unknown as ShadowIndexRepository,
+      mockPathService,
+      mockVaultService,
+      faultyFs as unknown as IFileSystem,
+      mockEmbeddingCb
+    )
+
+    await expect(resilientService.fullScanVault(true)).resolves.toBeUndefined()
+
+    // 10-02(读盘抛错)、10-03(>16MB 超大拦截)、10-04(单条写库失败) 均被隔离跳过；10-01 与 10-05 正常入库
+    expect(mockRepo._getRecordCount()).toBe(2)
+    expect(mockRepo._getRecord('2026-10-01')).toBeTruthy()
+    expect(mockRepo._getRecord('2026-10-05')).toBeTruthy()
   })
 })

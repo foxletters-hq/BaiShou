@@ -100,8 +100,8 @@ export function InputBarToolbar(props: {
       })}
       {renderChip(
         props.searchMode
-          ? t('settings.web_search_mode_tool', '外部工具搜索')
-          : t('settings.web_search_mode_off', '关闭搜索'),
+          ? t('agent.chat.web_search_on', '联网搜索：开')
+          : t('agent.chat.web_search_off', '联网搜索：关'),
         props.onToggleSearchMode,
         { active: props.searchMode, icon: Globe }
       )}

@@ -132,6 +132,7 @@ export function getDefaultWebSearchConfig(): WebSearchConfig {
     tavilyApiKey: '',
     exaApiKey: '',
     anysearchApiKey: '',
+    deepseekApiKey: '',
     webSearchRagMaxChunks: 12,
     webSearchRagChunksPerSource: 4,
     webSearchPlainSnippetLength: 1000

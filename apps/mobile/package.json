@@ -1,7 +1,7 @@
 {
   "name": "@baishou/mobile",
   "main": "expo-router/entry",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "license": "AGPL-3.0-or-later",
   "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
   "homepage": "https://foxletters.com",
@@ -117,6 +117,11 @@
     "react-native-svg-transformer": "^1.5.3",
     "typescript": "~5.9.2",
     "vite": "^7.1.10"
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS": false
+    }
   },
   "private": true
 }

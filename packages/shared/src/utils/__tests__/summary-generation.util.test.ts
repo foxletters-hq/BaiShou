@@ -283,7 +283,10 @@ describe('buildSummaryIdentitySystemPrompt', () => {
     })
     expect(prompt).toContain('日记作者 / 用户：小满')
     expect(prompt).not.toContain('- AI 伙伴：')
-    expect(prompt).toContain('素材中的第一人称「我」指用户本人。')
+    expect(prompt).toContain('自适应判别当前叙述视角')
+    expect(prompt).toContain('切勿机械假定所有第一人称「我」都是用户本人')
+    expect(prompt).toContain('AI 伙伴以第一人称记录的观察手记')
+    expect(prompt).not.toContain('素材中的第一人称「我」指用户本人。')
     expect(prompt).toContain('不要套用应用名或系统默认名')
     expect(prompt).toContain(
       '素材中出现的所有人物称呼与角色名字（包括用户提及的伙伴或助手）必须严格按原文保留'
@@ -308,10 +311,22 @@ describe('buildSummaryIdentitySystemPrompt', () => {
     const prompt = buildSummaryIdentitySystemPrompt({ locale: 'en' })
     expect(prompt).toContain('Diary author / user: the user (no nickname set)')
     expect(prompt).not.toContain('AI companion:')
-    expect(prompt).toContain('first-person “I” refers to the user')
+    expect(prompt).toContain('never mechanically assume every first-person “I” is the user')
+    expect(prompt).toContain('first-person observation notes written by the AI companion')
+    expect(prompt).not.toContain('In the source material, first-person “I” refers to the user.')
     expect(prompt).toContain('Do not use the application name or default system name')
     expect(prompt).not.toContain('Latte')
     expect(prompt).not.toContain('BaiShou')
+  })
+
+  it('uses adaptive perspective rules across zh-TW and ja without hardcoding first-person as user', () => {
+    const zhTw = buildSummaryIdentitySystemPrompt({ locale: 'zh-TW' })
+    expect(zhTw).toContain('切勿機械假定所有第一人稱「我」都是使用者本人')
+    expect(zhTw).toContain('AI 夥伴以第一人稱記錄的觀察手記')
+
+    const ja = buildSummaryIdentitySystemPrompt({ locale: 'ja' })
+    expect(ja).toContain('一人称「私」を機械的に常にユーザー本人とみなしてはいけません')
+    expect(ja).toContain('AI パートナーが一人称で綴った観察手記')
   })
 })
 

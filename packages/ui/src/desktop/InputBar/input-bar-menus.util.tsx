@@ -113,8 +113,8 @@ export function buildInputBarPlusMenuItems(options: {
   items.push({
     icon: searchMode ? <Check size={15} /> : <Globe size={15} />,
     label: searchMode
-      ? t('settings.web_search_mode_tool', '联网搜索')
-      : t('settings.web_search_mode_off', '联网搜索'),
+      ? t('agent.chat.web_search_on', '联网搜索：开')
+      : t('agent.chat.web_search_off', '联网搜索：关'),
     onClick: toggleSearchMode,
     keepOpen: true
   })

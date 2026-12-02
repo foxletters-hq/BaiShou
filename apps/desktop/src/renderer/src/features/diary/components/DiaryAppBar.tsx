@@ -45,6 +45,8 @@ export interface DiaryAppBarProps {
   viewMode: DiaryViewMode
   onViewModeChange: (mode: DiaryViewMode) => void
   hasTodayEntry: boolean
+  /** 开启后，点击主新建按钮始终进入空白专注片段书写 */
+  focusFragmentMode?: boolean
   onEditToday: () => void
   onAddNew: () => void
 }
@@ -67,6 +69,7 @@ export const DiaryAppBar: React.FC<DiaryAppBarProps> = ({
   viewMode,
   onViewModeChange,
   hasTodayEntry,
+  focusFragmentMode = false,
   onEditToday,
   onAddNew
 }) => {
@@ -378,20 +381,20 @@ export const DiaryAppBar: React.FC<DiaryAppBarProps> = ({
           />
         </div>
 
-        {/* 智能主操作按钮：今日已有日记时显示「续写今天」，否则显示「写日记」 */}
+        {/* 智能主操作按钮：专注片段模式始终新建空白片段；关闭时今日已有日记显示「续写今天」，否则显示「写日记」 */}
         <button
           type="button"
-          className={`diary-add-btn${hasTodayEntry ? ' diary-add-btn--continue' : ''}`}
-          onClick={hasTodayEntry ? onEditToday : onAddNew}
+          className={`diary-add-btn${!focusFragmentMode && hasTodayEntry ? ' diary-add-btn--continue' : ''}`}
+          onClick={focusFragmentMode ? onAddNew : hasTodayEntry ? onEditToday : onAddNew}
           title={
-            hasTodayEntry
+            !focusFragmentMode && hasTodayEntry
               ? t('settings.edit_today_tooltip', '编辑今日记录')
               : t('settings.write_today_tooltip', '记录今天')
           }
         >
-          {hasTodayEntry ? <PenLine size={15} /> : <Plus size={16} />}
+          {!focusFragmentMode && hasTodayEntry ? <PenLine size={15} /> : <Plus size={16} />}
           <span>
-            {hasTodayEntry
+            {!focusFragmentMode && hasTodayEntry
               ? t('diary.continue_today', '续写今天')
               : t('settings.write_diary_button', '写日记')}
           </span>

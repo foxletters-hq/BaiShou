@@ -77,6 +77,7 @@ export function useAgentScreenController() {
 
   const session = useAgentScreenSession({
     drawerOpen,
+    isScreenFocused,
     tr,
     webSearchEngine,
     setWebSearchEngine

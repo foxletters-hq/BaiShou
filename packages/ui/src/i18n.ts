@@ -35,7 +35,9 @@ const resources = {
       },
       chat: {
         input_hint: 'Type a message...',
-        ai_label: 'AI'
+        ai_label: 'AI',
+        web_search_on: 'Web Search: On',
+        web_search_off: 'Web Search: Off'
       }
     },
     settings: {
@@ -79,7 +81,9 @@ const resources = {
       },
       chat: {
         input_hint: '输入消息...',
-        ai_label: '伙伴'
+        ai_label: '伙伴',
+        web_search_on: '联网搜索：开',
+        web_search_off: '联网搜索：关'
       }
     },
     settings: {

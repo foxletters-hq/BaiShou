@@ -442,11 +442,12 @@ export const ContextChainDialog: React.FC<NativeContextChainDialogProps> = ({
                             <AgentMarkdownRenderer
                               content={view.compressedContent}
                               variant="ancillary"
+                              selectable
                             />
                           )}
                         </>
                       ) : view.activeTab === 'prompt' && view.systemPrompt ? (
-                        <AgentMarkdownRenderer content={view.systemPrompt} plainText />
+                        <AgentMarkdownRenderer content={view.systemPrompt} plainText selectable />
                       ) : null
                     ) : (
                       renderLegacyContent()

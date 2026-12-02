@@ -19,6 +19,12 @@ function resolveConnectionBaseUrlPlaceholder(
       '留空使用 https://api.minimaxi.com/v1，或填入备用节点'
     )
   }
+  if (providerId === 'elevenlabs-tts') {
+    return t(
+      'tts.settings.elevenlabs_base_url_placeholder',
+      '留空使用 https://api.elevenlabs.io，或填入自定义反代地址'
+    )
+  }
   return getTtsDefaultBaseUrl(providerId)
 }
 
@@ -79,7 +85,11 @@ export function TTSProviderSettingsFormConnectionFields({
           </div>
           <Input
             type={showApiKey ? 'text' : 'password'}
-            placeholder={t('tts.settings.api_key_placeholder', 'sk-...（可选）')}
+            placeholder={
+              providerType === 'elevenlabs-tts'
+                ? t('tts.settings.elevenlabs_api_key_placeholder', 'sk_...（必填，xi-api-key）')
+                : t('tts.settings.api_key_placeholder', 'sk-...（可选）')
+            }
             value={currentConfig.apiKey}
             onChange={(e) => updateCurrentConfig({ apiKey: e.target.value })}
             trailing={

@@ -30,7 +30,9 @@ function CompanionAskResultItem({
   return (
     <View style={styles.questionBlock}>
       {question ? (
-        <Text style={[styles.question, { color: colors.textPrimary }]}>{question}</Text>
+        <Text selectable style={[styles.question, { color: colors.textPrimary }]}>
+          {question}
+        </Text>
       ) : null}
       {declined ? (
         <Text style={[styles.status, { color: colors.textTertiary }]}>
@@ -56,6 +58,7 @@ function CompanionAskResultItem({
                 ]}
               >
                 <Text
+                  selectable
                   style={[
                     styles.optionLabel,
                     { color: isSelected ? colors.textPrimary : colors.textSecondary }
@@ -77,7 +80,9 @@ function CompanionAskResultItem({
             }
           ]}
         >
-          <Text style={[styles.optionLabel, { color: colors.textPrimary }]}>{answer}</Text>
+          <Text selectable style={[styles.optionLabel, { color: colors.textPrimary }]}>
+            {answer}
+          </Text>
         </View>
       ) : null}
     </View>

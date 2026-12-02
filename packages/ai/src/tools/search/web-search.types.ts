@@ -8,6 +8,7 @@ export type SearchEngineType =
   | 'tavily'
   | 'exa'
   | 'exa-mcp'
+  | 'deepseek'
   | 'anysearch'
   | 'local-bing'
   | 'local-google'

@@ -1,7 +1,16 @@
 import { isTtsProviderId, resolveTtsProviderBaseUrl } from './tts-defaults'
 import { MIMO_TTS_DEFAULT_MODELS } from './mimo-tts.util'
 import { MINIMAX_TTS_DEFAULT_MODELS } from './minimax-tts.util'
-import { buildMimoTtsAuthHeaders } from './tts-http'
+import {
+  ELEVENLABS_TTS_DEFAULT_MODELS,
+  extractElevenLabsErrorMessage,
+  normalizeElevenLabsBaseUrl,
+  parseElevenLabsModelsResponse,
+  parseElevenLabsVoicesResponse,
+  type TtsVoiceOption
+} from './elevenlabs-tts.util'
+import { buildElevenLabsTtsAuthHeaders, buildMimoTtsAuthHeaders } from './tts-http'
+import { TtsApiError } from './tts.errors'
 
 const CLONE_TTS_VOICE_ARRAY_KEYS = ['voices', 'data', 'items', 'list'] as const
 const CLONE_TTS_VOICE_ID_KEYS = [
@@ -311,6 +320,72 @@ export function fetchMinimaxTtsModelIds(): string[] {
   return [...MINIMAX_TTS_DEFAULT_MODELS]
 }
 
+/** 拉取 ElevenLabs /v1/models 并与推荐内置模型合并去重；缺少 Key 或请求失败时回退至内置推荐模型 */
+export async function fetchElevenLabsTtsModelIds(
+  baseUrl: string,
+  apiKey?: string
+): Promise<string[]> {
+  const trimmedKey = apiKey?.trim()
+  if (!trimmedKey) {
+    return [...ELEVENLABS_TTS_DEFAULT_MODELS]
+  }
+
+  const normalizedBase = normalizeElevenLabsBaseUrl(baseUrl)
+  try {
+    const response = await fetchWithTimeout(`${normalizedBase}/v1/models`, {
+      method: 'GET',
+      headers: buildElevenLabsTtsAuthHeaders(trimmedKey, { Accept: 'application/json' })
+    })
+    if (!response.ok) {
+      return [...ELEVENLABS_TTS_DEFAULT_MODELS]
+    }
+    const data: unknown = await response.json()
+    return parseElevenLabsModelsResponse(data)
+  } catch {
+    return [...ELEVENLABS_TTS_DEFAULT_MODELS]
+  }
+}
+
+/** 拉取 ElevenLabs /v1/voices 账号音色（含克隆音色与预置音色） */
+export async function fetchElevenLabsTtsVoices(
+  baseUrl: string,
+  apiKey: string
+): Promise<TtsVoiceOption[]> {
+  const trimmedKey = apiKey.trim()
+  if (!trimmedKey) {
+    throw new TtsFetchModelsError('ElevenLabs TTS 缺少 API Key，请先填写 xi-api-key')
+  }
+
+  const normalizedBase = normalizeElevenLabsBaseUrl(baseUrl)
+  let response: Response
+  try {
+    response = await fetchWithTimeout(`${normalizedBase}/v1/voices`, {
+      method: 'GET',
+      headers: buildElevenLabsTtsAuthHeaders(trimmedKey, { Accept: 'application/json' })
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new TtsFetchModelsError(
+        `请求 ElevenLabs 音色列表超时（${TTS_FETCH_TIMEOUT_MS / 1000}s），请检查网络或代理地址`
+      )
+    }
+    throw error
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '')
+    const detail = extractElevenLabsErrorMessage(errText)
+    throw new TtsApiError(
+      detail ? `ElevenLabs 获取音色列表失败: ${detail}` : 'ElevenLabs 获取音色列表失败',
+      response.status,
+      'elevenlabs-tts'
+    )
+  }
+
+  const data: unknown = await response.json()
+  return parseElevenLabsVoicesResponse(data)
+}
+
 async function fetchCloneTtsVoiceIds(baseUrl: string): Promise<string[]> {
   const trimmedUrl = baseUrl.trim().replace(/\/$/, '')
   if (!trimmedUrl) {
@@ -375,6 +450,10 @@ export async function fetchTtsProviderModels(
     return fetchMinimaxTtsModelIds()
   }
 
+  if (providerId === 'elevenlabs-tts') {
+    return fetchElevenLabsTtsModelIds(baseUrl, trimmedKey)
+  }
+
   if (providerId === 'gpt-sovits') {
     const targetOrigin = resolveTtsProviderBaseUrl('gpt-sovits', baseUrl)
     try {
@@ -388,6 +467,23 @@ export async function fetchTtsProviderModels(
       }
       return [...SOVITS_DEFAULT_FALLBACK_MODELS]
     }
+  }
+
+  return []
+}
+
+/** 统一的 TTS 音色列表拉取入口（桌面与移动端共用） */
+export async function fetchTtsProviderVoices(
+  providerId: string,
+  apiKey: string,
+  baseUrl: string
+): Promise<TtsVoiceOption[]> {
+  if (!isTtsProviderId(providerId)) {
+    throw new TtsFetchModelsError(`Unknown TTS provider: ${providerId}`)
+  }
+
+  if (providerId === 'elevenlabs-tts') {
+    return fetchElevenLabsTtsVoices(baseUrl, apiKey)
   }
 
   return []

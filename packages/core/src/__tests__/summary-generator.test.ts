@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
+  appendSummaryPronounGuidance,
   buildWeeklyPrompt,
   buildMonthlyPrompt,
   buildQuarterlyPrompt,
@@ -231,7 +232,7 @@ describe('SummaryGeneratorService', () => {
       expect.stringMatching(/共同回忆片段ABC[\s\S]*日记内容|日记内容[\s\S]*共同回忆片段ABC/),
       'partner-model',
       {
-        system: '你是温暖的伙伴',
+        system: appendSummaryPronounGuidance('你是温暖的伙伴', 'zh'),
         providerId: 'partner-provider'
       }
     )
@@ -340,7 +341,7 @@ describe('SummaryGeneratorService', () => {
     expect(prompt).toContain('二月第一周周记内容')
     expect(prompt).toContain('二月十日日记')
     expect(mockAiClient.generateContent).toHaveBeenCalledWith(prompt, 'm', {
-      system: '默认回忆助手',
+      system: appendSummaryPronounGuidance('默认回忆助手', 'zh'),
       providerId: undefined
     })
   })
@@ -384,7 +385,7 @@ describe('SummaryGeneratorService', () => {
     const prompt = firstCall?.[0] ?? ''
     expect(prompt).toContain('【自定义周模板】')
     expect(firstCall?.[2]).toEqual({
-      system: '助手提示词',
+      system: appendSummaryPronounGuidance('助手提示词', 'zh'),
       providerId: undefined
     })
   })

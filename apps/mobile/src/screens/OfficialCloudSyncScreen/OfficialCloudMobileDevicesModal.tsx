@@ -14,6 +14,7 @@ import {
   formatOfficialCloudDeviceIp,
   formatOfficialCloudLocalDateTime
 } from './official-cloud-mobile.utils'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -35,11 +36,14 @@ export const OfficialCloudMobileDevicesModal: React.FC<OfficialCloudMobileDevice
   onRevokeDevice
 }) => {
   const { t } = useTranslation()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
 
   return (
     <Modal
       visible={visible}
       title={t('official_cloud.devices_modal_title', '已绑定同步设备管理')}
+      contentMaxHeight={modalMaxHeight}
+      avoidKeyboard={false}
       onClose={onClose}
     >
       <View style={styles.stack}>
@@ -51,7 +55,10 @@ export const OfficialCloudMobileDevicesModal: React.FC<OfficialCloudMobileDevice
           <ScrollView
             style={styles.devicesScroll}
             contentContainerStyle={styles.devicesList}
+            showsVerticalScrollIndicator
             indicatorStyle={scrollIndicatorStyle(isDark)}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
             {devices.map((d) => {
               const ipLabel = formatOfficialCloudDeviceIp(d.lastIp, t)
@@ -126,12 +133,13 @@ export const OfficialCloudMobileDevicesModal: React.FC<OfficialCloudMobileDevice
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: sharedTokens.spacing.smPlus },
+  stack: { flexGrow: 0, flexShrink: 1, minHeight: 0, gap: sharedTokens.spacing.smPlus },
   flex1: { flex: 1, minWidth: 0 },
-  devicesScroll: { maxHeight: 300 },
+  devicesScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   devicesList: {
     gap: sharedTokens.spacing.sm,
-    paddingRight: sharedTokens.spacing.mdTight
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   deviceCard: {
     flexDirection: 'row',

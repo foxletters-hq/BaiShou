@@ -27,6 +27,11 @@ export interface TTSProviderSettingsProps {
     text: string
   ) => Promise<{ success: boolean; audioBase64?: string; format?: string }>
   onFetchModels?: (providerId: string, apiKey: string, baseUrl: string) => Promise<string[]>
+  onFetchVoices?: (
+    providerId: string,
+    apiKey: string,
+    baseUrl: string
+  ) => Promise<import('@baishou/shared').TtsVoiceOption[]>
   /** 桌面/移动端：选择本地参考音频文件 */
   onPickRefAudio?: () => Promise<import('@baishou/shared').TtsRefAudioPickValue | null>
 }

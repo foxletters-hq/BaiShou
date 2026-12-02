@@ -10,7 +10,12 @@ vi.mock('react-native', () => ({
   Platform: { OS: 'android' },
   StyleSheet: { create: <T>(s: T) => s },
   Text: 'Text',
-  View: 'View'
+  View: 'View',
+  useWindowDimensions: () => ({ width: 390, height: 844 })
+}))
+
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 })
 }))
 
 vi.mock('@react-native-async-storage/async-storage', () => ({

@@ -2,6 +2,7 @@ import i18n from 'i18next'
 import { ipcMain, dialog, BrowserWindow, type OpenDialogOptions, type WebContents } from 'electron'
 import {
   logger,
+  fetchTtsProviderVoices,
   synthesizeTtsFromFormConfig,
   synthesizeTtsFromSettings,
   synthesizeTtsSpeechContent,
@@ -118,6 +119,18 @@ export function registerTtsIPC() {
     }
   )
   ipcMain.handle('settings:tts-test', handleSettingsTtsPreview)
+
+  ipcMain.handle(
+    'settings:fetch-tts-voices',
+    async (_event, providerId: string, apiKey = '', baseUrl = '') => {
+      try {
+        return await fetchTtsProviderVoices(providerId, apiKey, baseUrl)
+      } catch (error) {
+        logger.error('[TTS] Fetch voices failed:', error instanceof Error ? error : String(error))
+        throw error
+      }
+    }
+  )
 
   ipcMain.handle('settings:pick-tts-ref-audio', async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender)

@@ -14,7 +14,21 @@ export const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     textAlign: 'center'
   },
-  modalStack: { gap: sharedTokens.spacing.smPlus },
+  modalRoot: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0
+  },
+  modalScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0
+  },
+  modalScrollContent: {
+    gap: sharedTokens.spacing.smPlus,
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.sm
+  },
   orderHeaderCard: {
     padding: sharedTokens.spacing.smPlus,
     borderRadius: sharedTokens.radius.md,

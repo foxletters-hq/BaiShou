@@ -37,10 +37,7 @@ import {
   readDiaryHistoryMaxSnapshotsPreference
 } from './diary-local-history-manage.util'
 import { diaryScreenStyles as styles } from './diary-screen.styles'
-import {
-  hydrateMobileDiaryHeadingColors,
-  useMobileDiaryHeadingColorsStore
-} from '../../stores/heading-colors.store'
+import { hydrateMobileDiaryHeadingColors, useMobileDiaryHeadingColorsStore } from '../../stores'
 
 export const DiaryScreen: React.FC = () => {
   const { t } = useTranslation()
@@ -143,7 +140,7 @@ export const DiaryScreen: React.FC = () => {
     }
   )
 
-  const { todayEntry, refreshTodayEntry, resolveFreshTodayEntry } = useTodayDiaryEntry({
+  const { refreshTodayEntry } = useTodayDiaryEntry({
     dbReady,
     storageReady,
     vaultRevision,
@@ -313,22 +310,11 @@ export const DiaryScreen: React.FC = () => {
     [needsFullFileAccess, requestStorage]
   )
 
-  const handleEditToday = () => {
-    void ensureStorageThen(async () => {
-      const { dateKey, entry } = await resolveFreshTodayEntry()
-      if (entry) {
-        openDiaryEditor({ id: String(entry.id), append: '1' })
-      } else {
-        openDiaryEditor({ date: dateKey })
-      }
-    })
-  }
-
-  const handleAddNew = () => {
+  const handleAddNew = useCallback(() => {
     void ensureStorageThen(() => {
-      openDiaryEditor({ new: '1', date: formatDiaryDateStr() })
+      openDiaryEditor({ new: '1', focus: '1', date: formatDiaryDateStr() })
     })
-  }
+  }, [ensureStorageThen, openDiaryEditor])
 
   const performDelete = async () => {
     if (deletingId === null || !services) return
@@ -450,8 +436,6 @@ export const DiaryScreen: React.FC = () => {
           />
 
           <DiaryFab
-            todayEntry={todayEntry}
-            onEditToday={handleEditToday}
             onAddNew={handleAddNew}
             hasPendingStatus={
               diaryPendingOrganizeCount({

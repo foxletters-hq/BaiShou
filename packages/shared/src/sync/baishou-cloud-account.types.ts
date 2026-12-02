@@ -313,12 +313,12 @@ export const BAISHOU_CLOUD_FALLBACK_PLANS: BaiShouCloudPlanSpecDto[] = [
     'Lite',
     '春樱 · Sakura',
     520,
-    100 * MB,
-    100 * MB,
+    200 * MB,
+    200 * MB,
     1 * GB,
     50,
     2,
-    '春日樱绽：100MB 云端加密存储空间（纯文本可容纳约千万字记忆，或约 100 张高清压缩插图），当月下载流量 1GB，支持 2 台设备互通与 30 天历史版本回退'
+    '春日樱绽：200MB 云端加密存储空间（纯文本可容纳约两千万字记忆，或约 200 张高清压缩插图），当月下载流量 1GB，支持 2 台设备互通与 30 天历史版本回退'
   ),
   ...makeSeasonalSkus(
     'breeze',

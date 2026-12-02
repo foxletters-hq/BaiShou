@@ -42,6 +42,8 @@ interface AgentDrawerProps {
   onSessionSearchQueryChange?: (query: string) => void
   onLoadMoreSessions: () => void
   onRefreshSessions: () => void
+  /** 置顶/重命名/删除后的静默列表刷新，避免误触发下拉刷新 SwipeRefreshLayout 回弹 */
+  onSilentRefreshSessions?: () => void
   selectedSessionId?: string
   onSelectSession: (sessionId: string) => Promise<void> | void
   isSessionCached?: (sessionId: string) => boolean
@@ -75,6 +77,7 @@ function AgentDrawerComponent({
   onSessionSearchQueryChange,
   onLoadMoreSessions,
   onRefreshSessions,
+  onSilentRefreshSessions,
   selectedSessionId,
   onSelectSession,
   isSessionCached,
@@ -216,6 +219,8 @@ function AgentDrawerComponent({
     }
   }, [allSelected])
 
+  const silentRefreshSessions = onSilentRefreshSessions ?? onRefreshSessions
+
   const handleBatchDelete = useCallback(async () => {
     const ids = Array.from(selectedIds)
     if (ids.length === 0) return
@@ -241,8 +246,8 @@ function AgentDrawerComponent({
     }
     setSelectedIds(new Set())
     setSelectionMode(false)
-    onRefreshSessions()
-  }, [dialog, selectedIds, t, onDeleteSessions, onDeleteSession, onRefreshSessions])
+    silentRefreshSessions()
+  }, [dialog, selectedIds, t, onDeleteSessions, onDeleteSession, silentRefreshSessions])
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -290,25 +295,25 @@ function AgentDrawerComponent({
     async (id: string) => {
       const session = sessionsRef.current.find((s) => s.id === id)
       if (session) await onPinSession(id, session.isPinned)
-      onRefreshSessions()
+      silentRefreshSessions()
     },
-    [onPinSession, onRefreshSessions]
+    [onPinSession, silentRefreshSessions]
   )
 
   const handleDelete = useCallback(
     async (id: string) => {
       await onDeleteSession(id)
-      onRefreshSessions()
+      silentRefreshSessions()
     },
-    [onDeleteSession, onRefreshSessions]
+    [onDeleteSession, silentRefreshSessions]
   )
 
   const handleRename = useCallback(
     async (id: string, title: string) => {
       await onRenameSession(id, title)
-      onRefreshSessions()
+      silentRefreshSessions()
     },
-    [onRenameSession, onRefreshSessions]
+    [onRenameSession, silentRefreshSessions]
   )
 
   if (!warmed) return null

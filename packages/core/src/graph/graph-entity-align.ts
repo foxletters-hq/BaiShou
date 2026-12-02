@@ -17,6 +17,8 @@ import {
   mergeAliasList
 } from './graph-entity-align.types'
 
+import { isDisallowedGraphEntityName, sanitizeGraphEntityAliases } from './graph-entity-name.guard'
+
 export * from './graph-entity-align.types'
 export {
   buildEntityAlignPrompt,
@@ -32,7 +34,8 @@ function uniqueEntities(entities: AlignableEntity[]): Map<string, AlignableEntit
   const unique = new Map<string, AlignableEntity>()
   for (const raw of entities) {
     const name = String(raw.name || '').trim()
-    if (!name) continue
+    if (!name || isDisallowedGraphEntityName(name)) continue
+    const cleanAliases = sanitizeGraphEntityAliases(raw.aliases)
     const nodeType =
       String(raw.nodeType || 'topic')
         .trim()
@@ -43,7 +46,7 @@ function uniqueEntities(entities: AlignableEntity[]): Map<string, AlignableEntit
       unique.set(key, {
         name,
         nodeType,
-        aliases: raw.aliases ?? [],
+        aliases: cleanAliases,
         summary: raw.summary ?? '',
         sourceContext: raw.sourceContext
       })
@@ -52,7 +55,7 @@ function uniqueEntities(entities: AlignableEntity[]): Map<string, AlignableEntit
     unique.set(key, {
       name: prev.name,
       nodeType,
-      aliases: mergeAliasList(prev.aliases ?? [], [name, ...(raw.aliases ?? [])]),
+      aliases: mergeAliasList(prev.aliases ?? [], [name, ...cleanAliases]),
       summary: prev.summary || raw.summary || '',
       sourceContext: prev.sourceContext || raw.sourceContext
     })

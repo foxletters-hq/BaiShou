@@ -7,6 +7,12 @@ describe('resolveBingClickThroughUrl', () => {
     expect(resolveBingClickThroughUrl(bingUrl)).toBe('https://example.com')
   })
 
+  it('decodes HTML-escaped query entities and URL-safe base64 without padding', () => {
+    const bingUrl =
+      'https://cn.bing.com/ck/a?!&amp;&amp;u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9wYXRoP2E9MQ&amp;ntb=1'
+    expect(resolveBingClickThroughUrl(bingUrl)).toBe('https://example.com/path?a=1')
+  })
+
   it('returns original URL when u parameter is missing', () => {
     const url = 'https://example.com'
     expect(resolveBingClickThroughUrl(url)).toBe(url)

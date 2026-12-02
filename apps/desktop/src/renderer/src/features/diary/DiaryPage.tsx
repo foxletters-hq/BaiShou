@@ -83,6 +83,7 @@ export const DiaryPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(readSavedCurrentPage)
   const [pageSize, setPageSize] = useState(readSavedPageSize)
   const headingColors = useSettingsStore((s) => s.headingColors)
+  const newDiaryFocusFragment = useSettingsStore((s) => s.newDiaryFocusFragment)
 
   const [todayEntry, setTodayEntry] = useState<DiaryEntry | null>(null)
   const [todayRefreshTick, setTodayRefreshTick] = useState(0)
@@ -363,13 +364,21 @@ export const DiaryPage: React.FC = () => {
   const handleEditToday = () => {
     const dateStr = formatDiaryLocalDateKey(new Date())
     sessionStorage.setItem('desktop_last_nav', '/diary')
+    if (newDiaryFocusFragment) {
+      navigate(`/diary/new?date=${dateStr}&focus=1`)
+      return
+    }
     navigate(hasTodayEntry ? `/diary/${dateStr}?append=1` : `/diary/${dateStr}`)
   }
 
   const handleAddNew = () => {
     const dateStr = formatDiaryLocalDateKey(new Date())
     sessionStorage.setItem('desktop_last_nav', '/diary')
-    navigate(`/diary/new?date=${dateStr}`)
+    if (newDiaryFocusFragment) {
+      navigate(`/diary/new?date=${dateStr}&focus=1`)
+      return
+    }
+    navigate(hasTodayEntry ? `/diary/${dateStr}?append=1` : `/diary/new?date=${dateStr}`)
   }
 
   const handleDeleteEntry = useCallback(
@@ -464,6 +473,7 @@ export const DiaryPage: React.FC = () => {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         hasTodayEntry={hasTodayEntry}
+        focusFragmentMode={newDiaryFocusFragment}
         onEditToday={handleEditToday}
         onAddNew={handleAddNew}
       />

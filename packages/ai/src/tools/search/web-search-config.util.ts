@@ -4,7 +4,9 @@ export {
   WEB_SEARCH_MAX_RESULTS_LIMIT,
   normalizeWebSearchConfig,
   normalizeWebSearchEngine,
+  resolveDeepSeekSearchApiKey,
   resolveWebSearchLimits,
   webSearchConfigToUserConfig,
+  type DeepSeekProviderLike,
   type WebSearchLimits
 } from '@baishou/shared'

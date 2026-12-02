@@ -98,29 +98,29 @@ const SUMMARY_IDENTITY_FALLBACK: Record<
 
 const SUMMARY_IDENTITY_LINES: Record<SummaryPromptLocale, string[]> = {
   zh: [
-    '素材中的第一人称「我」指用户本人。',
-    '禁止把用户与素材中其他人物或角色的身份、情绪、行为对调。',
+    '阅读每篇日记或片段前，请先根据行文口吻、称呼关系（如谁在称呼用户名字/昵称、日常行为主体、书信抬头落款、引号对话）自适应判别当前叙述视角——切勿机械假定所有第一人称「我」都是用户本人：用户自述时「我」指用户本人；若整篇或某段是 AI 伙伴以第一人称记录的观察手记（例如文中称用户为「你 / 他 / 她」或直呼昵称），则「我」指伙伴、被称呼对象才是用户本人。',
+    '准确锚定各方身份后再归纳事实，禁止把用户与 AI 伙伴或素材中其他人物的身份、情绪、行为对调。',
     '不要套用应用名或系统默认名；应用名不是人物名。',
     '素材中出现的所有人物称呼与角色名字（包括用户提及的伙伴或助手）必须严格按原文保留，不得擅自改写或替换。',
     '若共同回忆或旧总结把用户与其他人对调，或把应用名当成了人物名，请以本期素材为准并在本期输出中纠正，不要沿用旧错误。'
   ],
   'zh-TW': [
-    '素材中的第一人稱「我」指使用者本人。',
-    '禁止把使用者與素材中其他人物或角色的身份、情緒、行為對調。',
+    '閱讀每篇日記或片段前，請先根據行文口吻、稱呼關係（如誰在稱呼使用者名字/暱稱、日常行為主體、書信抬頭落款、引號對話）自適應判別當前敘述視角——切勿機械假定所有第一人稱「我」都是使用者本人：使用者自述時「我」指使用者本人；若整篇或某段是 AI 夥伴以第一人稱記錄的觀察手記（例如文中稱使用者為「你 / 他 / 她」或直呼暱稱），則「我」指夥伴、被稱呼對象才是使用者本人。',
+    '準確錨定各方身分後再歸納事實，禁止把使用者與 AI 夥伴或素材中其他人物的身分、情緒、行為對調。',
     '不要套用應用程式名或系統預設名；應用程式名不是人物名。',
     '素材中出現的所有人物稱呼與角色名字（包括使用者提及的夥伴或助手）必須嚴格按原文保留，不得擅自改寫或替換。',
     '若共同回憶或舊總結把使用者與其他人對調，或把應用程式名當成了人物名，請以本期素材為準並在本期輸出中糾正，不要沿用舊錯誤。'
   ],
   en: [
-    'In the source material, first-person “I” refers to the user.',
-    'Never swap the user’s and other characters’ identities, feelings, or actions.',
+    'Before reading each diary entry or excerpt, determine its narrative perspective from tone, forms of address (such as who calls the user by name or nickname), acting subjects, letter salutations/signatures, and quoted dialogue—never mechanically assume every first-person “I” is the user: in self-written entries “I” refers to the user, whereas in first-person observation notes written by the AI companion (e.g., referring to the user as “you / he / she” or by nickname), “I” is the companion and the person addressed is the user.',
+    'Anchor each person’s identity before summarizing; never swap the identities, feelings, or actions of the user, the AI companion, or other characters.',
     'Do not use the application name or default system name as a character name; the application name is not a person.',
     'All names and character titles appearing in the source material (including any companion or assistant mentioned by the user) must be strictly preserved as written—never rewrite or substitute them.',
     'If shared memory or an older summary swapped the user with someone else or treated the application name as a person, follow this period’s source material to correct it in this period’s output—do not carry the old mistake forward.'
   ],
   ja: [
-    '素材の一人称「私」はユーザー本人です。',
-    'ユーザーと素材内の他の人物・キャラクターの身元・感情・行動を入れ替えないでください。',
+    '各日記や抜粋を読む前に、文体や呼称関係（誰がユーザーの名前・ニックネームを呼んでいるか、日常の行動主体、手紙の宛名・署名、引用会話）から叙述視点を適応的に判別してください。一人称「私」を機械的に常にユーザー本人とみなしてはいけません。ユーザー本人の手記では「私」がユーザー本人ですが、AI パートナーが一人称で綴った観察手記（文中でユーザーを「あなた / 彼 / 彼女」やニックネームで呼んでいる場合など）では「私」がパートナー、呼ばれている相手がユーザー本人です。',
+    '各人物の主体を正確に特定してから事実を整理し、ユーザーと AI パートナーや他の人物の身元・感情・行動を入れ替えないでください。',
     'アプリ名やシステムの既定名をキャラクター名として使わないでください。アプリ名は人物名ではありません。',
     '素材内に登場するすべての人物の呼称やキャラクター名（ユーザーが言及したパートナーやアシスタントを含む）は原文のまま厳格に維持し、書き換えや置き換えをしないでください。',
     '共有の思い出や過去のまとめでユーザーと他者が入れ替わっていたり、アプリ名が人物名として扱われていた場合は、今期の素材を優先して今期の出力で訂正し、過去の誤りを引き継がないでください。'

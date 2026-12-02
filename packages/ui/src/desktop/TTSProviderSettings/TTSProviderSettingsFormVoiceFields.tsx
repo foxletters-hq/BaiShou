@@ -1,10 +1,15 @@
 import React from 'react'
+import { Button } from '../Button/Button'
 import { Input } from '../Input/Input'
 import { Select } from '../Select/Select'
 import { Switch } from '../Switch/Switch'
 import styles from './TTSProviderSettings.module.css'
 import type { TTSProviderSettingsViewModel } from './useTTSProviderSettings'
 import {
+  ELEVENLABS_TTS_DEFAULT_VOICE,
+  ELEVENLABS_TTS_MAX_SPEED,
+  ELEVENLABS_TTS_MIN_SPEED,
+  clampElevenLabsTtsSpeed,
   isMimoPresetModel,
   isMimoVoiceCloneModel,
   isMimoVoiceDesignModel,
@@ -24,10 +29,19 @@ export function TTSProviderSettingsFormVoiceFields({ vm }: { vm: TTSProviderSett
     defaultMimoVoice,
     formatOptions,
     showSpeedControl,
+    voiceComboboxRef,
+    isVoiceDropdownOpen,
+    setIsVoiceDropdownOpen,
+    isLoadingVoices,
+    getVoiceOptions,
+    handleSelectVoice,
+    handleFetchVoices,
+    onFetchVoices,
     onPickRefAudio
   } = vm
 
   const mimoModelId = currentConfig.modelId || ''
+  const isElevenLabs = providerType === 'elevenlabs-tts'
   const showMimoVoiceCloneRef = providerType === 'mimo-tts' && isMimoVoiceCloneModel(mimoModelId)
   const showMimoVoiceDesignPrompt =
     providerType === 'mimo-tts' && isMimoVoiceDesignModel(mimoModelId)
@@ -40,8 +54,16 @@ export function TTSProviderSettingsFormVoiceFields({ vm }: { vm: TTSProviderSett
     supportsTtsProviderStreaming(providerType) &&
     !(providerType === 'mimo-tts' && isMimoVoiceCloneModel(mimoModelId))
 
+  const minSpeed = isElevenLabs ? ELEVENLABS_TTS_MIN_SPEED : 0.5
+  const maxSpeed = isElevenLabs ? ELEVENLABS_TTS_MAX_SPEED : 2.0
+  const displayedSpeed = isElevenLabs
+    ? clampElevenLabsTtsSpeed(currentConfig.speed)
+    : currentConfig.speed
   // 原生 range 的已填充部分由 background-size 控制；不设置会整条轨道都是底色
-  const speedPercent = Math.min(100, Math.max(0, ((currentConfig.speed - 0.5) / 1.5) * 100))
+  const speedPercent = Math.min(
+    100,
+    Math.max(0, ((displayedSpeed - minSpeed) / (maxSpeed - minSpeed)) * 100)
+  )
 
   const handlePickRefAudio = async () => {
     if (!onPickRefAudio) return
@@ -82,27 +104,130 @@ export function TTSProviderSettingsFormVoiceFields({ vm }: { vm: TTSProviderSett
 
   return (
     <>
-      {showPresetVoice && (
-        <div className={styles.section}>
-          <Input
-            label={t('tts.settings.voice_label', '发音人 (Voice ID)')}
-            placeholder={
-              providerType === 'clone-tts' || providerType === 'gpt-sovits'
-                ? 'default'
-                : providerType === 'mimo-tts'
-                  ? defaultMimoVoice
-                  : providerType === 'minimax-tts'
-                    ? 'male-qn-qingse'
-                    : 'alloy'
-            }
-            value={currentConfig.voice}
-            onChange={(e) => updateCurrentConfig({ voice: e.target.value })}
-          />
-          <span className={styles.hint}>
-            {t('tts.settings.voice_hint', '请输入当前模型支持的具体发音人/音色 ID')}
-          </span>
-        </div>
-      )}
+      {showPresetVoice &&
+        (isElevenLabs ? (
+          <div className={styles.comboboxContainer} ref={voiceComboboxRef}>
+            <label className={styles.comboboxLabel}>
+              {t('tts.settings.voice_label', '发音人 (Voice ID)')}
+            </label>
+            <div className={styles.modelInputRow}>
+              <div className={styles.comboboxWrapper}>
+                <Input
+                  type="text"
+                  placeholder={ELEVENLABS_TTS_DEFAULT_VOICE}
+                  value={currentConfig.voice}
+                  onChange={(e) => {
+                    updateCurrentConfig({ voice: e.target.value })
+                    setIsVoiceDropdownOpen(true)
+                  }}
+                  onFocus={() => setIsVoiceDropdownOpen(true)}
+                  inputClassName="baishou-form-field--with-trailing"
+                />
+                <div
+                  className={`${styles.comboboxArrow} ${isVoiceDropdownOpen ? styles.rotated : ''}`}
+                  onClick={() => setIsVoiceDropdownOpen(!isVoiceDropdownOpen)}
+                >
+                  <svg
+                    width="10"
+                    height="6"
+                    viewBox="0 0 10 6"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M1 1L5 5L9 1"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+                {isVoiceDropdownOpen && (
+                  <div className={styles.comboboxDropdown}>
+                    <ul className={styles.comboboxOptionsList}>
+                      {getVoiceOptions().map((voice) => {
+                        const isSelected = voice.id === currentConfig.voice
+                        const label = voice.category
+                          ? `${voice.name} (${voice.category})`
+                          : voice.name
+                        return (
+                          <li
+                            key={voice.id}
+                            className={`${styles.comboboxOptionItem} ${isSelected ? styles.selected : ''}`}
+                            onClick={() => handleSelectVoice(voice.id)}
+                            role="option"
+                            aria-selected={isSelected}
+                          >
+                            <span className={styles.optionText}>{label}</span>
+                            <span className={styles.optionMeta}>{voice.id}</span>
+                            {isSelected && (
+                              <span className={styles.checkIcon}>
+                                <svg
+                                  width="12"
+                                  height="9"
+                                  viewBox="0 0 12 9"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M1 4.5L4.33333 7.5L11 1.5"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </span>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              {onFetchVoices && (
+                <Button
+                  variant="outlined"
+                  onClick={handleFetchVoices}
+                  isLoading={isLoadingVoices}
+                  className={styles.fetchModelsBtn}
+                >
+                  {isLoadingVoices
+                    ? t('tts.settings.fetching_voices', '获取中...')
+                    : t('tts.settings.fetch_voices', '获取')}
+                </Button>
+              )}
+            </div>
+            <span className={styles.hint}>
+              {t(
+                'tts.settings.elevenlabs_voice_hint',
+                '可点击「获取」拉取账号音色（含克隆音色），或手动输入 Voice ID（默认 Rachel：21m00Tcm4TlvDq8ikWAM）'
+              )}
+            </span>
+          </div>
+        ) : (
+          <div className={styles.section}>
+            <Input
+              label={t('tts.settings.voice_label', '发音人 (Voice ID)')}
+              placeholder={
+                providerType === 'clone-tts' || providerType === 'gpt-sovits'
+                  ? 'default'
+                  : providerType === 'mimo-tts'
+                    ? defaultMimoVoice
+                    : providerType === 'minimax-tts'
+                      ? 'male-qn-qingse'
+                      : 'alloy'
+              }
+              value={currentConfig.voice}
+              onChange={(e) => updateCurrentConfig({ voice: e.target.value })}
+            />
+            <span className={styles.hint}>
+              {t('tts.settings.voice_hint', '请输入当前模型支持的具体发音人/音色 ID')}
+            </span>
+          </div>
+        ))}
 
       {showMimoVoiceCloneRef &&
         renderRefAudioField(
@@ -200,20 +325,28 @@ export function TTSProviderSettingsFormVoiceFields({ vm }: { vm: TTSProviderSett
             <label className={styles.label}>
               {t('tts.settings.speed_label', '语速比例 (Speed)')}
             </label>
-            <span className={styles.sliderValue}>{currentConfig.speed.toFixed(1)}x</span>
+            <span className={styles.sliderValue}>{displayedSpeed.toFixed(1)}x</span>
           </div>
           <div className={styles.sliderWrapper}>
             <input
               type="range"
-              min="0.5"
-              max="2.0"
+              min={minSpeed}
+              max={maxSpeed}
               step="0.1"
-              value={currentConfig.speed}
+              value={displayedSpeed}
               onChange={(e) => updateCurrentConfig({ speed: parseFloat(e.target.value) })}
               className={styles.rangeInput}
               style={{ backgroundSize: `${speedPercent}% 100%` }}
             />
           </div>
+          {isElevenLabs && (
+            <span className={styles.hint}>
+              {t(
+                'tts.settings.elevenlabs_speed_hint',
+                'ElevenLabs 语速范围为 0.7x – 1.2x，超出范围将自动钳制'
+              )}
+            </span>
+          )}
         </div>
       )}
 

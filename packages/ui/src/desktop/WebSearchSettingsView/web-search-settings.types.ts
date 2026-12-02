@@ -6,6 +6,7 @@ export interface WebSearchConfig {
   tavilyApiKey: string
   exaApiKey: string
   anysearchApiKey: string
+  deepseekApiKey?: string
   webSearchRagMaxChunks: number
   webSearchRagChunksPerSource: number
   webSearchPlainSnippetLength: number
@@ -31,8 +32,18 @@ export const SEARCH_ENGINE_OPTIONS: SearchEngineOption[] = [
     titleFallback: 'Exa MCP',
     descKey: 'settings.web_search_engine_exa_mcp_desc',
     descFallback: i18n.t(
-      'auto.packages.ui.src.desktop.WebSearchSettingsView.web.search.settings.types.L67',
-      '通过 Exa MCP Server 免费搜索，无需 API Key。'
+      'settings.web_search_engine_exa_mcp_desc',
+      '通过 Exa MCP Server 免费搜索，无需 API Key，支持免代理直连。'
+    )
+  },
+  {
+    value: 'deepseek',
+    titleKey: 'settings.web_search_engine_deepseek',
+    titleFallback: i18n.t('settings.web_search_engine_deepseek', 'DeepSeek 官方搜索'),
+    descKey: 'settings.web_search_engine_deepseek_desc',
+    descFallback: i18n.t(
+      'settings.web_search_engine_deepseek_desc',
+      '国内直连高速稳定；留空自动复用已配置的 DeepSeek 供应商密钥，按 DeepSeek 官方接口标准计费。'
     )
   },
   {

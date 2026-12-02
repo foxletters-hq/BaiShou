@@ -30,8 +30,8 @@ describe('isOpenAiStyleReasoningModel', () => {
 describe('VISION_MODELS_SNAPSHOT', () => {
   it('includes opencodego kimi vision models from models.dev', () => {
     const opencode = VISION_MODELS_SNAPSHOT.byProvider.opencodego
-    expect(opencode).toContain('kimi-k2.7-code')
     expect(opencode).toContain('kimi-k3')
+    expect(opencode).toContain('kimi-k3.1-pro')
   })
 
   it('includes current Claude Haiku and GPT Luna vision ids', () => {
@@ -48,7 +48,7 @@ describe('isVisionModelInSnapshot', () => {
   })
 
   it('returns true for snapshot-listed models', () => {
-    expect(isVisionModelInSnapshot('kimi-k2.7-code', 'opencodego')).toBe(true)
+    expect(isVisionModelInSnapshot('kimi-k3', 'opencodego')).toBe(true)
     expect(isVisionModelInSnapshot('gpt-4o', 'openai')).toBe(true)
   })
 
@@ -60,7 +60,7 @@ describe('isVisionModelInSnapshot', () => {
 
 describe('isVisionModel', () => {
   it('uses models.dev snapshot for mapped providers', () => {
-    expect(isVisionModel('kimi-k2.7-code', 'opencodego')).toBe(true)
+    expect(isVisionModel('kimi-k3', 'opencodego')).toBe(true)
     expect(isVisionModel('glm-5.2', 'opencodego')).toBe(false)
     expect(isVisionModel('gpt-4o', 'openai')).toBe(true)
   })

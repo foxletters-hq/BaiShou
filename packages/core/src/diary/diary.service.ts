@@ -146,15 +146,22 @@ export class DiaryService {
 
     // 检查日期跳转时的覆盖合并
     let conflictId: number | undefined
+    let conflictShadowFilePath: string | undefined
     if (inputDate && isDateJumped) {
-      const conflict = await this.fileSync.readJournal(inputDate)
+      const conflictShadow = await this.shadowRepo.findByDate(inputDateStr)
+      conflictShadowFilePath = conflictShadow?.filePath || undefined
+      const conflict = conflictShadowFilePath
+        ? await this.fileSync.readJournal(inputDate, conflictShadowFilePath)
+        : await this.fileSync.readJournal(inputDate)
       if (conflict) {
         mergeDiariesOnDateJump(input, conflict)
         conflictId = conflict.id // 保留目标（存量文件）的主键，防止孤儿或者冲撞
       }
 
       try {
-        await this.fileSync.deleteJournalFile(existingDate)
+        await (existingShadow.filePath
+          ? this.fileSync.deleteJournalFile(existingDate, existingShadow.filePath)
+          : this.fileSync.deleteJournalFile(existingDate))
       } catch (e) {
         console.warn('Failed to delete old file during update', e)
       }
@@ -180,7 +187,8 @@ export class DiaryService {
     mergedDiaryToSave.tags = persisted.tags
     const targetDate = inputDate ? inputDate : existingDate
     const targetDateStr = formatLocalDate(targetDate)
-    await this.fileSync.writeJournal(mergedDiaryToSave, existingShadow.filePath)
+    const writeHintPath = isDateJumped ? conflictShadowFilePath : existingShadow.filePath
+    await this.fileSync.writeJournal(mergedDiaryToSave, writeHintPath)
     const updatedSnapshot = this.fileSync.takeWrittenSnapshot?.(targetDateStr) ?? null
 
     // 呼唤影子同步引擎进行更新重算和提取
@@ -200,7 +208,7 @@ export class DiaryService {
       const syncedId = syncResult.meta.id
       if (mergedDiaryToSave.id !== syncedId) {
         mergedDiaryToSave.id = syncedId
-        await this.fileSync.writeJournal(mergedDiaryToSave, existingShadow.filePath)
+        await this.fileSync.writeJournal(mergedDiaryToSave, writeHintPath)
       } else {
         mergedDiaryToSave.id = syncedId
       }
@@ -235,12 +243,18 @@ export class DiaryService {
         : parseDateStr(String(input.date).split('T')[0]!)
       : new Date()
 
-    // 检查此日期是否已经存在日记文件
-    const existingDiary = await this.fileSync.readJournal(inputDate)
+    // 检查此日期是否已经存在日记文件（优先借助影子索引路径，兼容自定义外部子目录）
+    const existingShadowForDate = await this.shadowRepo.findByDate(formatLocalDate(inputDate))
+    const existingDiary = existingShadowForDate?.filePath
+      ? await this.fileSync.readJournal(inputDate, existingShadowForDate.filePath)
+      : await this.fileSync.readJournal(inputDate)
     if (existingDiary) {
       // 若已存在，则合并内容并做更新
       mergeDiariesOnDateJump(input, existingDiary)
-      const resolvedId = await this.resolveDiaryIdForDate(inputDate, existingDiary.id)
+      const resolvedId = await this.resolveDiaryIdForDate(
+        inputDate,
+        existingDiary.id ?? existingShadowForDate?.id
+      )
       if (!resolvedId) {
         throw new DiaryNotFoundError(existingDiary.id ?? 0)
       }
@@ -262,14 +276,12 @@ export class DiaryService {
     if (existingShadow) {
       const existingDateStr = String(existingShadow.date).split('T')[0]!
       const existingDate = parseDateStr(existingDateStr)
-      await this.fileSync.deleteJournalFile(existingDate)
-
-      // 触发脏检测将会使其判定为孤立索引并级联删除向量、重置一切缓存
+      await (existingShadow.filePath
+        ? this.fileSync.deleteJournalFile(existingDate, existingShadow.filePath)
+        : this.fileSync.deleteJournalFile(existingDate))
       await this.shadowSync.syncJournal(existingDateStr)
-
       this.vaultIndex.remove(id)
     }
-
     emitDomainMutation({ domain: 'diary', action: 'delete', entityId: id })
   }
 

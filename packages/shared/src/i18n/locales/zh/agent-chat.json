@@ -227,6 +227,8 @@
       "plus_panel_shortcuts": "技能",
       "plus_panel_recall": "唤醒回忆",
       "plus_panel_web_search": "联网搜索",
+      "web_search_on": "联网搜索：开",
+      "web_search_off": "联网搜索：关",
       "plus_panel_auto_tts": "自动朗读",
       "plus_panel_tools": "工具管理",
       "plus_panel_context_status": "模型上下文",

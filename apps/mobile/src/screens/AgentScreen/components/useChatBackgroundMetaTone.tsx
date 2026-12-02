@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { InputBar } from '@baishou/ui/native'
-import type { ReasoningEffortSetting } from '@baishou/shared'
+import {
+  collectAgentGatePartDataForSurface,
+  collectUnresolvedAgentGateRequestsForSurface,
+  visibleAgentGateParts,
+  type ReasoningEffortSetting
+} from '@baishou/shared'
+import { selectResolvedLiveForSession, useAgentGateInboxStore } from '@baishou/store'
+import { listPendingMobileAgentGate } from '../../../services/mobile-agent-gate.service'
 import {
   loadChatBackgroundLuminance,
   peekChatBackgroundLuminance,
@@ -9,6 +16,41 @@ import {
 import { INPUT_DOCK_HEIGHT } from '../agent-screen.constants'
 import { MobileComposerQueueTopSlot } from './MobileComposerRuntimeQueueBar'
 import type { AgentChatListProps } from './agent-chat-list.types'
+
+const EMPTY_GATE_PARTS: ReturnType<typeof visibleAgentGateParts> = []
+
+export function useAgentChatLiveGateParts(
+  messages: AgentChatListProps['messages'],
+  currentSessionId?: string | null
+) {
+  const resolvedLive = useAgentGateInboxStore((state) =>
+    selectResolvedLiveForSession(state, currentSessionId, 'companion')
+  )
+  useEffect(() => {
+    const liveIds = new Set(
+      listPendingMobileAgentGate(currentSessionId ?? undefined).map((item) => item.id)
+    )
+    for (const msg of messages ?? []) {
+      for (const request of collectUnresolvedAgentGateRequestsForSurface(msg.parts, 'companion')) {
+        if (!liveIds.has(request.id)) continue
+        useAgentGateInboxStore.getState().upsertAsked(request, { respectTombstone: true })
+      }
+    }
+  }, [messages, currentSessionId])
+
+  return useMemo(() => {
+    const visible = visibleAgentGateParts(resolvedLive)
+    if (visible.length === 0) return EMPTY_GATE_PARTS
+    const persisted = new Set<string>()
+    for (const msg of messages ?? []) {
+      for (const data of collectAgentGatePartDataForSurface(msg.parts, 'companion')) {
+        persisted.add(data.request.id)
+      }
+    }
+    const filtered = visible.filter((item) => !persisted.has(item.request.id))
+    return filtered.length === 0 ? EMPTY_GATE_PARTS : filtered
+  }, [messages, resolvedLive])
+}
 
 export function useCombinedInputDockHeight(params: {
   inlineGateNode?: React.ReactNode

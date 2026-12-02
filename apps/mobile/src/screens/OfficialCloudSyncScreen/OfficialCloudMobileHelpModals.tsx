@@ -21,6 +21,7 @@ import {
   useNativeTheme
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 interface HelpCardItem {
   id: string
@@ -46,9 +47,16 @@ const OfficialCloudMobileInfoModal: React.FC<OfficialCloudMobileInfoModalProps> 
 }) => {
   const { t } = useTranslation()
   const { colors, isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
 
   return (
-    <Modal visible={visible} title={title} onClose={onClose} avoidKeyboard={false}>
+    <Modal
+      visible={visible}
+      title={title}
+      contentMaxHeight={modalMaxHeight}
+      onClose={onClose}
+      avoidKeyboard={false}
+    >
       <View style={styles.root}>
         {subtitle ? (
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
@@ -57,8 +65,10 @@ const OfficialCloudMobileInfoModal: React.FC<OfficialCloudMobileInfoModalProps> 
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator
           indicatorStyle={scrollIndicatorStyle(isDark)}
           keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
         >
           {items.map(({ id, Icon, title: itemTitle, desc }) => (
             <View
@@ -245,7 +255,9 @@ export const OfficialCloudMobileTrafficHelpModal: React.FC<{
 
 const styles = StyleSheet.create({
   root: {
+    flexGrow: 0,
     flexShrink: 1,
+    minHeight: 0,
     gap: sharedTokens.spacing.smPlus
   },
   subtitle: {
@@ -254,11 +266,13 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 0,
-    flexShrink: 1
+    flexShrink: 1,
+    minHeight: 0
   },
   scrollContent: {
     gap: sharedTokens.spacing.smPlus,
-    paddingRight: sharedTokens.spacing.mdTight
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   infoCard: {
     borderRadius: sharedTokens.radius.control,

@@ -23,7 +23,7 @@ const QUERY_PARAM_SECRET_RE =
   /([?&](?:adminKey|admin_key|secret|secretKey|secretAccessKey|secret_access_key|accessKeyId|access_key_id|apiKey|api_key|webdavPassword|webdav_password|recoveryKey|recovery_key|key|totp|token|access_token|refresh_token|password|code)=)([^&#\s"'`<>)]+)/gi
 
 const SENSITIVE_JSON_KEYS =
-  'accessToken|refreshToken|password|newPassword|secretKey|secretAccessKey|secret_access_key|accessKeyId|access_key_id|apiKey|api_key|exaApiKey|tavilyApiKey|anysearchApiKey|webdavPassword|webdav_password|s3SecretKey|recoveryKey|recovery_key|adminKey|totpCode|dekHex|dek|encryptedMasterKeyBase64|verificationCode|redeemCode'
+  'accessToken|refreshToken|password|newPassword|secretKey|secretAccessKey|secret_access_key|accessKeyId|access_key_id|apiKey|api_key|exaApiKey|tavilyApiKey|anysearchApiKey|deepseekApiKey|deepseek_api_key|webdavPassword|webdav_password|s3SecretKey|recoveryKey|recovery_key|adminKey|totpCode|dekHex|dek|encryptedMasterKeyBase64|verificationCode|redeemCode'
 
 const ESCAPED_JSON_SECRET_RE = new RegExp(
   `(\\\\"(?:${SENSITIVE_JSON_KEYS})\\\\"\\s*:\\s*\\\\")([^\\\\"]*(?:\\\\\\\\.[^\\\\"]*)*)(\\\\")`,

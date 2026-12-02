@@ -14,19 +14,24 @@ export function registerMarkdownCodeCopyHandler(handler: MarkdownCodeCopyHandler
   registeredCopyHandler = handler
 }
 
-async function copyCodeText(code: string): Promise<boolean> {
+export async function copyNativeClipboardText(text: string): Promise<boolean> {
+  if (!text) return false
   if (registeredCopyHandler) {
-    await registeredCopyHandler(code)
+    await registeredCopyHandler(text)
     return true
   }
   const nav = (
     globalThis as { navigator?: { clipboard?: { writeText?: (t: string) => Promise<void> } } }
   ).navigator
   if (nav?.clipboard?.writeText) {
-    await nav.clipboard.writeText(code)
+    await nav.clipboard.writeText(text)
     return true
   }
   return false
+}
+
+async function copyCodeText(code: string): Promise<boolean> {
+  return copyNativeClipboardText(code)
 }
 
 export interface LegacyCodeFenceBlockProps {

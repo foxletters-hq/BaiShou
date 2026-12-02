@@ -226,6 +226,8 @@
       "plus_panel_shortcuts": "Skills",
       "plus_panel_recall": "Recall",
       "plus_panel_web_search": "Web search",
+      "web_search_on": "Web Search: On",
+      "web_search_off": "Web Search: Off",
       "plus_panel_auto_tts": "Auto read",
       "plus_panel_tools": "Tools",
       "plus_panel_context_status": "Model Context",

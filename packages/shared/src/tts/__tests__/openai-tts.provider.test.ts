@@ -38,6 +38,11 @@ describe('OpenAiTtsProvider', () => {
       expect(provider.supportsModel('speech-2.8-hd')).toBe(false)
       expect(provider.supportsModel('speech-01-turbo')).toBe(false)
     })
+
+    it('should return false for elevenlabs models', () => {
+      expect(provider.supportsModel('eleven_flash_v2_5')).toBe(false)
+      expect(provider.supportsModel('eleven_multilingual_v2')).toBe(false)
+    })
   })
 
   describe('synthesize', () => {

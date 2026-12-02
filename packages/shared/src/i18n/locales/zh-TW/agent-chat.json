@@ -227,6 +227,8 @@
       "plus_panel_shortcuts": "技能",
       "plus_panel_recall": "喚醒回憶",
       "plus_panel_web_search": "網路搜尋",
+      "web_search_on": "網路搜尋：開",
+      "web_search_off": "網路搜尋：關",
       "plus_panel_auto_tts": "自動朗讀",
       "plus_panel_tools": "工具管理",
       "plus_panel_context_status": "模型上下文",

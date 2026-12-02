@@ -33,6 +33,8 @@ export interface ThinkingBlockProps {
   maxPreviewLines?: number
   /** 为 true 时仅在 isThinking 期间展示（思考结束后整块隐藏） */
   streamingPreviewOnly?: boolean
+  /** 开启展开正文的原生文字选中复制 */
+  selectable?: boolean
 }
 
 /** 流式预览：保留进行中的末行（无换行时也能看到逐字输出） */
@@ -78,7 +80,8 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
   activeStatusLabel,
   completedStatusLabel,
   maxPreviewLines = DEFAULT_MAX_PREVIEW_LINES,
-  streamingPreviewOnly = false
+  streamingPreviewOnly = false,
+  selectable
 }) => {
   const { t } = useTranslation()
   const { colors } = useNativeTheme()
@@ -214,7 +217,12 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
       {showExpandedBody ? (
         <CollapsibleHeight expanded animation="ease" durationMs={300}>
           <View style={[styles.body, { borderTopColor: colors.borderSubtle }]}>
-            <AgentMarkdownRenderer content={content} isStreaming={isThinking} variant="ancillary" />
+            <AgentMarkdownRenderer
+              content={content}
+              isStreaming={isThinking}
+              variant="ancillary"
+              selectable={selectable}
+            />
           </View>
         </CollapsibleHeight>
       ) : null}

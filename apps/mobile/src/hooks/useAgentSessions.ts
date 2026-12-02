@@ -65,12 +65,18 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
 
   const lastLoadRequestId = useRef(0)
   const loadingMoreInFlightRef = useRef(false)
+  const hasMoreSessionsRef = useRef(false)
   const assistantIdRef = useRef<string | undefined>(activeAssistantId)
   const searchQueryRef = useRef(sessionSearchQuery)
   const sessionsLoadedFromDbRef = useRef(0)
   const lastVaultRevisionRef = useRef(vaultRevision)
   const lastEcosystemResyncEpochRef = useRef(ecosystemResyncEpoch)
   const lastDbReadyRef = useRef(dbReady)
+
+  const updateHasMoreSessions = useCallback((next: boolean) => {
+    hasMoreSessionsRef.current = next
+    setHasMoreSessions(next)
+  }, [])
 
   useEffect(() => {
     assistantIdRef.current = activeAssistantId
@@ -87,9 +93,9 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
     loadingMoreInFlightRef.current = false
     sessionsLoadedFromDbRef.current = 0
     setSessions([])
-    setHasMoreSessions(false)
+    updateHasMoreSessions(false)
     setIsLoadingMoreSessions(false)
-  }, [vaultSwitching])
+  }, [vaultSwitching, updateHasMoreSessions])
 
   const mapSession = useCallback(
     (s: {
@@ -122,7 +128,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
       const targetAssistantId = overrideAssistantId || assistantIdRef.current
       if (!targetAssistantId) return
 
-      if (!resetOffset && loadingMoreInFlightRef.current) return
+      if (!resetOffset && (loadingMoreInFlightRef.current || !hasMoreSessionsRef.current)) return
 
       const reqId = ++lastLoadRequestId.current
       const offset = resetOffset ? 0 : sessionsLoadedFromDbRef.current
@@ -188,13 +194,13 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
             })
             sessionsLoadedFromDbRef.current += page.length
           }
-          setHasMoreSessions(hasMore)
+          updateHasMoreSessions(hasMore)
         } else if (resetOffset) {
           setSessions((prev) => (prev.length === 0 ? prev : []))
           sessionsLoadedFromDbRef.current = 0
-          setHasMoreSessions(false)
+          updateHasMoreSessions(false)
         } else {
-          setHasMoreSessions(false)
+          updateHasMoreSessions(false)
         }
       } catch (e) {
         console.warn('Failed to load sessions', e)
@@ -205,7 +211,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
         }
       }
     },
-    [dbReady, services, vaultSwitching, mapSession]
+    [dbReady, services, vaultSwitching, mapSession, updateHasMoreSessions]
   )
 
   const refreshSessions = useCallback(async () => {
@@ -233,7 +239,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
         lastLoadRequestId.current += 1
         sessionsLoadedFromDbRef.current = 0
         setSessions([])
-        setHasMoreSessions(false)
+        updateHasMoreSessions(false)
       }
       return
     }
@@ -246,7 +252,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
       lastLoadRequestId.current += 1
       sessionsLoadedFromDbRef.current = 0
       setSessions([])
-      setHasMoreSessions(false)
+      updateHasMoreSessions(false)
       void loadSessions(true, activeAssistantId)
       return
     }
@@ -259,7 +265,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
     }, SESSION_LIST_REFRESH_DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
-  }, [activeAssistantId, dbReady, loadSessions])
+  }, [activeAssistantId, dbReady, loadSessions, updateHasMoreSessions])
 
   // 搜索词变化时走数据库检索（同时匹配标题与消息正文）
   const lastSearchQueryRef = useRef(sessionSearchQuery)
@@ -292,7 +298,7 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
       lastLoadRequestId.current += 1
       sessionsLoadedFromDbRef.current = 0
       setSessions([])
-      setHasMoreSessions(false)
+      updateHasMoreSessions(false)
       void loadSessions(true, activeAssistantId, {
         preserveLoadedCount: false,
         scrollToTop: true
@@ -314,7 +320,8 @@ export function useAgentSessions(activeAssistantId: string | undefined) {
     ecosystemResyncEpoch,
     activeAssistantId,
     dbReady,
-    loadSessions
+    loadSessions,
+    updateHasMoreSessions
   ])
 
   // 监听会话变更（如命名模型生成新标题、批量导入、跨小窝复制）合并防抖刷新列表，避免后台灌库风暴反复争锁查库

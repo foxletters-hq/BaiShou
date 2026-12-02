@@ -148,6 +148,7 @@
   border: 1px solid var(--border-muted);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
+  user-select: text;
 }
 
 .spin {

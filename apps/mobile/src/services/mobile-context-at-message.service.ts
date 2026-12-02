@@ -250,10 +250,13 @@ export async function buildMobileStreamUserConfig(
       ? { compressPreserveRecentTokens: compPrefs.compressPreserveRecentTokens }
       : {}),
     web_search_enabled: searchMode,
-    ...webSearchConfigToUserConfig({
-      ...DEFAULT_WEB_SEARCH_CONFIG,
-      ...(webSearchConfig || {})
-    }),
+    ...webSearchConfigToUserConfig(
+      {
+        ...DEFAULT_WEB_SEARCH_CONFIG,
+        ...(webSearchConfig || {})
+      },
+      { providers }
+    ),
     diaryAiWritingPrompt: buildDiaryWritingGuidelinesForSystemPrompt(diaryTemplateConfig),
     userCard: formatUserCardFromProfile(userProfile),
     agentGuidelines:

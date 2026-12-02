@@ -123,6 +123,7 @@ export async function buildAgentUserConfigFromSettings(options?: {
     rawToolManagementConfig,
     primaryBehaviorConfig,
     webSearchConfig,
+    aiProviders,
     rawDiaryTemplateConfig,
     storedSearchMode,
     rawAppSettings,
@@ -135,6 +136,7 @@ export async function buildAgentUserConfigFromSettings(options?: {
     settingsManager.get<ToolManagementConfig>('tool_management_config'),
     settingsManager.get<StoredBehaviorConfig>('agent_behavior'),
     settingsManager.get<Parameters<typeof webSearchConfigToUserConfig>[0]>('web_search_config'),
+    settingsManager.get<AIProviderConfig[]>('ai_providers'),
     settingsManager.get<DiaryTemplateConfig>('diary_template_config'),
     settingsManager.get<boolean>('search_mode_enabled'),
     settingsManager.get<{ language?: string }>('settings'),
@@ -231,7 +233,7 @@ export async function buildAgentUserConfigFromSettings(options?: {
       ? { compressPreserveRecentTokens: compPrefs.compressPreserveRecentTokens }
       : {}),
     web_search_enabled: resolveWebSearchEnabled(options?.searchMode, storedSearchMode),
-    ...webSearchConfigToUserConfig(webSearchConfig),
+    ...webSearchConfigToUserConfig(webSearchConfig, { providers: aiProviders }),
     userCard,
     diaryAiWritingPrompt: buildDiaryWritingGuidelinesForSystemPrompt(diaryTemplateConfig),
     agentGuidelines:

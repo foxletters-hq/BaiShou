@@ -24,6 +24,13 @@ export type ShadowScanProgress = {
   total: number
 }
 
+/** 严格受控的小批次分块大小，防止移动端大库恢复时并发读盘与单事务写入触发 OOM */
+export const SHADOW_SYNC_CHUNK_SIZE = 20
+
+function yieldShadowSyncEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 /**
  * 影子索引同步服务 (Shadow Index Sync Service)
  *
@@ -156,6 +163,8 @@ export class ShadowIndexSyncService {
     options?: {
       pathsByDate?: ReadonlyMap<string, string>
       preloadedFilesByDate?: ReadonlyMap<string, PreloadedJournalFile>
+      /** 批量全量扫描时调用方不消费返回的 meta.content，可跳过大正文副本构造以降低内存峰值 */
+      omitResults?: boolean
     }
   ): Promise<JournalSyncResult[]> {
     if (this._isSyncDisabled || dateStrs.length === 0) {
@@ -178,10 +187,11 @@ export class ShadowIndexSyncService {
 
     const journalBase = await this.pathService.getJournalsBaseDirectory()
     const results: JournalSyncResult[] = []
-    const CHUNK_SIZE = 100
+    const shouldOmitResults = Boolean(options?.omitResults && this._listeners.length === 0)
 
-    for (let i = 0; i < dateStrs.length; i += CHUNK_SIZE) {
-      const chunk = dateStrs.slice(i, i + CHUNK_SIZE)
+    for (let i = 0; i < dateStrs.length; i += SHADOW_SYNC_CHUNK_SIZE) {
+      if (this._isSyncDisabled) break
+      const chunk = dateStrs.slice(i, i + SHADOW_SYNC_CHUNK_SIZE)
       const { chunkResults, chunkEvents } = await syncJournalsChunk({
         chunk,
         journalBase,
@@ -192,9 +202,12 @@ export class ShadowIndexSyncService {
         pendingReextractHook: this._pendingReextractHook,
         triggerEmbeddingAsync: (diary) => this._triggerEmbeddingAsync(diary),
         pathsByDate: options?.pathsByDate,
-        preloadedFilesByDate: mergedPreloaded
+        preloadedFilesByDate: mergedPreloaded,
+        omitResults: shouldOmitResults
       })
-      results.push(...chunkResults)
+      if (!shouldOmitResults) {
+        results.push(...chunkResults)
+      }
 
       for (const e of chunkEvents) {
         for (const listener of this._listeners) {
@@ -202,6 +215,10 @@ export class ShadowIndexSyncService {
             listener(e)
           } catch {}
         }
+      }
+
+      if (i + SHADOW_SYNC_CHUNK_SIZE < dateStrs.length) {
+        await yieldShadowSyncEventLoop()
       }
     }
 
@@ -238,19 +255,31 @@ export class ShadowIndexSyncService {
 
       const uniqueDates = [...pathsByDate.keys()]
       if (uniqueDates.length > 0) {
-        logger.info(`[ShadowSync] 全量扫描提取到 ${uniqueDates.length} 份文件，进入并行流水线...`)
-        const CHUNK_SIZE = 100
-        for (let i = 0; i < uniqueDates.length; i += CHUNK_SIZE) {
+        logger.info(
+          `[ShadowSync] 全量扫描提取到 ${uniqueDates.length} 份文件，进入流式分块流水线...`
+        )
+        for (let i = 0; i < uniqueDates.length; i += SHADOW_SYNC_CHUNK_SIZE) {
           if (this._isSyncDisabled) {
             logger.info('[ShadowSync] 全量扫描因同步禁用而提前中止')
             return
           }
-          const chunk = uniqueDates.slice(i, i + CHUNK_SIZE)
-          await this.syncJournalsBatch(chunk, skipRag, { pathsByDate })
+          const chunk = uniqueDates.slice(i, i + SHADOW_SYNC_CHUNK_SIZE)
+          try {
+            await this.syncJournalsBatch(chunk, skipRag, {
+              pathsByDate,
+              omitResults: true
+            })
+          } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : String(e)
+            logger.warn(`[ShadowSync] 分块同步异常（已隔离并继续下一批）: ${msg}`)
+          }
           this._emitScanProgress({
             indexed: Math.min(i + chunk.length, uniqueDates.length),
             total: uniqueDates.length
           })
+          if (i + SHADOW_SYNC_CHUNK_SIZE < uniqueDates.length) {
+            await yieldShadowSyncEventLoop()
+          }
         }
       }
 

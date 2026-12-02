@@ -10,6 +10,20 @@ function isAbsolutePath(p: string): boolean {
   return p.startsWith('/') || p.startsWith('\\') || /^[A-Za-z]:/.test(p)
 }
 
+function stripTrailingSlashes(p: string): string {
+  const normalized = p.replace(/\\/g, '/')
+  if (/^\/+$/.test(normalized)) return '/'
+  if (/^[A-Za-z]:\/+$/.test(normalized)) return `${normalized.slice(0, 2)}/`
+  return normalized.replace(/\/+$/, '')
+}
+
+function isHintCompatibleWithDate(hintPath: string, dateStr: string): boolean {
+  const baseName = path.basename(hintPath)
+  const dateMatch = JOURNAL_DATE_FILE.exec(baseName)
+  if (!dateMatch?.[1]) return true
+  return dateMatch[1] === dateStr
+}
+
 /**
  * 将影子索引中的 file_path 还原为磁盘绝对路径。
  * 入库时使用 path.relative(path.dirname(journalBase), absolutePath)，此处逆运算。
@@ -21,20 +35,80 @@ export function resolveShadowJournalAbsolutePath(
   if (isAbsolutePath(shadowFilePath)) {
     return shadowFilePath
   }
+  const cleanBase = stripTrailingSlashes(journalsBase)
   const normalized = shadowFilePath.replace(/\\/g, '/')
-  return path.join(path.dirname(journalsBase), normalized)
+  return path.join(path.dirname(cleanBase), normalized)
 }
 
 /** 标准日记路径：Journals/YYYY/MM/YYYY-MM-DD.md */
 export function buildCanonicalJournalFilePath(journalsBase: string, dateStr: string): string {
+  const cleanBase = stripTrailingSlashes(journalsBase)
   const year = dateStr.substring(0, 4)
   const month = dateStr.substring(5, 7)
-  return path.join(journalsBase, year, month, `${dateStr}.md`)
+  return path.join(cleanBase, year, month, `${dateStr}.md`)
+}
+
+/**
+ * 在 Journals 目录树（含外部自定义目录的任意嵌套子目录，如 `workspace/diary/2026-12-01.md`）中
+ * 按日期查找日记物理路径，与 `collectJournalPathsByDateInTree` 共用跳过规则，命中首个文件即早退。
+ */
+export async function findJournalFileInTree(
+  fileSystem: IFileSystem,
+  journalsDir: string,
+  dateStr: string
+): Promise<string | null> {
+  const cleanBase = stripTrailingSlashes(journalsDir)
+  if (!cleanBase || !(await fileSystem.exists(cleanBase))) {
+    return null
+  }
+  const targetLower = `${dateStr}.md`.toLowerCase()
+
+  async function walk(dir: string): Promise<string | null> {
+    let entries: string[] = []
+    try {
+      entries = await fileSystem.readdir(dir)
+    } catch {
+      return null
+    }
+
+    const subdirs: string[] = []
+    for (const name of entries) {
+      if (JOURNAL_TREE_SKIP_DIR_NAMES.has(name) || name === '.nomedia') continue
+      const fullPath = path.join(dir, name)
+      if (name.toLowerCase() === targetLower) {
+        try {
+          const stat = await fileSystem.stat(fullPath)
+          if (!stat.isDirectory) return fullPath
+        } catch {
+          // 跳过不可读条目，继续排查其它子目录
+        }
+        continue
+      }
+      if (JOURNAL_DATE_FILE.test(name)) continue
+      subdirs.push(fullPath)
+    }
+
+    for (const fullPath of subdirs) {
+      try {
+        const stat = await fileSystem.stat(fullPath)
+        if (stat.isDirectory) {
+          const found = await walk(fullPath)
+          if (found) return found
+        }
+      } catch {
+        // skip unreadable entries (e.g. Unicode paths on some Android FS layers)
+      }
+    }
+
+    return null
+  }
+
+  return walk(cleanBase)
 }
 
 /**
  * 解析某日日记的实际磁盘路径。
- * 优先使用调用方提供的 hint，其次标准嵌套布局，最后兼容 Flutter 旧版的扁平布局。
+ * 依次尝试：调用方 hint → 标准 yyyy/MM/ 布局 → Flutter 旧版扁平布局 → 递归目录树兜底（兼容自定义外部子目录）。
  */
 export async function resolveJournalFilePath(
   fileSystem: IFileSystem,
@@ -42,21 +116,27 @@ export async function resolveJournalFilePath(
   dateStr: string,
   hintPath?: string
 ): Promise<string | null> {
-  if (hintPath && (await fileSystem.exists(hintPath))) {
+  const cleanBase = stripTrailingSlashes(journalsBase)
+  if (
+    hintPath &&
+    !isJournalPathUnderSkippedDir(hintPath) &&
+    isHintCompatibleWithDate(hintPath, dateStr) &&
+    (await fileSystem.exists(hintPath))
+  ) {
     return hintPath
   }
 
-  const canonical = buildCanonicalJournalFilePath(journalsBase, dateStr)
+  const canonical = buildCanonicalJournalFilePath(cleanBase, dateStr)
   if (await fileSystem.exists(canonical)) {
     return canonical
   }
 
-  const flat = path.join(journalsBase, `${dateStr}.md`)
+  const flat = path.join(cleanBase, `${dateStr}.md`)
   if (await fileSystem.exists(flat)) {
     return flat
   }
 
-  return null
+  return findJournalFileInTree(fileSystem, cleanBase, dateStr)
 }
 
 function isPathInsideDir(rootDir: string, absolutePath: string): boolean {
@@ -147,10 +227,11 @@ export async function collectJournalPathsByDateInTree(
   fileSystem: IFileSystem,
   journalsDir: string
 ): Promise<CollectJournalPathsResult> {
+  const cleanDir = stripTrailingSlashes(journalsDir)
   const pathsByDate = new Map<string, string>()
   let fileCount = 0
 
-  if (!(await fileSystem.exists(journalsDir))) {
+  if (!cleanDir || !(await fileSystem.exists(cleanDir))) {
     return { pathsByDate, fileCount }
   }
 
@@ -169,9 +250,12 @@ export async function collectJournalPathsByDateInTree(
       if (dateMatch?.[1]) {
         const dateStr = dateMatch[1]
         fileCount += 1
-        const canonicalPath = buildCanonicalJournalFilePath(journalsDir, dateStr)
+        const canonicalPath = buildCanonicalJournalFilePath(cleanDir, dateStr)
         const existing = pathsByDate.get(dateStr)
-        if (!existing || path.resolve(fullPath) === path.resolve(canonicalPath)) {
+        if (
+          !existing ||
+          path.resolve(fullPath).toLowerCase() === path.resolve(canonicalPath).toLowerCase()
+        ) {
           pathsByDate.set(dateStr, fullPath)
         }
         continue
@@ -188,7 +272,7 @@ export async function collectJournalPathsByDateInTree(
     }
   }
 
-  await walk(journalsDir)
+  await walk(cleanDir)
   return { pathsByDate, fileCount }
 }
 

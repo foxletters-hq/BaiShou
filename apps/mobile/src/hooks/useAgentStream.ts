@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import {
-  createStreamingTextDisplayBuffer,
   AgentGateReply,
   type AgentGateQuestionAnswer,
   type AgentStreamTimelineItem,
@@ -15,12 +14,12 @@ import { subscribeMobileCompressionEvents } from '../services/mobile-compression
 import { hydrateMobileAgentGateInbox } from '../services/mobile-agent-gate.service'
 import { setMobileAgentGateFocusedSessionId } from '../services/mobile-agent-gate-notifications'
 import { useAgentStreamBridge } from './useAgentStream-bridge'
+import { createMobileDirectDisplayBuffer } from './useAgentStream-buffers'
 import { useAgentStreamFinish } from './useAgentStream-finish'
 import { useAgentStreamChat } from './useAgentStream-chat'
 import { useAgentStreamActions } from './useAgentStream-actions'
 import {
   EMPTY_TOKEN_USAGE,
-  MOBILE_AGENT_STREAM_DISPLAY_OPTIONS,
   type AgentStreamRefs,
   type PendingEmoji,
   type RefreshSessionMessagesFn,
@@ -36,6 +35,11 @@ export interface AgentStreamSessionCacheCallbacks {
   patchCachedMessageContent?: (sessionId: string, messageId: string, newContent: string) => boolean
 }
 
+export interface AgentStreamUiOptions {
+  /** 伙伴页是否处于聚焦态；切去其他 Tab 时暂停高频 UI 刷新并保留后台流式收流 */
+  isScreenFocused?: boolean
+}
+
 export function useAgentStream(
   currentSessionId: string | null,
   currentProviderId: string | null,
@@ -47,8 +51,10 @@ export function useAgentStream(
   refreshSessionMessages?: RefreshSessionMessagesFn,
   bumpReloadEpoch?: () => void,
   onModelRequired?: () => void,
-  sessionCacheCallbacks?: AgentStreamSessionCacheCallbacks
+  sessionCacheCallbacks?: AgentStreamSessionCacheCallbacks,
+  uiOptions?: AgentStreamUiOptions
 ) {
+  const isScreenFocused = uiOptions?.isScreenFocused ?? true
   const onInvalidateSessionMessages = sessionCacheCallbacks?.invalidateSessionMessages
   const onPatchCachedMessage = sessionCacheCallbacks?.patchCachedMessageContent
   const { services, vaultSwitching, agentGate } = useBaishou()
@@ -95,6 +101,8 @@ export function useAgentStream(
   const streamFinalizeLockRef = useRef<string | null>(null)
   const finishStreamPassRef = useRef(0)
   const isStreamingRef = useRef(false)
+  const isScreenFocusedRef = useRef(isScreenFocused)
+  isScreenFocusedRef.current = isScreenFocused
   const isStreamBridgeActiveRef = useRef(false)
   const streamPresentationLingerRef = useRef(false)
   const reloadInFlightRef = useRef<Promise<boolean> | null>(null)
@@ -122,6 +130,7 @@ export function useAgentStream(
     streamFinalizeLockRef,
     finishStreamPassRef,
     isStreamingRef,
+    isScreenFocusedRef,
     isStreamBridgeActiveRef,
     streamPresentationLingerRef,
     reloadInFlightRef,
@@ -137,21 +146,13 @@ export function useAgentStream(
   }
 
   useEffect(() => {
-    streamingTextDisplayRef.current = createStreamingTextDisplayBuffer(
-      setStreamingText,
-      MOBILE_AGENT_STREAM_DISPLAY_OPTIONS
+    streamingTextDisplayRef.current = createMobileDirectDisplayBuffer(setStreamingText)
+    streamingReasoningDisplayRef.current = createMobileDirectDisplayBuffer(setStreamingReasoning)
+    compressionTextDisplayRef.current = createMobileDirectDisplayBuffer((text) =>
+      setCompressionText(text)
     )
-    streamingReasoningDisplayRef.current = createStreamingTextDisplayBuffer(
-      setStreamingReasoning,
-      MOBILE_AGENT_STREAM_DISPLAY_OPTIONS
-    )
-    compressionTextDisplayRef.current = createStreamingTextDisplayBuffer(
-      (text) => setCompressionText(text),
-      MOBILE_AGENT_STREAM_DISPLAY_OPTIONS
-    )
-    compressionReasoningDisplayRef.current = createStreamingTextDisplayBuffer(
-      (text) => setCompressionReasoning(text),
-      MOBILE_AGENT_STREAM_DISPLAY_OPTIONS
+    compressionReasoningDisplayRef.current = createMobileDirectDisplayBuffer((text) =>
+      setCompressionReasoning(text)
     )
 
     return () => {
@@ -172,6 +173,7 @@ export function useAgentStream(
 
   const bridge = useAgentStreamBridge({
     refs,
+    isScreenFocused,
     setIsStreaming,
     setIsCompressing,
     setCompressionText,

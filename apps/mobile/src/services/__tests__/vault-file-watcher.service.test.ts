@@ -71,15 +71,35 @@ describe('VaultFileWatcherService', () => {
     await vi.advanceTimersByTimeAsync(600)
     expect(syncJournalsBatch).not.toHaveBeenCalled()
 
-    // Second scan: add a new file during normal mode -> skipRag = false
+    // Second scan: add a new file during normal mode -> skipRag = false with pathsByDate
     mtimeByPath.set('/vault/Journals/2026/11/2026-11-02.md', 2000)
     await scanOnce()
     await vi.advanceTimersByTimeAsync(600)
-    expect(syncJournalsBatch).toHaveBeenCalledWith(['2026-11-02'], false)
+    expect(syncJournalsBatch).toHaveBeenCalledWith(
+      ['2026-11-02'],
+      false,
+      expect.objectContaining({
+        pathsByDate: new Map([['2026-11-02', '/vault/Journals/2026/11/2026-11-02.md']])
+      })
+    )
 
     syncJournalsBatch.mockClear()
 
-    // Third scan: delete 2026-11-01 while RAG sync is suspended -> skipRag = true
+    // Third scan: add a nested custom subdirectory file -> passes exact subdirectory path
+    mtimeByPath.set('/vault/Journals/diary/2026-12-01.md', 3000)
+    await scanOnce()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(syncJournalsBatch).toHaveBeenCalledWith(
+      ['2026-12-01'],
+      false,
+      expect.objectContaining({
+        pathsByDate: new Map([['2026-12-01', '/vault/Journals/diary/2026-12-01.md']])
+      })
+    )
+
+    syncJournalsBatch.mockClear()
+
+    // Fourth scan: delete 2026-11-01 while RAG sync is suspended -> skipRag = true
     const release = watcher.suspendRagSync()
     mtimeByPath.delete('/vault/Journals/2026/11/2026-11-01.md')
     await scanOnce()

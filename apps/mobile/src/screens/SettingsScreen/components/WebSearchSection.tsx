@@ -12,6 +12,9 @@ import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 
 const ENGINES: Array<{ id: WebSearchConfig['webSearchEngine']; labelKey: string }> = [
   { id: 'exa-mcp', labelKey: 'settings.web_search_engine_exa_mcp' },
+  { id: 'deepseek', labelKey: 'settings.web_search_engine_deepseek' },
+  { id: 'local-bing', labelKey: 'settings.web_search_engine_local_bing' },
+  { id: 'local-google', labelKey: 'settings.web_search_engine_local_google' },
   { id: 'tavily', labelKey: 'settings.web_search_engine_tavily' },
   { id: 'exa', labelKey: 'settings.web_search_engine_exa' },
   { id: 'anysearch', labelKey: 'settings.web_search_engine_anysearch' }
@@ -96,6 +99,32 @@ export const WebSearchSection: React.FC = () => {
             )
           })}
         </View>
+
+        {config.webSearchEngine === 'deepseek' && (
+          <>
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+            <Text style={[styles.label, { color: colors.textPrimary }]}>
+              {t('agent.tools.param_deepseek_api_key')}
+            </Text>
+            <Text
+              style={[
+                styles.hint,
+                { color: colors.textTertiary, marginBottom: sharedTokens.spacing.xsPlus }
+              ]}
+            >
+              {t('agent.tools.param_deepseek_api_key_desc')}
+            </Text>
+            <Input
+              value={config.deepseekApiKey ?? ''}
+              onChangeText={(v) => applyPatch({ deepseekApiKey: v })}
+              placeholder={t('agent.tools.param_deepseek_api_key_placeholder')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              containerStyle={{ marginTop: sharedTokens.spacing.sm }}
+            />
+          </>
+        )}
 
         {config.webSearchEngine === 'tavily' && (
           <>

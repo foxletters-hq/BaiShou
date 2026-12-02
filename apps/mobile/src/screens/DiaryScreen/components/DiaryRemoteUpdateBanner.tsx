@@ -35,6 +35,7 @@ export interface UseMobileDiaryRemoteUpdateBannerParams {
   ecosystemResyncEpoch: number
   dbReady: boolean
   loading: boolean
+  disabled?: boolean
   savePhase: 'idle' | 'saving' | 'leaving'
   lastSavedAt: Date | null
   selectedDateRef: MutableRefObject<Date>
@@ -55,6 +56,7 @@ export function useMobileDiaryRemoteUpdateBanner(params: UseMobileDiaryRemoteUpd
     ecosystemResyncEpoch,
     dbReady,
     loading,
+    disabled = false,
     savePhase,
     lastSavedAt,
     selectedDateRef,
@@ -78,8 +80,9 @@ export function useMobileDiaryRemoteUpdateBanner(params: UseMobileDiaryRemoteUpd
   }, [lastSavedAt])
 
   useEffect(() => {
-    if (!dbReady || loading || savePhase !== 'idle') {
+    if (disabled || !dbReady || loading || savePhase !== 'idle') {
       lastObservedEpochRef.current = ecosystemResyncEpoch
+      if (disabled) setHasRemoteUpdate(false)
       return
     }
     if (ecosystemResyncEpoch === lastObservedEpochRef.current) return
@@ -113,6 +116,7 @@ export function useMobileDiaryRemoteUpdateBanner(params: UseMobileDiaryRemoteUpd
     }
   }, [
     dbReady,
+    disabled,
     ecosystemResyncEpoch,
     isDirtyRef,
     loading,

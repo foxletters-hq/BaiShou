@@ -69,7 +69,8 @@ export function useAgentStreamFinish({
     streamingReasoningDisplayRef,
     timelineRef,
     pendingRetryReleaseEpochRef,
-    isStreamingRef
+    isStreamingRef,
+    isScreenFocusedRef
   } = refs
 
   const syncTokenUsageFromSession = useCallback(
@@ -262,23 +263,26 @@ export function useAgentStreamFinish({
         streamFinalizeLockRef.current = sessionId
 
         const isAppActive = AppState.currentState === 'active'
+        const isScreenFocused = isScreenFocusedRef?.current !== false
         if (!isAppActive) {
           stopAllAgentMarkdownRevealing()
+        } else if (!isScreenFocused) {
+          stopAllAgentMarkdownRevealing(sessionId)
         }
 
         setLoading(false)
         streamAbortRef.current = null
 
+        // 先立即冲刷仍在节流缓冲（或失焦暂停期）中积攒的末帧文本/思考块，再截取落盘兜底快照，
+        // 避免高频尾包或切去日记页期间产生的文本未被纳入 snapshot。
+        if (isActiveSession(sessionId)) {
+          flushStreamingDisplayBuffers()
+        }
+
         const snapshot: CompletedStreamSnapshot = {
           streamedText: streamingTextDisplayRef.current?.getFullText() ?? '',
           streamedReasoning: streamingReasoningDisplayRef.current?.getFullText() ?? '',
           streamedTimeline: timelineRef.current.slice()
-        }
-
-        const hasBufferedOutput =
-          Boolean(snapshot.streamedText.trim()) || Boolean(snapshot.streamedReasoning.trim())
-        if (hasBufferedOutput && isActiveSession(sessionId)) {
-          flushStreamingDisplayBuffers()
         }
 
         try {
@@ -385,6 +389,7 @@ export function useAgentStreamFinish({
       isActiveSession,
       pendingRetryReleaseEpochRef,
       isStreamingRef,
+      isScreenFocusedRef,
       finishStreamInFlightRef,
       scheduleQuietPostFallbackResync,
       onInvalidateSessionMessages

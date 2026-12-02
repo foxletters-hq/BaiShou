@@ -1,11 +1,14 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import type { TFunction } from 'i18next'
 import {
+  ELEVENLABS_TTS_DEFAULT_VOICE,
   MIMO_TTS_VOICECLONE_MODEL_ID,
   MINIMAX_TTS_DEFAULT_VOICE,
+  clampElevenLabsTtsSpeed,
   isMimoVoiceCloneModel,
   parseRefAudioPick,
-  validateMimoTtsSettings
+  validateMimoTtsSettings,
+  type TtsVoiceOption
 } from '@baishou/shared'
 import type {
   ProviderLocalState,
@@ -52,10 +55,12 @@ export function buildTtsConfig(
             ? defaultMimoVoice
             : providerType === 'minimax-tts'
               ? MINIMAX_TTS_DEFAULT_VOICE
-              : providerType === 'clone-tts' || providerType === 'gpt-sovits'
-                ? 'default'
-                : 'alloy'),
-    speed,
+              : providerType === 'elevenlabs-tts'
+                ? ELEVENLABS_TTS_DEFAULT_VOICE
+                : providerType === 'clone-tts' || providerType === 'gpt-sovits'
+                  ? 'default'
+                  : 'alloy'),
+    speed: providerType === 'elevenlabs-tts' ? clampElevenLabsTtsSpeed(speed) : speed,
     responseFormat,
     availableModels,
     refAudioPath,
@@ -71,11 +76,14 @@ interface UseTtsProviderHandlersParams {
   providerType: string
   configs: Record<string, ProviderLocalState>
   setConfigs: Dispatch<SetStateAction<Record<string, ProviderLocalState>>>
+  setVoicesByProvider: Dispatch<SetStateAction<Record<string, TtsVoiceOption[]>>>
   updateCurrentConfig: (updates: Partial<ProviderLocalState>) => void
   setIsModelDropdownOpen: Dispatch<SetStateAction<boolean>>
+  setIsVoiceDropdownOpen: Dispatch<SetStateAction<boolean>>
   setSaving: Dispatch<SetStateAction<boolean>>
   setTesting: Dispatch<SetStateAction<boolean>>
   setLoadingModels: Dispatch<SetStateAction<boolean>>
+  setLoadingVoices: Dispatch<SetStateAction<boolean>>
   skipAutoSaveRef: MutableRefObject<boolean>
   testText: string
   getProviderName: (type: string) => string
@@ -88,6 +96,7 @@ interface UseTtsProviderHandlersParams {
   }
   onSaveConfig?: TTSProviderSettingsProps['onSaveConfig']
   onFetchModels?: TTSProviderSettingsProps['onFetchModels']
+  onFetchVoices?: TTSProviderSettingsProps['onFetchVoices']
   onTestTts?: TTSProviderSettingsProps['onTestTts']
   onPlayTestAudio?: TTSProviderSettingsProps['onPlayTestAudio']
   onPickRefAudio?: TTSProviderSettingsProps['onPickRefAudio']
@@ -97,11 +106,14 @@ export function useTtsProviderHandlers({
   providerType,
   configs,
   setConfigs,
+  setVoicesByProvider,
   updateCurrentConfig,
   setIsModelDropdownOpen,
+  setIsVoiceDropdownOpen,
   setSaving,
   setTesting,
   setLoadingModels,
+  setLoadingVoices,
   skipAutoSaveRef,
   testText,
   getProviderName,
@@ -110,6 +122,7 @@ export function useTtsProviderHandlers({
   toast,
   onSaveConfig,
   onFetchModels,
+  onFetchVoices,
   onTestTts,
   onPlayTestAudio,
   onPickRefAudio
@@ -225,6 +238,79 @@ export function useTtsProviderHandlers({
     ]
   )
 
+  const handleFetchVoices = useCallback(async () => {
+    if (!onFetchVoices) return
+    const state = configs[providerType]
+    const trimmedKey = state.apiKey.trim()
+    if (providerType === 'elevenlabs-tts' && !trimmedKey) {
+      toast.showError(t('tts.settings.elevenlabs_api_key_required'))
+      return
+    }
+    setLoadingVoices(true)
+    try {
+      const voices = await onFetchVoices(providerType, trimmedKey, state.baseUrl.trim())
+      if (voices.length > 0) {
+        setVoicesByProvider((prev) => ({ ...prev, [providerType]: voices }))
+        setIsVoiceDropdownOpen(true)
+        const currentVoice = state.voice?.trim()
+        if (!currentVoice) {
+          const nextState: ProviderLocalState = { ...state, voice: voices[0].id }
+          skipAutoSaveRef.current = true
+          setConfigs((prev) => ({ ...prev, [providerType]: nextState }))
+          if (onSaveConfig) {
+            await persistCurrentConfig(nextState, {
+              silent: true,
+              successMessage: t('tts.settings.fetch_voices_success', { count: voices.length })
+            })
+            return
+          }
+        }
+        toast.showSuccess(t('tts.settings.fetch_voices_success', { count: voices.length }))
+      } else {
+        toast.showWarning(t('tts.settings.fetch_voices_empty'))
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error)
+      toast.showError(t('tts.settings.fetch_voices_failed') + message)
+    } finally {
+      setLoadingVoices(false)
+    }
+  }, [
+    configs,
+    providerType,
+    onFetchVoices,
+    onSaveConfig,
+    persistCurrentConfig,
+    setConfigs,
+    setVoicesByProvider,
+    setIsVoiceDropdownOpen,
+    t,
+    toast,
+    setLoadingVoices,
+    skipAutoSaveRef
+  ])
+
+  const handleSelectVoice = useCallback(
+    (voiceId: string) => {
+      const nextState = { ...configs[providerType], voice: voiceId }
+      skipAutoSaveRef.current = true
+      updateCurrentConfig({ voice: voiceId })
+      setIsVoiceDropdownOpen(false)
+      if (onSaveConfig) {
+        void persistCurrentConfig(nextState, { silent: true })
+      }
+    },
+    [
+      providerType,
+      configs,
+      updateCurrentConfig,
+      onSaveConfig,
+      persistCurrentConfig,
+      skipAutoSaveRef,
+      setIsVoiceDropdownOpen
+    ]
+  )
+
   const handleTest = useCallback(async () => {
     if (!onTestTts) return
     if (!testText.trim()) {
@@ -312,7 +398,9 @@ export function useTtsProviderHandlers({
   return {
     persistCurrentConfig,
     handleFetchModels,
+    handleFetchVoices,
     handleSelectModel,
+    handleSelectVoice,
     handleTest,
     handlePickMimoRefAudio
   }

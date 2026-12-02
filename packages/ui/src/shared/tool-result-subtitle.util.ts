@@ -16,6 +16,7 @@ const TEXT_ARG_KEYS = ['query', 'pattern', 'url', 'command', 'description'] as c
 const WEB_SEARCH_ENGINE_LABEL_KEYS: Record<string, string> = {
   'local-google': 'settings.web_search_engine_local_google',
   'local-bing': 'settings.web_search_engine_local_bing',
+  deepseek: 'settings.web_search_engine_deepseek',
   tavily: 'settings.web_search_engine_tavily',
   'exa-mcp': 'settings.web_search_engine_exa_mcp',
   exa: 'settings.web_search_engine_exa',

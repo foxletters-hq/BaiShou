@@ -26,6 +26,25 @@ import { agentSessionListStyles as styles } from './agent-session-list.styles'
 import { AgentSessionListItem } from './AgentSessionListItem'
 import { AgentSessionActionSheet } from './AgentSessionActionSheet'
 
+const extractRowKey = (row: FlatSessionListRow): string => row.key
+
+const SessionGroupHeader = React.memo(function SessionGroupHeader({
+  label,
+  dotColor,
+  textColor
+}: {
+  label: string
+  dotColor: string
+  textColor: string
+}) {
+  return (
+    <View style={styles.groupHeader}>
+      <View style={[styles.groupDot, { backgroundColor: dotColor }]} />
+      <Text style={[styles.groupLabel, { color: textColor }]}>{label}</Text>
+    </View>
+  )
+})
+
 export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
   ({
     sessions,
@@ -102,11 +121,28 @@ export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
     )
 
     const flatRows = useMemo(() => flattenGroupedSessions(groupedSessions), [groupedSessions])
+    const loadedRowCountForMoreRef = useRef<number | null>(null)
+
+    useEffect(() => {
+      loadedRowCountForMoreRef.current = null
+    }, [flatRows.length, hasMore])
+
+    const requestLoadMore = useCallback(() => {
+      if (!hasMore || isLoadingMore || !onLoadMore) return
+      if (loadedRowCountForMoreRef.current === flatRows.length) return
+      loadedRowCountForMoreRef.current = flatRows.length
+      onLoadMore()
+    }, [hasMore, isLoadingMore, onLoadMore, flatRows.length])
+
+    const handleScrollBeginDrag = useCallback(() => {
+      if (!isLoadingMore) {
+        loadedRowCountForMoreRef.current = null
+      }
+    }, [isLoadingMore])
 
     const handleEndReached = useCallback(() => {
-      if (!hasMore || isLoadingMore || !onLoadMore) return
-      onLoadMore()
-    }, [hasMore, isLoadingMore, onLoadMore])
+      requestLoadMore()
+    }, [requestLoadMore])
 
     const handleScrollNearBottom = useCallback(
       (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -116,10 +152,21 @@ export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
         const distanceFromBottom = contentSize.height - layoutMeasurement.height - contentOffset.y
         const threshold = Math.max(120, layoutMeasurement.height * 0.25)
         if (distanceFromBottom <= threshold) {
-          onLoadMore()
+          requestLoadMore()
         }
       },
-      [hasMore, isLoadingMore, onLoadMore]
+      [hasMore, isLoadingMore, onLoadMore, requestLoadMore]
+    )
+
+    const listEmpty = useMemo(
+      () => (
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {t('agent.sessions.empty', '暂无会话记录...')}
+          </Text>
+        </View>
+      ),
+      [colors.textSecondary, t]
     )
 
     const listFooter = useMemo(() => {
@@ -150,10 +197,11 @@ export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
       ({ item: row }: { item: FlatSessionListRow }) => {
         if (row.type === 'header') {
           return (
-            <View style={styles.groupHeader}>
-              <View style={[styles.groupDot, { backgroundColor: colors.textTertiary }]} />
-              <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{row.label}</Text>
-            </View>
+            <SessionGroupHeader
+              label={row.label}
+              dotColor={colors.textTertiary}
+              textColor={colors.textSecondary}
+            />
           )
         }
         return (
@@ -161,7 +209,7 @@ export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
             item={row.session}
             isSelected={row.session.id === selectedSessionId}
             selectionMode={selectionMode}
-            isChecked={Boolean(selectedIds?.has(row.session.id))}
+            isChecked={selectionMode ? Boolean(selectedIds?.has(row.session.id)) : false}
             onToggleSelect={onToggleSelect}
             onSelect={onSelect}
             onShowActions={handleShowActions}
@@ -208,28 +256,25 @@ export const AgentSessionList: React.FC<AgentSessionListProps> = React.memo(
           contentContainerStyle={styles.listContent}
           data={flatRows}
           scrollEnabled={!actionSession}
-          keyExtractor={(row) => row.key}
+          keyExtractor={extractRowKey}
           renderItem={renderRow}
-          initialNumToRender={10}
-          maxToRenderPerBatch={8}
-          windowSize={5}
-          updateCellsBatchingPeriod={32}
+          initialNumToRender={14}
+          maxToRenderPerBatch={10}
+          windowSize={9}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews={false}
+          overScrollMode="never"
           refreshing={isRefreshing}
           onRefresh={onRefresh}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {t('agent.sessions.empty', '暂无会话记录...')}
-              </Text>
-            </View>
-          }
+          ListEmptyComponent={listEmpty}
           ListFooterComponent={listFooter}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.3}
+          onScrollBeginDrag={handleScrollBeginDrag}
           onScroll={handleScrollNearBottom}
           onScrollEndDrag={handleScrollNearBottom}
           onMomentumScrollEnd={handleScrollNearBottom}
-          scrollEventThrottle={16}
+          scrollEventThrottle={64}
           showsVerticalScrollIndicator={false}
         />
 

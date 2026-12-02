@@ -77,6 +77,13 @@ export const TTSSettingsPane: React.FC = () => {
     []
   )
 
+  const handleFetchVoices = useCallback(
+    async (providerId: string, apiKey: string, baseUrl: string) => {
+      return (await window.api?.settings?.fetchTtsVoices?.(providerId, apiKey, baseUrl)) || []
+    },
+    []
+  )
+
   const initialProviderStates = useMemo(
     () => buildTtsProviderStatesFromGlobal(globalModels),
     [globalModels]
@@ -129,6 +136,7 @@ export const TTSSettingsPane: React.FC = () => {
         onSaveConfig={handleSaveConfig}
         onTestTts={handleTestTts}
         onFetchModels={handleFetchModels}
+        onFetchVoices={handleFetchVoices}
         onPickRefAudio={handlePickRefAudio}
       />
     </div>

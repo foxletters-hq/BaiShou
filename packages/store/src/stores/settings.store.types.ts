@@ -32,6 +32,8 @@ export interface SettingsState {
   showTopBarVaultSwitcher: boolean
   /** 粘贴或插入日记图片时自动缩放压缩（默认 true） */
   compressImagesOnInsert: boolean
+  /** 新建今日日记时打开独立空白片段（专注书写，默认 false） */
+  newDiaryFocusFragment: boolean
   /** 日记编辑器快捷键映射（actionId → CodeMirror chord） */
   diaryEditorShortcuts: StoreDiaryEditorShortcutsMap
   /** 日记编辑器 Markdown 标题自定义颜色（h1–h6 → #rrggbb） */
@@ -63,6 +65,7 @@ export interface SettingsActions {
   setFontSizeLevel: (level: number) => void
   setShowTopBarVaultSwitcher: (show: boolean) => void
   setCompressImagesOnInsert: (enabled: boolean) => void
+  setNewDiaryFocusFragment: (enabled: boolean) => void
   setDiaryEditorShortcut: (actionId: StoreDiaryShortcutActionId, chord: string) => void
   resetDiaryEditorShortcut: (actionId: StoreDiaryShortcutActionId) => void
   resetAllDiaryEditorShortcuts: () => void

@@ -6,6 +6,7 @@ import {
   Keyboard,
   Maximize2,
   MessageSquare,
+  PenLine,
   ScanText,
   ShieldCheck
 } from 'lucide-react'
@@ -33,6 +34,8 @@ export const DiaryEditorSettingsPane: React.FC = () => {
   const toast = useToast()
   const compressImagesOnInsert = useSettingsStore((s) => s.compressImagesOnInsert)
   const setCompressImagesOnInsert = useSettingsStore((s) => s.setCompressImagesOnInsert)
+  const newDiaryFocusFragment = useSettingsStore((s) => s.newDiaryFocusFragment)
+  const setNewDiaryFocusFragment = useSettingsStore((s) => s.setNewDiaryFocusFragment)
   const rawShortcuts = useSettingsStore((s) => s.diaryEditorShortcuts)
   const setDiaryEditorShortcut = useSettingsStore((s) => s.setDiaryEditorShortcut)
   const resetDiaryEditorShortcut = useSettingsStore((s) => s.resetDiaryEditorShortcut)
@@ -80,6 +83,49 @@ export const DiaryEditorSettingsPane: React.FC = () => {
     >
       <SettingsPageChrome title={t('settings.diary_editor_title', '日记编辑器')}>
         <div className={pane.container}>
+          <div className={pane.stackGroup}>
+            <div className={pane.sectionLabelRow}>
+              <h3 className={pane.sectionLabel}>
+                {t('settings.diary_editor_writing_section', '书写体验')}
+              </h3>
+            </div>
+            <section className={pane.cardSection}>
+              <div className={pane.cardBody}>
+                <div
+                  className={`settings-list-tile settings-list-tile-noclick ${styles.settingsTile}`}
+                >
+                  <div className="settings-list-tile-leading">
+                    <PenLine size={20} />
+                  </div>
+                  <div className="settings-list-tile-content">
+                    <div className={styles.tileTitleRow}>
+                      <span className="settings-list-tile-title">
+                        {t(
+                          'settings.diary_editor_focus_fragment_title',
+                          '新建今日日记时打开独立空白片段（专注书写）'
+                        )}
+                      </span>
+                    </div>
+                    <span className="settings-list-tile-subtitle">
+                      {t(
+                        'settings.diary_editor_focus_fragment_desc',
+                        '开启后，点击新建将打开空白编辑页专注记录当下，保存时自动按时间合并至今日日记并返回列表；关闭则直接打开今日全文续写'
+                      )}
+                    </span>
+                  </div>
+                  <Switch
+                    checked={Boolean(newDiaryFocusFragment)}
+                    aria-label={t(
+                      'settings.diary_editor_focus_fragment_title',
+                      '新建今日日记时打开独立空白片段（专注书写）'
+                    )}
+                    onChange={(e) => setNewDiaryFocusFragment(e.target.checked)}
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
+
           <div className={pane.stackGroup}>
             <div className={pane.sectionLabelRow}>
               <h3 className={pane.sectionLabel}>

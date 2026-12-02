@@ -295,6 +295,7 @@ export const AgentScreenOverlays = React.memo(function AgentScreenOverlays(
         onSessionSearchQueryChange={setSessionSearchQuery}
         onLoadMoreSessions={handleLoadMoreDrawerSessions}
         onRefreshSessions={handleRefreshDrawerSessions}
+        onSilentRefreshSessions={refreshSessionList}
         selectedSessionId={currentSessionId || undefined}
         onSelectSession={handleSelectSession}
         isSessionCached={isSessionCached}

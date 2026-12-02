@@ -52,6 +52,44 @@ internal object MediaStoreGallerySaver {
         }
     }
 
+    private fun buildLocalPathCandidates(trimmed: String): List<String> {
+        val normalizedScheme = if (trimmed.startsWith("file://", ignoreCase = true)) {
+            "file://${trimmed.substring(7)}"
+        } else {
+            trimmed
+        }
+        val candidates = LinkedHashSet<String>()
+        fun addCandidate(value: String) {
+            val cleaned = value.trim()
+            if (cleaned.isNotEmpty()) {
+                candidates.add(cleaned)
+            }
+        }
+
+        addCandidate(ExternalStorageFiles.uriToPath(normalizedScheme))
+
+        val rawWithoutScheme = if (normalizedScheme.startsWith("file://")) {
+            normalizedScheme.removePrefix("file://")
+        } else {
+            normalizedScheme
+        }
+        if (rawWithoutScheme.startsWith("/emulated/0")) {
+            addCandidate("/storage$rawWithoutScheme")
+        } else if (rawWithoutScheme.startsWith("storage/emulated/0")) {
+            addCandidate("/$rawWithoutScheme")
+        } else {
+            addCandidate(rawWithoutScheme)
+        }
+
+        if (normalizedScheme.contains('?')) {
+            val withoutQuery = normalizedScheme.substringBefore('?')
+            addCandidate(ExternalStorageFiles.uriToPath(withoutQuery))
+            addCandidate(withoutQuery.removePrefix("file://"))
+        }
+
+        return candidates.toList()
+    }
+
     private fun resolveSource(context: Context, uriOrData: String): ResolvedImageSource {
         val trimmed = uriOrData.trim()
         if (trimmed.isEmpty()) {
@@ -102,17 +140,33 @@ internal object MediaStoreGallerySaver {
             return ResolvedImageSource(mime, ext, bytes.size.toLong()) { ByteArrayInputStream(bytes) }
         }
 
-        val localPath = if (trimmed.startsWith("file://", ignoreCase = true)) {
-            Uri.parse(trimmed).path ?: trimmed.removePrefix("file://")
-        } else {
-            trimmed
+        val candidates = buildLocalPathCandidates(trimmed)
+        for (candidate in candidates) {
+            val file = File(candidate)
+            if (file.isFile) {
+                val (mime, ext) = normalizeMimeAndExt(null, file.name)
+                return ResolvedImageSource(mime, ext, file.length()) { FileInputStream(file) }
+            }
         }
-        val file = File(localPath)
-        if (!file.isFile) {
-            throw IllegalArgumentException("Image file not found: $localPath")
+
+        if (StorageTreeAccess.hasPersistedTree(context)) {
+            for (candidate in candidates) {
+                if (!StorageTreeAccess.isPathUnderTree(context, candidate)) continue
+                val treeFile = StorageTreeAccess.resolveReadableFile(context, candidate) ?: continue
+                val resolverMime = context.contentResolver.getType(treeFile.uri)
+                val (mime, ext) = normalizeMimeAndExt(
+                    resolverMime,
+                    treeFile.name ?: candidate.substringAfterLast('/')
+                )
+                return ResolvedImageSource(mime, ext, treeFile.byteSize) {
+                    context.contentResolver.openInputStream(treeFile.uri)
+                        ?: throw IllegalStateException("Cannot open SAF image URI: ${treeFile.uri}")
+                }
+            }
         }
-        val (mime, ext) = normalizeMimeAndExt(null, file.name)
-        return ResolvedImageSource(mime, ext, file.length()) { FileInputStream(file) }
+
+        val primaryPath = candidates.firstOrNull() ?: trimmed
+        throw IllegalArgumentException("Image file not found: $primaryPath")
     }
 
     @Suppress("DEPRECATION")

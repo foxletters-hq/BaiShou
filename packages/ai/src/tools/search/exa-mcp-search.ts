@@ -28,7 +28,20 @@ const LABELED_FIELD = /^(Title|URL|Published Date|Text):\s*(.*)$/u
 
 const EXA_MCP_ENDPOINT = 'https://mcp.exa.ai/mcp'
 const EXA_MCP_TOOL = 'web_search_exa'
-const REQUEST_TIMEOUT_MS = 25_000
+const REQUEST_TIMEOUT_MS = 12_000
+
+export const EXA_MCP_UNAVAILABLE_GUIDANCE =
+  'Exa MCP 搜索请求超时或暂不可用，请稍后重试，或前往「设置 → 网络搜索」切换为 DeepSeek 官方搜索、Bing 本地搜索、Tavily 等其他搜索引擎'
+
+export function formatExaMcpUnavailableError(detail?: string): Error {
+  const trimmed = detail?.trim()
+  if (trimmed?.includes(EXA_MCP_UNAVAILABLE_GUIDANCE)) {
+    return new Error(trimmed)
+  }
+  return new Error(
+    trimmed ? `${EXA_MCP_UNAVAILABLE_GUIDANCE}（${trimmed}）` : EXA_MCP_UNAVAILABLE_GUIDANCE
+  )
+}
 
 interface ExaLabeledHit {
   title: string
@@ -243,24 +256,41 @@ export async function searchExaMcp(
     logger.info('[ExaMcpSearch] diagnostics:', JSON.stringify(diag))
   }
 
-  const response = await fetch(EXA_MCP_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json, text/event-stream',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(buildMcpSearchRequest(query, maxResults)),
-    signal: createFetchSignal(REQUEST_TIMEOUT_MS)
-  })
+  let response: Response
+  try {
+    response = await fetch(EXA_MCP_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json, text/event-stream',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(buildMcpSearchRequest(query, maxResults)),
+      signal: createFetchSignal(REQUEST_TIMEOUT_MS)
+    })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    emit({ error: message, detail: 'Exa MCP network request failed or timed out' })
+    throw formatExaMcpUnavailableError(`请求异常: ${message}`)
+  }
 
   if (!response.ok) {
     const text = await response.text()
-    emit({ httpStatus: response.status, error: text.slice(0, 200) })
-    throw new Error(`Exa MCP search failed: ${response.status} ${text}`)
+    const snippet = text.slice(0, 200).trim()
+    emit({ httpStatus: response.status, error: snippet })
+    throw formatExaMcpUnavailableError(
+      snippet ? `HTTP ${response.status}: ${snippet}` : `HTTP ${response.status}`
+    )
   }
 
   const transportBody = await response.text()
-  const hits = decodeExaMcpTransport(transportBody)
+  let hits: ExaLabeledHit[]
+  try {
+    hits = decodeExaMcpTransport(transportBody)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    emit({ httpStatus: response.status, htmlBytes: transportBody.length, error: message })
+    throw formatExaMcpUnavailableError(message)
+  }
   const results = toSearchResults(hits, maxResults, maxSnippetLength)
 
   emit({

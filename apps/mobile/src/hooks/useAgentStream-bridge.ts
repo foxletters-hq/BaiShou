@@ -33,6 +33,7 @@ import { useAgentStreamDisplayBuffers } from './useAgentStream-buffers'
 
 interface UseAgentStreamBridgeOptions {
   refs: AgentStreamRefs
+  isScreenFocused?: boolean
   setIsStreaming: (value: boolean) => void
   setIsCompressing: (value: boolean) => void
   setCompressionText: (value: string) => void
@@ -49,6 +50,7 @@ interface UseAgentStreamBridgeOptions {
  */
 export function useAgentStreamBridge({
   refs,
+  isScreenFocused = true,
   setIsStreaming,
   setIsCompressing,
   setCompressionText,
@@ -66,6 +68,7 @@ export function useAgentStreamBridge({
 
   const {
     isStreamingRef,
+    isScreenFocusedRef,
     isStreamBridgeActiveRef,
     streamPresentationLingerRef,
     streamBridgeReleaseTimerRef,
@@ -78,6 +81,11 @@ export function useAgentStreamBridge({
     userStoppedStreamRef,
     currentSessionIdRef
   } = refs
+
+  const isUiInactive = useCallback(
+    () => AppState.currentState !== 'active' || isScreenFocusedRef?.current === false,
+    [isScreenFocusedRef]
+  )
 
   useEffect(() => {
     isStreamBridgeActiveRef.current = isStreamBridgeActive
@@ -107,6 +115,7 @@ export function useAgentStreamBridge({
   } = useAgentStreamDisplayBuffers({
     refs,
     setTimeline,
+    isScreenFocused,
     appendTextToTimeline: appendTimelineText,
     appendReasoningToTimeline: appendTimelineReasoning
   })
@@ -185,9 +194,9 @@ export function useAgentStreamBridge({
     }
     setIsStreamBridgeActive(false)
 
-    // 应用处于后台时跳过渐显等待，同步释放流式缓冲
-    if (AppState.currentState !== 'active') {
-      stopAllAgentMarkdownRevealing()
+    // 应用处于后台或伙伴页已失焦切去其他 Tab 时，跳过渐显等待，同步释放流式缓冲
+    if (isUiInactive()) {
+      stopAllAgentMarkdownRevealing(currentSessionIdRef.current ?? undefined)
       clearMobileStreamBridgeTimers({
         streamBridgeReleaseTimerRef,
         streamPresentationLingerTimerRef,
@@ -209,8 +218,8 @@ export function useAgentStreamBridge({
 
     const scopeSessionId = currentSessionIdRef.current
     const pollUntilRevealSettled = () => {
-      if (AppState.currentState !== 'active') {
-        stopAllAgentMarkdownRevealing()
+      if (isUiInactive()) {
+        stopAllAgentMarkdownRevealing(scopeSessionId ?? undefined)
         streamPresentationLingerTimerRef.current = null
         setStreamPresentationLinger(false)
         resetStreamingBuffers()
@@ -242,6 +251,7 @@ export function useAgentStreamBridge({
     )
   }, [
     currentSessionIdRef,
+    isUiInactive,
     isStreamingRef,
     isStreamBridgeActiveRef,
     streamPresentationLingerRef,
@@ -255,9 +265,9 @@ export function useAgentStreamBridge({
     if (streamBridgeReleaseTimerRef.current) {
       clearTimeout(streamBridgeReleaseTimerRef.current)
     }
-    if (userStoppedStreamRef.current || AppState.currentState !== 'active') {
+    if (userStoppedStreamRef.current || isUiInactive()) {
       streamBridgeReleaseTimerRef.current = null
-      if (AppState.currentState !== 'active') {
+      if (isUiInactive()) {
         releaseStreamBridge()
         return
       }
@@ -279,11 +289,31 @@ export function useAgentStreamBridge({
       releaseStreamBridge()
     }, 60)
   }, [
+    isUiInactive,
     streamBridgeReleaseTimerRef,
     streamBufferHoldTimerRef,
     userStoppedStreamRef,
     releaseStreamBridge,
     resetStreamingBuffers
+  ])
+
+  useEffect(() => {
+    if (!isScreenFocused) {
+      // 流仍在生成时外层节流已暂停，避免置位 stoppedByUserRef 导致回切时文本冻结
+      if (!isStreamingRef.current) {
+        stopAllAgentMarkdownRevealing(currentSessionIdRef.current ?? undefined)
+      }
+      if (isStreamBridgeActiveRef.current || streamPresentationLingerRef.current) {
+        releaseStreamBridge()
+      }
+    }
+  }, [
+    isScreenFocused,
+    currentSessionIdRef,
+    isStreamingRef,
+    releaseStreamBridge,
+    isStreamBridgeActiveRef,
+    streamPresentationLingerRef
   ])
 
   useEffect(() => {

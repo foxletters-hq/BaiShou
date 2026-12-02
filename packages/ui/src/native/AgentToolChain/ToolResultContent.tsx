@@ -58,6 +58,7 @@ export const ToolResultContent = React.memo(function ToolResultContent({
         <>
           {presentation.mode === 'plain' && presentation.sourceUrl ? (
             <Text
+              selectable
               style={[styles.sourceUrl, { color: colors.primary }]}
               onPress={() => {
                 const url = presentation.sourceUrl
@@ -68,7 +69,7 @@ export const ToolResultContent = React.memo(function ToolResultContent({
             </Text>
           ) : null}
           {presentation.mode === 'plain' && presentation.renderAsMarkdown ? (
-            <AgentMarkdownRenderer content={displayText} variant="ancillary" />
+            <AgentMarkdownRenderer content={displayText} variant="ancillary" selectable />
           ) : (
             <Text
               style={[
@@ -105,10 +106,13 @@ function StructuredToolResult({
             ]}
           >
             {item?.title ? (
-              <Text style={[styles.structTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text selectable style={[styles.structTitle, { color: colors.textPrimary }]}>
+                {item.title}
+              </Text>
             ) : null}
             {item?.url ? (
               <Text
+                selectable
                 style={[styles.structLink, { color: colors.primary }]}
                 onPress={() => Linking.openURL(item.url).catch(() => {})}
               >
@@ -116,12 +120,12 @@ function StructuredToolResult({
               </Text>
             ) : null}
             {item?.snippet ? (
-              <Text style={[styles.structSnippet, { color: colors.textSecondary }]}>
+              <Text selectable style={[styles.structSnippet, { color: colors.textSecondary }]}>
                 {item.snippet}
               </Text>
             ) : null}
             {item?.summary ? (
-              <Text style={[styles.structSnippet, { color: colors.textSecondary }]}>
+              <Text selectable style={[styles.structSnippet, { color: colors.textSecondary }]}>
                 {item.summary}
               </Text>
             ) : null}
@@ -136,12 +140,12 @@ function StructuredToolResult({
     return (
       <View style={styles.structGrid}>
         {obj.title ? (
-          <Text style={[styles.structTitle, { color: colors.textPrimary }]}>
+          <Text selectable style={[styles.structTitle, { color: colors.textPrimary }]}>
             {String(obj.title)}
           </Text>
         ) : null}
         {obj.snippet ? (
-          <Text style={[styles.structSnippet, { color: colors.textSecondary }]}>
+          <Text selectable style={[styles.structSnippet, { color: colors.textSecondary }]}>
             {String(obj.snippet)}
           </Text>
         ) : null}
@@ -158,8 +162,14 @@ function StructuredToolResult({
                 key={k}
                 style={[styles.structValueRow, { borderBottomColor: colors.borderSubtle }]}
               >
-                <Text style={[styles.structKey, { color: colors.primary }]}>{k}</Text>
-                <Text style={[styles.structVal, { color: colors.textSecondary }]} numberOfLines={3}>
+                <Text selectable style={[styles.structKey, { color: colors.primary }]}>
+                  {k}
+                </Text>
+                <Text
+                  selectable
+                  style={[styles.structVal, { color: colors.textSecondary }]}
+                  numberOfLines={3}
+                >
                   {String(obj[k])}
                 </Text>
               </View>

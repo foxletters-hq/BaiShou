@@ -34,6 +34,8 @@ export class VaultFileWatcherService {
   private pathToDate = new Map<string, string>()
   /** dateStr -> skipRag（同步期检测到的变更标记 skipRag=true，避免触发在线重嵌风暴） */
   private pendingDates = new Map<string, boolean>()
+  /** dateStr -> 已知磁盘路径（仅针对本次扫描确认存在的物理文件，对齐自定义子目录） */
+  private pendingPathsByDate = new Map<string, string>()
   private baselineSeeded = false
   private ragSuspendDepth = 0
   private isProcessing = false
@@ -72,6 +74,7 @@ export class VaultFileWatcherService {
       this.debounceTimer = null
     }
     this.pendingDates.clear()
+    this.pendingPathsByDate.clear()
     this.lastMtimes.clear()
     this.pathToDate.clear()
     this.baselineSeeded = false
@@ -106,11 +109,16 @@ export class VaultFileWatcherService {
     }
   }
 
-  private enqueuePendingDate(dateStr: string): void {
+  private enqueuePendingDate(dateStr: string, filePath?: string): void {
     const suspended = this.ragSuspendDepth > 0
     const prev = this.pendingDates.get(dateStr)
     // 若任意一次触发落在同步抑制窗口内，则保持 skipRag=true，避免云同步落盘诱发在线重嵌
     this.pendingDates.set(dateStr, prev === true || suspended)
+    if (filePath) {
+      this.pendingPathsByDate.set(dateStr, filePath)
+    } else {
+      this.pendingPathsByDate.delete(dateStr)
+    }
   }
 
   private onAppStateChange = (next: AppStateStatus) => {
@@ -172,13 +180,13 @@ export class VaultFileWatcherService {
           if (prev === undefined) {
             this.lastMtimes.set(fullPath, mtime)
             if (isSeeded) {
-              this.enqueuePendingDate(dateStr)
+              this.enqueuePendingDate(dateStr, fullPath)
             }
             return
           }
           if (mtime !== prev) {
             this.lastMtimes.set(fullPath, mtime)
-            this.enqueuePendingDate(dateStr)
+            this.enqueuePendingDate(dateStr, fullPath)
           }
         } catch {
           this.lastMtimes.delete(fullPath)
@@ -226,32 +234,53 @@ export class VaultFileWatcherService {
     if (!this.deps || this.isProcessing || this.pendingDates.size === 0) return
     this.isProcessing = true
     const entries = Array.from(this.pendingDates.entries())
+    const snapshotPaths = new Map(this.pendingPathsByDate)
     this.pendingDates.clear()
+    this.pendingPathsByDate.clear()
 
     const forceSkipRag = this.ragSuspendDepth > 0
     const suppressedDates: string[] = []
+    const suppressedPathsByDate = new Map<string, string>()
     const normalDates: string[] = []
+    const normalPathsByDate = new Map<string, string>()
     for (const [dateStr, skipRag] of entries) {
+      const knownPath = snapshotPaths.get(dateStr)
       if (forceSkipRag || skipRag) {
         suppressedDates.push(dateStr)
+        if (knownPath) suppressedPathsByDate.set(dateStr, knownPath)
       } else {
         normalDates.push(dateStr)
+        if (knownPath) normalPathsByDate.set(dateStr, knownPath)
       }
     }
 
     try {
       if (suppressedDates.length > 0) {
-        await this.deps.shadowIndexSyncService.syncJournalsBatch(suppressedDates, true)
+        if (suppressedPathsByDate.size > 0) {
+          await this.deps.shadowIndexSyncService.syncJournalsBatch(suppressedDates, true, {
+            pathsByDate: suppressedPathsByDate
+          })
+        } else {
+          await this.deps.shadowIndexSyncService.syncJournalsBatch(suppressedDates, true)
+        }
         logger.info(`[VaultFileWatcher] synced ${suppressedDates.length} journal(s) (skipRag=true)`)
       }
       if (normalDates.length > 0) {
-        await this.deps.shadowIndexSyncService.syncJournalsBatch(normalDates, false)
+        if (normalPathsByDate.size > 0) {
+          await this.deps.shadowIndexSyncService.syncJournalsBatch(normalDates, false, {
+            pathsByDate: normalPathsByDate
+          })
+        } else {
+          await this.deps.shadowIndexSyncService.syncJournalsBatch(normalDates, false)
+        }
         logger.info(`[VaultFileWatcher] synced ${normalDates.length} journal(s)`)
       }
     } catch (e) {
       logger.error('[VaultFileWatcher] syncJournalsBatch failed:', e as Error)
       for (const [dateStr, skipRag] of entries) {
         this.pendingDates.set(dateStr, skipRag)
+        const knownPath = snapshotPaths.get(dateStr)
+        if (knownPath) this.pendingPathsByDate.set(dateStr, knownPath)
       }
     } finally {
       this.isProcessing = false

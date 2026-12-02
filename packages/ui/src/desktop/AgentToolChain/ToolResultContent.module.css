@@ -2,6 +2,7 @@
   overflow-x: hidden;
   overflow-y: visible;
   padding-right: var(--spacing-2xs);
+  user-select: text;
 }
 
 .sourceUrl {

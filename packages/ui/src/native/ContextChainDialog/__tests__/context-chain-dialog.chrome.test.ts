@@ -73,4 +73,80 @@ describe('ContextChainDialog typography, theme tokens, and partner-session-memor
     expect(viewHookSrc).toContain('liveCompressionSummary')
     expect(activityBarSrc).toContain('sanitizePartnerSessionMemoryDisplay')
   })
+
+  it('enables text selection and copy actions across mobile and desktop call-chain & tool-result panels', () => {
+    const msgDetailSrc = readFileSync(join(here, '..', 'ContextChainMessageDetail.tsx'), 'utf8')
+    const listSrc = readFileSync(join(here, '..', 'ContextChainList.tsx'), 'utf8')
+    const agentMdSrc = readFileSync(
+      join(here, '..', '..', 'AgentMarkdown', 'AgentMarkdownRenderer.tsx'),
+      'utf8'
+    )
+    const legacyMdSrc = readFileSync(
+      join(here, '..', '..', 'MarkdownRenderer', 'LegacyMarkdownRenderer.tsx'),
+      'utf8'
+    )
+    const nativeToolResultSrc = readFileSync(
+      join(here, '..', '..', 'AgentToolChain', 'ToolResultContent.tsx'),
+      'utf8'
+    )
+    const nativeAskCardSrc = readFileSync(
+      join(here, '..', '..', 'AgentToolChain', 'CompanionAskResultCard.tsx'),
+      'utf8'
+    )
+    const desktopDetailPaneSrc = readFileSync(
+      join(here, '..', '..', '..', 'desktop', 'ContextChainPanel', 'ContextChainDetailPane.tsx'),
+      'utf8'
+    )
+    const desktopPanelCss = readFileSync(
+      join(here, '..', '..', '..', 'desktop', 'ContextChainPanel', 'ContextChainPanel.module.css'),
+      'utf8'
+    )
+    const desktopDialogSrc = readFileSync(
+      join(here, '..', '..', '..', 'desktop', 'ContextChainDialog', 'index.tsx'),
+      'utf8'
+    )
+    const desktopDialogCss = readFileSync(
+      join(
+        here,
+        '..',
+        '..',
+        '..',
+        'desktop',
+        'ContextChainDialog',
+        'ContextChainDialog.module.css'
+      ),
+      'utf8'
+    )
+    const desktopToolResultCss = readFileSync(
+      join(here, '..', '..', '..', 'desktop', 'AgentToolChain', 'ToolResultContent.module.css'),
+      'utf8'
+    )
+    const desktopToolChainCss = readFileSync(
+      join(here, '..', '..', '..', 'desktop', 'AgentToolChain', 'AgentToolChainSection.module.css'),
+      'utf8'
+    )
+
+    // 移动端：调用链正文、思考块、纯文本与工具结果均支持原生 selectable 与一键复制
+    expect(detailSrc).toContain('copyNativeClipboardText')
+    expect(detailSrc).toContain('selectable')
+    expect(dialogSrc).toContain('selectable')
+    expect(listSrc).toContain('selectable')
+    expect(msgDetailSrc).toContain('selectable')
+    expect(msgDetailSrc).toContain('copyNativeClipboardText')
+    expect(agentMdSrc).toContain('selectable={selectable}')
+    expect(legacyMdSrc).toContain('selectable,')
+    expect(nativeToolResultSrc).toContain('variant="ancillary" selectable')
+    expect(nativeAskCardSrc).toContain('selectable style={[styles.question')
+
+    // 桌面端：调用链正文与工具结果显式开启 user-select: text，并提供复制按钮
+    expect(desktopPanelCss).toMatch(/\.detailContent\s*\{[^}]*user-select:\s*text;/s)
+    expect(desktopPanelCss).toMatch(/\.contentArea\s*\{[^}]*user-select:\s*text;/s)
+    expect(desktopDetailPaneSrc).toContain('navigator?.clipboard?.writeText')
+    expect(desktopDetailPaneSrc).toContain('panelStyles.copyBtn')
+    expect(desktopDialogCss).toMatch(/\.detailContent\s*\{[^}]*user-select:\s*text;/s)
+    expect(desktopDialogCss).toMatch(/\.contentPre\s*\{[^}]*user-select:\s*text;/s)
+    expect(desktopDialogSrc).toContain('navigator?.clipboard?.writeText')
+    expect(desktopToolResultCss).toMatch(/\.resultViewport\s*\{[^}]*user-select:\s*text;/s)
+    expect(desktopToolChainCss).toMatch(/\.contentInner\s*\{[^}]*user-select:\s*text;/s)
+  })
 })

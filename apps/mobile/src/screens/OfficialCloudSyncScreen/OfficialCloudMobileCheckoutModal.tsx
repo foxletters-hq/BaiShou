@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, type AppStateStatus, Linking, Text, View } from 'react-native'
+import { AppState, type AppStateStatus, Linking, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { launchAppPackage } from 'expo-baishou-server'
 import {
@@ -14,16 +14,15 @@ import {
   Button,
   Modal,
   modalActionsStyle,
-  useNativeToast,
-  type useNativeTheme
+  scrollIndicatorStyle,
+  useNativeTheme,
+  useNativeToast
 } from '@baishou/ui/native'
 import {
   hasMobileCloudOrderLaunched,
-  isGlobalMobileCelebrationHostMounted,
   markMobileCloudOrderLaunched,
   pollTrackedMobileCloudOrdersNow,
   registerMobileCloudPendingOrder,
-  settleMobileCloudPaidOrder,
   subscribeMobileCloudOrderLifecycle
 } from '../../services/mobile-baishou-cloud-order-poller.service'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
@@ -33,7 +32,6 @@ import {
 } from './OfficialCloudMobileAddonGraceAlert'
 import { OfficialCloudMobileCheckoutQrSection } from './OfficialCloudMobileCheckoutQrSection'
 import {
-  buildPendingCheckoutOrderRecord,
   buildSafeCheckoutQrSvg,
   buildSettledCheckoutOrderRecord,
   computeOrderValidUntilMs,
@@ -45,7 +43,12 @@ import {
   resolveMobileCheckoutModalTitle,
   type UnifiedMobileOrderSession
 } from './official-cloud-checkout.util'
+import {
+  settleMobileCheckoutPaidWithToast,
+  trackAndPersistPendingCheckoutOrder
+} from './official-cloud-mobile-checkout-order.helper'
 import { styles } from './official-cloud-mobile-checkout.styles'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -71,6 +74,8 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
   onPaid
 }) => {
   const { t } = useTranslation()
+  const { isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const toast = useNativeToast()
 
   const channel: BaiShouCloudPayChannel = 'alipay'
@@ -154,7 +159,7 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
         hasLaunchedExternalPayRef.current = null
         setUnifiedOrder(null)
         setActivePayUrl('')
-        const newlySettled = await settleMobileCloudPaidOrder({
+        await settleMobileCheckoutPaidWithToast({
           outTradeNo: res.outTradeNo,
           apiBaseUrl,
           plan,
@@ -164,15 +169,12 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
             channel: res.channel ?? ch,
             requestedChannel: res.requestedChannel ?? ch,
             amountCents: res.amountCents ?? plan.priceCents
-          }
+          },
+          shouldAbort: () => seq !== requestSeqRef.current,
+          showSuccess: toast.showSuccess,
+          t,
+          onPaid: (paidPlan) => onPaidRef.current(paidPlan)
         })
-        if (seq !== requestSeqRef.current) return
-        if (newlySettled && !isGlobalMobileCelebrationHostMounted()) {
-          toast.showSuccess(
-            t('official_cloud.checkout_paid_toast', '支付成功！云端会员与存储配额已生效')
-          )
-        }
-        onPaidRef.current(plan)
       }
 
       try {
@@ -197,23 +199,17 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
           }
           unifiedOrderRef.current = baseSession
           setUnifiedOrder(baseSession)
-          registerMobileCloudPendingOrder({
+          await trackAndPersistPendingCheckoutOrder({
             outTradeNo: baseRes.outTradeNo,
             apiBaseUrl,
             plan,
             channel: ch,
+            recordChannel: null,
+            requestedChannel: baseRes.requestedChannel ?? null,
+            amountCents: baseSession.amountCents,
             isRenewal: actionKindRef.current === 'renew',
             expiresAt: baseRes.expiresAt
           })
-          await mobileBaiShouCloudSessionStore.upsertOrderRecord(
-            buildPendingCheckoutOrderRecord({
-              outTradeNo: baseRes.outTradeNo,
-              plan,
-              amountCents: baseSession.amountCents,
-              channel: null,
-              requestedChannel: baseRes.requestedChannel ?? null
-            })
-          )
           if (initialUrls[ch]) {
             setActivePayUrl(initialUrls[ch]!)
             return { outTradeNo: baseRes.outTradeNo, payUrl: initialUrls[ch]! }
@@ -242,28 +238,20 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
         unifiedOrderRef.current = updatedSession
         setUnifiedOrder(updatedSession)
         setActivePayUrl(resolvedPayUrl)
-        registerMobileCloudPendingOrder({
+        await trackAndPersistPendingCheckoutOrder({
           outTradeNo: updatedSession.outTradeNo,
           apiBaseUrl,
           plan,
           channel: ch,
+          recordChannel: chRes.channel ?? null,
+          requestedChannel: chRes.requestedChannel ?? ch,
+          amountCents: updatedSession.amountCents,
           isRenewal: actionKindRef.current === 'renew',
-          expiresAt: updatedSession.expiresAt
+          expiresAt: updatedSession.expiresAt,
+          mergeExisting: true,
+          shouldAbort: () => seq !== requestSeqRef.current
         })
-        const existingOrderRecord = (await mobileBaiShouCloudSessionStore.listOrderRecords()).find(
-          (o) => o.outTradeNo === updatedSession.outTradeNo
-        )
         if (seq !== requestSeqRef.current) return null
-        await mobileBaiShouCloudSessionStore.upsertOrderRecord(
-          buildPendingCheckoutOrderRecord({
-            outTradeNo: updatedSession.outTradeNo,
-            plan,
-            amountCents: updatedSession.amountCents,
-            channel: chRes.channel ?? null,
-            requestedChannel: chRes.requestedChannel ?? ch,
-            existing: existingOrderRecord
-          })
-        )
         return resolvedPayUrl
           ? { outTradeNo: updatedSession.outTradeNo, payUrl: resolvedPayUrl }
           : null
@@ -352,20 +340,17 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
             if (st.status === 'paid') {
               unifiedOrderRef.current = null
               hasLaunchedExternalPayRef.current = null
-              const newlySettled = await settleMobileCloudPaidOrder({
+              await settleMobileCheckoutPaidWithToast({
                 outTradeNo: activeOutTradeNo,
                 apiBaseUrl,
                 plan: selectedPlan,
                 channel,
                 isRenewal: actionKindRef.current === 'renew',
-                orderStatus: st
+                orderStatus: st,
+                showSuccess: toast.showSuccess,
+                t,
+                onPaid: (paidPlan) => onPaidRef.current(paidPlan)
               })
-              if (newlySettled && !isGlobalMobileCelebrationHostMounted()) {
-                toast.showSuccess(
-                  t('official_cloud.checkout_paid_toast', '支付成功！云端会员与存储配额已生效')
-                )
-              }
-              onPaidRef.current(selectedPlan)
               return
             }
             if (st.status === 'closed') {
@@ -421,54 +406,70 @@ export const OfficialCloudMobileCheckoutModal: React.FC<OfficialCloudMobileCheck
   const modalTitle = resolveMobileCheckoutModalTitle(selectedPlan, actionKind, t)
 
   return (
-    <Modal visible={selectedPlan !== null} title={modalTitle} onClose={onClose}>
-      <View style={styles.modalStack}>
-        {selectedPlan ? (
-          <OfficialCloudMobileOrderHeaderCard
-            selectedPlan={selectedPlan}
-            actionKind={actionKind}
-            displayAmountCents={displayAmountCents}
-            activeOutTradeNo={activeOutTradeNo}
-            createError={createError}
-            creatingOrder={creatingOrder}
-            colors={colors}
-          />
-        ) : null}
-        <OfficialCloudMobileAddonGraceAlert
-          selectedPlan={selectedPlan}
-          subscription={subscription}
-          colors={colors}
-          nowMs={nowMs}
-        />
-        <OfficialCloudMobileCheckoutQrSection
-          creatingOrder={creatingOrder}
-          orderClosed={orderClosed}
-          createError={createError}
-          selectedPlan={selectedPlan}
-          qr={qr}
-          feedbackBanner={feedbackBanner}
-          colors={colors}
-          onRefreshOrder={() => {
-            if (selectedPlan) void ensureUnifiedOrderAndChannelQr(selectedPlan, channel, true)
-          }}
-        />
-        <Text
-          style={[
-            styles.desktopWechatHint,
-            { color: colors.textSecondary, borderTopColor: colors.borderSubtle }
-          ]}
+    <Modal
+      visible={selectedPlan !== null}
+      title={modalTitle}
+      contentMaxHeight={modalMaxHeight}
+      avoidKeyboard={false}
+      onClose={onClose}
+    >
+      <View style={styles.modalRoot}>
+        <ScrollView
+          testID="official-cloud-mobile-checkout-scroll"
+          style={styles.modalScroll}
+          contentContainerStyle={styles.modalScrollContent}
+          showsVerticalScrollIndicator
+          indicatorStyle={scrollIndicatorStyle(isDark)}
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
         >
-          {t(
-            'official_cloud.checkout_mobile_wechat_desktop_hint',
-            '如需使用微信支付，请前往白守桌面端扫码开通，同账号会员权益实时互通。'
-          )}
-        </Text>
-        <Text style={[styles.refundPolicyHint, { color: colors.textTertiary }]}>
-          {t(
-            'official_cloud.checkout_refund_policy_notice',
-            '云同步存储属于即时生效的数字化服务，开通后不适用七日无理由退款；如遇重复扣款或权益异常请联系官方渠道人工核实处理'
-          )}
-        </Text>
+          {selectedPlan ? (
+            <OfficialCloudMobileOrderHeaderCard
+              selectedPlan={selectedPlan}
+              actionKind={actionKind}
+              displayAmountCents={displayAmountCents}
+              activeOutTradeNo={activeOutTradeNo}
+              createError={createError}
+              creatingOrder={creatingOrder}
+              colors={colors}
+            />
+          ) : null}
+          <OfficialCloudMobileAddonGraceAlert
+            selectedPlan={selectedPlan}
+            subscription={subscription}
+            colors={colors}
+            nowMs={nowMs}
+          />
+          <OfficialCloudMobileCheckoutQrSection
+            creatingOrder={creatingOrder}
+            orderClosed={orderClosed}
+            createError={createError}
+            selectedPlan={selectedPlan}
+            qr={qr}
+            feedbackBanner={feedbackBanner}
+            colors={colors}
+            onRefreshOrder={() => {
+              if (selectedPlan) void ensureUnifiedOrderAndChannelQr(selectedPlan, channel, true)
+            }}
+          />
+          <Text
+            style={[
+              styles.desktopWechatHint,
+              { color: colors.textSecondary, borderTopColor: colors.borderSubtle }
+            ]}
+          >
+            {t(
+              'official_cloud.checkout_mobile_wechat_desktop_hint',
+              '如需使用微信支付，请前往白守桌面端扫码开通，同账号会员权益实时互通。'
+            )}
+          </Text>
+          <Text style={[styles.refundPolicyHint, { color: colors.textTertiary }]}>
+            {t(
+              'official_cloud.checkout_refund_policy_notice',
+              '云同步存储属于即时生效的数字化服务，开通后不适用七日无理由退款；如遇重复扣款或权益异常请联系官方渠道人工核实处理'
+            )}
+          </Text>
+        </ScrollView>
         <View style={modalActionsStyle}>
           <Button variant="outline" size="sm" onPress={onClose}>
             {t('common.close', '关闭')}

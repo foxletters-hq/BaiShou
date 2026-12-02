@@ -278,7 +278,9 @@
     "loading_diary": "正在加载日记…",
     "loading_history": "正在加载历史版本…",
     "loading_snapshot": "正在加载快照…",
-    "decrypting_snapshot": "正在解密云端快照…"
+    "decrypting_snapshot": "正在解密云端快照…",
+    "fragment_merged_toast": "已合并至今日日记",
+    "focus_fragment_empty_hint": "请先写点内容再保存"
   },
   "input": {
     "upload_attachment": "上传附件",

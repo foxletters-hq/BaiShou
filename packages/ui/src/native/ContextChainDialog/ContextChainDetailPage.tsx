@@ -1,9 +1,10 @@
-import React from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native'
-import { ChevronLeft, X } from 'lucide-react-native'
+import { Check, ChevronLeft, Copy, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useNativeTheme } from '../theme'
 import { AgentMarkdownRenderer } from '../AgentMarkdown'
+import { copyNativeClipboardText } from '../MarkdownRenderer/LegacyCodeFenceBlock'
 import { ThinkingBlock } from '../ThinkingBlock'
 import { DEFAULT_STROKE_WIDTH } from '../../shared/icons/icon-sizes'
 import { getLabelBadgeColor } from './context-chain-dialog.utils'
@@ -46,6 +47,23 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
 }) => {
   const { t } = useTranslation()
   const { colors, tokens } = useNativeTheme()
+  const [copied, setCopied] = useState(false)
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setCopied(false)
+    if (copiedTimerRef.current) {
+      clearTimeout(copiedTimerRef.current)
+      copiedTimerRef.current = null
+    }
+  }, [detailKey])
+
+  useEffect(
+    () => () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+    },
+    []
+  )
 
   const isCompression = detailKey === COMPRESSION_SUMMARY_SELECTION_KEY
   const systemPromptId = view.systemPromptEntry?.item?.id
@@ -55,6 +73,24 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
     (e) => (e.kind === 'message' || e.kind === 'system-prompt') && e.item?.id === detailKey
   )
   const selected = selectedEntry?.item
+
+  const copyableText = isCompression
+    ? recompressBusy
+      ? recompressStreamText.trim()
+      : view.compressionSummaryText.trim()
+    : (selected?.content ?? '').trim()
+
+  const handleCopy = useCallback(() => {
+    if (!copyableText) return
+    void copyNativeClipboardText(copyableText)
+      .then((ok) => {
+        if (!ok) return
+        setCopied(true)
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+        copiedTimerRef.current = setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => {})
+  }, [copyableText])
 
   const label = isCompression
     ? t('agent.chat.compaction_summary', '对话压缩')
@@ -94,10 +130,15 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
                   completedStatusLabel={t('agent.chat.thought_process', '思考过程')}
                   thinkingTimeMs={view.thoughtDurationMs}
                   defaultOpen={false}
+                  selectable
                 />
               ) : null}
               {view.compressionSummaryText ? (
-                <AgentMarkdownRenderer content={view.compressionSummaryText} variant="ancillary" />
+                <AgentMarkdownRenderer
+                  content={view.compressionSummaryText}
+                  variant="ancillary"
+                  selectable
+                />
               ) : (
                 <Text
                   style={{
@@ -137,6 +178,7 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
           content={selected.content}
           completedStatusLabel={view.t('agent.chat.thought_process', '思考过程')}
           defaultOpen
+          selectable
         />
       )
     }
@@ -145,6 +187,7 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
       return (
         <AgentMarkdownRenderer
           content={selected.content}
+          selectable
           variant={
             isSystemPrompt ||
             selected.label ===
@@ -198,6 +241,29 @@ export const ContextChainDetailPage: React.FC<ContextChainDetailPageProps> = ({
         </View>
 
         <View style={styles.headerSideRight}>
+          {copyableText ? (
+            <Pressable
+              onPress={handleCopy}
+              hitSlop={8}
+              style={styles.headerActionBtn}
+              accessibilityRole="button"
+              accessibilityLabel={copied ? t('common.copied', '已复制') : t('common.copy', '复制')}
+            >
+              {copied ? (
+                <Check
+                  size={iconSizes.sm}
+                  color={colors.success}
+                  strokeWidth={DEFAULT_STROKE_WIDTH}
+                />
+              ) : (
+                <Copy
+                  size={iconSizes.sm}
+                  color={colors.textSecondary}
+                  strokeWidth={DEFAULT_STROKE_WIDTH}
+                />
+              )}
+            </Pressable>
+          ) : null}
           <Pressable onPress={onClose} hitSlop={8} style={styles.headerClose}>
             <X
               size={iconSizes.md}
@@ -276,8 +342,10 @@ const styles = StyleSheet.create({
     left: '50%',
     right: 0,
     zIndex: 1,
-    alignItems: 'flex-end',
-    justifyContent: 'center'
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: sharedTokens.spacing.xs
   },
   headerBack: {
     flexDirection: 'row',
@@ -285,12 +353,17 @@ const styles = StyleSheet.create({
     gap: sharedTokens.spacing.xxs,
     alignSelf: 'flex-start'
   },
+  headerActionBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   headerClose: {
     width: 28,
     height: 28,
     alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-end'
+    justifyContent: 'center'
   },
   headerCenter: {
     ...StyleSheet.absoluteFillObject,

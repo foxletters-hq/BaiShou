@@ -488,5 +488,30 @@ describe('ShadowIndexRepository', () => {
       expect(ftsHits).toHaveLength(1)
       expect(ftsHits[0]!.indexRow?.rawContent).toBe(longBody)
     })
+
+    it('strips embedded Base64 data URI from FTS index, caps oversized rawContent in listFiltered, and matches legacy ISO dates in getHashesByDates', async () => {
+      const hugeBase64 = 'Q'.repeat(300_000)
+      const oversizedBody = `今日回忆关键字星河漫步\n![photo](data:image/png;base64,${hugeBase64})\n尾部文字`
+      await repo.upsert({
+        ...generateDummyPayload('2026-11-28T00:00:00.000Z', oversizedBody),
+        filePath: 'external-workspace/diary/2026-11-28.md'
+      })
+
+      // 1. 普通正文仍能被 FTS 精准召回
+      const ftsHits = await repo.searchFTS('星河漫步', 10, 0)
+      expect(ftsHits).toHaveLength(1)
+
+      // 2. listFiltered 对超 256K 字符的畸形巨型正文做安全截断保护，避免 OOM
+      const listRows = await repo.listFiltered({ year: 2026, month: 11, limit: 20, offset: 0 })
+      expect(listRows).toHaveLength(1)
+      expect(listRows[0]!.rawContent!.length).toBeLessThanOrEqual(262_144)
+      expect(listRows[0]!.rawContent).toContain('今日回忆关键字星河漫步')
+
+      // 3. getHashesByDates(['2026-11-28']) 能匹配旧库 ISO8601 格式并返回真实子目录 filePath
+      const fingerprints = await repo.getHashesByDates(['2026-11-28'])
+      expect(fingerprints.get('2026-11-28')?.filePath).toBe(
+        'external-workspace/diary/2026-11-28.md'
+      )
+    })
   })
 })

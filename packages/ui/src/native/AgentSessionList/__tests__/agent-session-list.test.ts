@@ -12,6 +12,7 @@ import type { AgentSession } from '../agent-session-list.types'
 const here = dirname(fileURLToPath(import.meta.url))
 const listTsx = readFileSync(join(here, '../AgentSessionList.tsx'), 'utf8')
 const itemTsx = readFileSync(join(here, '../AgentSessionListItem.tsx'), 'utf8')
+const stylesTs = readFileSync(join(here, '../agent-session-list.styles.ts'), 'utf8')
 
 describe('agent-session-list.utils', () => {
   afterEach(() => {
@@ -88,5 +89,17 @@ describe('Native AgentSessionList & AgentSessionListItem chrome', () => {
   it('在会话项中展示消息预览摘要（snippet）以区分同名或分支对话', () => {
     expect(itemTsx).toContain('item.snippet')
     expect(itemTsx).toContain('styles.itemSnippet')
+  })
+
+  it('在存在置顶会话时防止翻动抬手重复触发分页、抖动重排与行高不一致', () => {
+    expect(listTsx).toContain('SessionGroupHeader = React.memo')
+    expect(listTsx).toContain('keyExtractor={extractRowKey}')
+    expect(listTsx).toContain('loadedRowCountForMoreRef')
+    expect(listTsx).toContain('onScrollBeginDrag={handleScrollBeginDrag}')
+    expect(listTsx).toContain('windowSize={9}')
+    expect(listTsx).toContain('removeClippedSubviews={false}')
+    expect(listTsx).toContain('overScrollMode="never"')
+    expect(stylesTs).toMatch(/pinIcon:\s*\{[^}]*lineHeight:\s*20/s)
+    expect(stylesTs).toMatch(/itemTitle:\s*\{[^}]*lineHeight:\s*20/s)
   })
 })

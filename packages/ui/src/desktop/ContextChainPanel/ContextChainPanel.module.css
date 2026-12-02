@@ -663,7 +663,46 @@
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-sm);
+}
+
+.detailHeaderActions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-shrink: 0;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs-plus);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.copyBtn:hover {
+  background-color: var(--bg-surface-highlight);
+  color: var(--text-primary);
+  border-color: var(--border-control);
+}
+
+.copyBtnCopied {
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 35%, var(--border-subtle));
 }
 
 .detailIndex {
@@ -692,6 +731,7 @@
   padding: var(--spacing-md-tight) var(--spacing-md) var(--spacing-md-plus);
   font-size: var(--ui-fs-lg);
   line-height: 1.6;
+  user-select: text;
 }
 
 .detailContent :global(.markdownContainer) {
@@ -702,6 +742,7 @@
   flex: 1;
   overflow-y: auto;
   padding: var(--spacing-md-tight) var(--spacing-md) var(--spacing-md-plus);
+  user-select: text;
 }
 
 .contentArea :global(.markdownContainer) {

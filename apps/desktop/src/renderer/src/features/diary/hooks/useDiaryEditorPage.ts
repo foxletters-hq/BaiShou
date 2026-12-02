@@ -11,17 +11,16 @@ import {
   type DiaryTemplateConfig
 } from '@baishou/shared'
 import {
-  buildDiarySavePayload,
   createDiaryInitialStateRecord,
   isDiaryMetadataDirty,
-  isDiarySnapshotDirty,
   normalizeLoadedDiaryEntry,
   useDialog,
   useToast,
   type DiaryEditorInitialState
 } from '@baishou/ui'
-import { promptDiaryEditorLeaveDecision } from './diary-editor-leave.util'
+import { getDesktopDiaryApi, getDesktopSettingsTemplateApi } from './diary-editor-save.util'
 import { useDiaryEditorDirtyState } from './useDiaryEditorDirtyState'
+import { useDiaryEditorPersistence } from './useDiaryEditorPersistence'
 import { useDiaryRemoteUpdateSync } from './useDiaryRemoteUpdateSync'
 import { registerActiveDiaryEditorSyncBridge } from '../../../lib/active-diary-editor-sync-bridge'
 
@@ -34,6 +33,8 @@ export function useDiaryEditorPage() {
   const dialog = useDialog()
 
   const isAppendMode = searchParams.get('append') === '1'
+  const isNewEntryRoute = !dateStr || dateStr === 'new'
+  const isFocusFragmentMode = isNewEntryRoute && searchParams.get('focus') === '1'
 
   const parseInitialDate = useCallback((): Date => {
     if (!dateStr || dateStr === 'new') {
@@ -70,6 +71,10 @@ export function useDiaryEditorPage() {
   } = useDiaryEditorDirtyState(initialStateRef)
   const diaryIdRef = useRef<number | null>(null)
   const savePhaseRef = useRef<'idle' | 'saving' | 'leaving'>('idle')
+  const savingRef = useRef(false)
+  const leavingRef = useRef(false)
+  const isFocusFragmentModeRef = useRef(isFocusFragmentMode)
+  const templateConfigRef = useRef<DiaryTemplateConfig>({})
   const stateSnapshotRef = useRef({
     content: '',
     selectedDate: parseInitialDate(),
@@ -88,6 +93,10 @@ export function useDiaryEditorPage() {
   }, [savePhase])
 
   useEffect(() => {
+    isFocusFragmentModeRef.current = isFocusFragmentMode
+  }, [isFocusFragmentMode])
+
+  useEffect(() => {
     latestContentRef.current = content
     stateSnapshotRef.current = {
       content,
@@ -101,17 +110,22 @@ export function useDiaryEditorPage() {
 
   const loadTemplateConfig = useCallback(async (): Promise<DiaryTemplateConfig> => {
     try {
-      const api = (window as any).api?.settings
-      if (api?.getDiaryTemplateConfig) return (await api.getDiaryTemplateConfig()) || {}
+      const api = getDesktopSettingsTemplateApi()
+      if (api?.getDiaryTemplateConfig) {
+        const cfg = (await api.getDiaryTemplateConfig()) || {}
+        templateConfigRef.current = cfg
+        return cfg
+      }
     } catch (e) {
       logger.warn('Failed to load diary template config', { error: e })
     }
+    templateConfigRef.current = {}
     return {}
   }, [])
 
   const fetchAttachmentDir = useCallback(async (date: Date): Promise<string> => {
     try {
-      const api = (window as any).api?.diary
+      const api = getDesktopDiaryApi()
       if (!api?.getAttachmentDir) return ''
       const result = await api.getAttachmentDir(formatLocalDate(date))
       return result?.success && result.path ? result.path : ''
@@ -156,6 +170,9 @@ export function useDiaryEditorPage() {
     [syncCleanContent]
   )
 
+  const selectedYearMonthKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}`
+  const lastFetchedAttachmentYmRef = useRef<string>('')
+
   useEffect(() => {
     let cancelled = false
 
@@ -171,10 +188,14 @@ export function useDiaryEditorPage() {
     const initEditor = async () => {
       setIsLoading(true)
       setLastSavedAt(null)
+      savingRef.current = false
+      leavingRef.current = false
+      savePhaseRef.current = 'idle'
+      setSavePhase('idle')
       const initialDate = parseInitialDate()
-      const api = typeof window !== 'undefined' ? (window as any).api?.diary : undefined
+      const api = getDesktopDiaryApi()
 
-      if (!dateStr || dateStr === 'new') {
+      if (isNewEntryRoute) {
         const [templateConfig, attPath] = await Promise.all([
           loadTemplateConfig(),
           fetchAttachmentDir(initialDate)
@@ -190,11 +211,11 @@ export function useDiaryEditorPage() {
         return
       }
 
-      if (api) {
+      if (api?.findByDate) {
         try {
           const [templateConfig, diary, attPath] = await Promise.all([
             loadTemplateConfig(),
-            api.findByDate(dateStr),
+            api.findByDate(dateStr!),
             fetchAttachmentDir(initialDate)
           ])
           if (cancelled) return
@@ -237,6 +258,8 @@ export function useDiaryEditorPage() {
   }, [
     dateStr,
     isAppendMode,
+    isNewEntryRoute,
+    isFocusFragmentMode,
     parseInitialDate,
     loadTemplateConfig,
     fetchAttachmentDir,
@@ -274,9 +297,6 @@ export function useDiaryEditorPage() {
     }
   }, [isLoading, dateStr, isAppendMode, clearDirtyCompareTimer, latestContentRef, setIsDirty])
 
-  const selectedYearMonthKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}`
-  const lastFetchedAttachmentYmRef = useRef<string>('')
-
   useEffect(() => {
     if (isLoading) return
     if (lastFetchedAttachmentYmRef.current === selectedYearMonthKey && attachmentBasePath) {
@@ -296,6 +316,7 @@ export function useDiaryEditorPage() {
   const { hasRemoteUpdate, clearRemoteUpdate, reloadRemoteUpdate, dismissRemoteUpdate } =
     useDiaryRemoteUpdateSync({
       isLoading,
+      disabled: isFocusFragmentMode,
       savePhase,
       savePhaseRef,
       initialStateRef,
@@ -305,142 +326,45 @@ export function useDiaryEditorPage() {
       onAttachmentRefresh: triggerImageRefresh
     })
 
-  const autoSave = useCallback(
-    async (newContent: string) => {
-      const currentId = diaryIdRef.current
-      if (!/\S/.test(newContent) && !currentId) return
-      try {
-        const api = typeof window !== 'undefined' ? (window as any).api?.diary : undefined
-        const snapshot = {
-          content: newContent,
-          selectedDate,
-          weather,
-          mood,
-          isFavorite,
-          mediaPaths
-        }
-        if (api) {
-          const { selectedDateStr, payload } = buildDiarySavePayload(snapshot)
-          const saved = await api.save(currentId, payload)
-          let resolvedId: number | null = saved?.id ?? currentId
-          if (!resolvedId && typeof api.findByDate === 'function') {
-            const persisted = await api.findByDate(selectedDateStr)
-            resolvedId = persisted?.id ?? null
-          }
-          if (resolvedId && resolvedId !== diaryIdRef.current) {
-            diaryIdRef.current = resolvedId
-            setDiaryId(resolvedId)
-          }
-        }
-        clearDirtyCompareTimer()
-        latestContentRef.current = newContent
-        setIsDirty(false)
-        clearRemoteUpdate()
-        setLastSavedAt(new Date())
-        initialStateRef.current = createDiaryInitialStateRecord(snapshot)
-      } catch (e: unknown) {
-        logger.error('Diary save failed', { error: e })
-        throw e
-      }
-    },
-    [
-      selectedDate,
-      weather,
-      mood,
-      isFavorite,
-      mediaPaths,
-      clearDirtyCompareTimer,
-      clearRemoteUpdate,
-      latestContentRef,
-      setIsDirty
-    ]
-  )
-
   const goBackToSidebar = useCallback(() => {
     const lastNav = sessionStorage.getItem('desktop_last_nav')
     navigate(lastNav && lastNav !== '/diary' ? lastNav : '/diary')
   }, [navigate])
 
-  const formatSaveError = useCallback(
-    (err: unknown) => {
-      const msg = err instanceof Error ? err.message.trim() : ''
-      if (msg) return msg
-      return t('diary.save_failed', '保存失败：$e')
-        .replace(/[:：]\s*\$e$/, '')
-        .replace('$e', '')
-    },
-    [t]
-  )
-
-  const performInPlaceSave = useCallback(
-    async (overrideContent?: string) => {
-      if (savePhaseRef.current !== 'idle') return
-      const targetContent =
-        typeof overrideContent === 'string' ? overrideContent : latestContentRef.current
-      savePhaseRef.current = 'saving'
-      setSavePhase('saving')
-      try {
-        await autoSave(targetContent)
-        toast.showSuccess(t('common.saved', '已保存'))
-      } catch (e: unknown) {
-        toast.showError(formatSaveError(e))
-      } finally {
-        savePhaseRef.current = 'idle'
-        setSavePhase('idle')
-      }
-    },
-    [autoSave, formatSaveError, latestContentRef, t, toast]
-  )
+  const { performInPlaceSave, handleBack, flushForExternalSync } = useDiaryEditorPersistence({
+    t,
+    selectedDate,
+    weather,
+    mood,
+    isFavorite,
+    mediaPaths,
+    diaryIdRef,
+    savePhaseRef,
+    savingRef,
+    leavingRef,
+    isFocusFragmentModeRef,
+    templateConfigRef,
+    initialStateRef,
+    latestContentRef,
+    setDiaryId,
+    setSavePhase,
+    setIsDirty,
+    setLastSavedAt,
+    clearDirtyCompareTimer,
+    clearRemoteUpdate,
+    applyLoadedEntry,
+    goBackToSidebar,
+    toast,
+    dialog
+  })
 
   const currentMeta = { selectedDate, weather, mood, isFavorite, mediaPaths }
-
-  const handleBack = async () => {
-    if (savePhaseRef.current !== 'idle') return
-    if (isDiarySnapshotDirty(initialStateRef.current, latestContentRef.current, currentMeta)) {
-      const decision = await promptDiaryEditorLeaveDecision(dialog, t)
-      if (decision === 'stay') return
-      if (decision === 'save-and-leave') {
-        savePhaseRef.current = 'saving'
-        setSavePhase('saving')
-        try {
-          await autoSave(latestContentRef.current)
-          savePhaseRef.current = 'leaving'
-          setSavePhase('leaving')
-          await new Promise((resolve) => setTimeout(resolve, 240))
-          goBackToSidebar()
-        } catch (e: unknown) {
-          toast.showError(formatSaveError(e))
-          savePhaseRef.current = 'idle'
-          setSavePhase('idle')
-        }
-        return
-      }
-    }
-    goBackToSidebar()
-  }
-
   const hasUnsavedChanges =
     !isLoading &&
     (isDirty ||
       (initialStateRef.current
         ? isDiaryMetadataDirty(initialStateRef.current, currentMeta)
         : false))
-
-  const flushForExternalSync = useCallback(async (): Promise<boolean> => {
-    if (savePhaseRef.current !== 'idle') return false
-    savePhaseRef.current = 'saving'
-    setSavePhase('saving')
-    try {
-      await autoSave(latestContentRef.current)
-      return true
-    } catch (e: unknown) {
-      toast.showError(formatSaveError(e))
-      return false
-    } finally {
-      savePhaseRef.current = 'idle'
-      setSavePhase('idle')
-    }
-  }, [autoSave, formatSaveError, latestContentRef, toast])
 
   useEffect(() => {
     registerActiveDiaryEditorSyncBridge({
@@ -461,6 +385,7 @@ export function useDiaryEditorPage() {
       fallback: { editorContent: string; weather?: string; mood?: string; isFavorite?: boolean },
       targetDate: Date
     ) => {
+      isFocusFragmentModeRef.current = false
       const nextLoaded =
         restoredRaw && typeof restoredRaw === 'object'
           ? normalizeLoadedDiaryEntry(restoredRaw as Record<string, unknown>)

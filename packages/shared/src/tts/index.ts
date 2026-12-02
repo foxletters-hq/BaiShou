@@ -4,7 +4,10 @@ export {
   fetchGptSovitsModelIds,
   fetchMimoTtsModelIds,
   fetchMinimaxTtsModelIds,
+  fetchElevenLabsTtsModelIds,
+  fetchElevenLabsTtsVoices,
   fetchTtsProviderModels,
+  fetchTtsProviderVoices,
   TtsFetchModelsError
 } from './fetch-tts-models'
 export {
@@ -146,6 +149,26 @@ export {
 export type { MinimaxTtsAudioFormat } from './minimax-tts.util'
 export { MinimaxTtsProvider } from './minimax-tts.provider'
 export { collectMinimaxTtsStreamAudio } from './minimax-tts-stream.util'
+export {
+  ELEVENLABS_TTS_PROVIDER_ID,
+  ELEVENLABS_TTS_DEFAULT_BASE_URL,
+  ELEVENLABS_TTS_DEFAULT_MODEL,
+  ELEVENLABS_TTS_DEFAULT_MODELS,
+  ELEVENLABS_TTS_DEFAULT_VOICE,
+  ELEVENLABS_TTS_DEFAULT_VOICE_OPTION,
+  ELEVENLABS_TTS_OUTPUT_FORMAT,
+  ELEVENLABS_TTS_MIN_SPEED,
+  ELEVENLABS_TTS_MAX_SPEED,
+  ELEVENLABS_TTS_DEFAULT_SPEED,
+  normalizeElevenLabsBaseUrl,
+  clampElevenLabsTtsSpeed,
+  isElevenLabsTtsModel,
+  parseElevenLabsModelsResponse,
+  parseElevenLabsVoicesResponse,
+  extractElevenLabsErrorMessage
+} from './elevenlabs-tts.util'
+export type { TtsVoiceOption } from './elevenlabs-tts.util'
+export { ElevenLabsTtsProvider } from './elevenlabs-tts.provider'
 export { hexToUint8Array } from './bytes-hex'
 export {
   TTS_STREAM_CAPABLE_PROVIDER_IDS,

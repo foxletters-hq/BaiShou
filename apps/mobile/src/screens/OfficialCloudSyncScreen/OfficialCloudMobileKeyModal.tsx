@@ -26,6 +26,7 @@ import {
   OfficialCloudMobileSetupGuideList
 } from './OfficialCloudMobileKeyGuideBlocks'
 import { officialCloudMobileKeyModalStyles as styles } from './official-cloud-mobile-key-modal.styles'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 export type KeyModalMode = 'setup' | 'unlock' | 'change' | 'recovery'
@@ -81,6 +82,7 @@ export const OfficialCloudMobileKeyModal: React.FC<OfficialCloudMobileKeyModalPr
 }) => {
   const { t } = useTranslation()
   const { isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const toast = useNativeToast()
 
   const [showCurrentPwd, setShowCurrentPwd] = useState(false)
@@ -171,6 +173,7 @@ export const OfficialCloudMobileKeyModal: React.FC<OfficialCloudMobileKeyModalPr
     <Modal
       visible={visible}
       title={busy && mode !== 'recovery' ? undefined : modalTitle}
+      contentMaxHeight={modalMaxHeight}
       avoidKeyboard={mode !== 'recovery' && !busy}
       onClose={() => !busy && onClose()}
     >
@@ -187,8 +190,10 @@ export const OfficialCloudMobileKeyModal: React.FC<OfficialCloudMobileKeyModalPr
           <ScrollView
             style={styles.modalScroll}
             contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator
             indicatorStyle={scrollIndicatorStyle(isDark)}
             keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
             <Text style={[styles.caption, { color: colors.textSecondary }]}>
               {t(
@@ -237,8 +242,10 @@ export const OfficialCloudMobileKeyModal: React.FC<OfficialCloudMobileKeyModalPr
           <ScrollView
             style={styles.modalScroll}
             contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator
             indicatorStyle={scrollIndicatorStyle(isDark)}
             keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
             <View
               style={[
@@ -312,8 +319,10 @@ export const OfficialCloudMobileKeyModal: React.FC<OfficialCloudMobileKeyModalPr
             ref={setupScrollRef}
             style={styles.modalScroll}
             contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator
             indicatorStyle={scrollIndicatorStyle(isDark)}
             keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
             {mode === 'setup' ? (
               <OfficialCloudMobileSetupGuideList colors={colors} />

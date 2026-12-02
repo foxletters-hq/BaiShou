@@ -165,4 +165,63 @@ describe('MobileDataBootstrapper.resyncActiveVaultSummaryStats', () => {
     expect(mockNotifySessionChanged).toHaveBeenCalledTimes(1)
     expect(mockNotifySessionChanged).toHaveBeenCalledWith('s-active-1')
   })
+
+  it('runWhenVaultReady executes resync stages sequentially to cap memory peak and aborts cleanly between stages', async () => {
+    const bootstrapper = new MobileDataBootstrapper()
+    const order: string[] = []
+    let activeStages = 0
+    let maxConcurrentStages = 0
+    let aborted = false
+
+    const wrapStage = (label: string, onDone?: () => void) =>
+      vi.fn(async () => {
+        activeStages += 1
+        maxConcurrentStages = Math.max(maxConcurrentStages, activeStages)
+        order.push(`${label}:start`)
+        await new Promise((r) => setTimeout(r, 5))
+        order.push(`${label}:end`)
+        activeStages -= 1
+        onDone?.()
+      })
+
+    const deps = {
+      shadowIndexSyncService: {
+        fullScanVault: wrapStage('shadow', () => {
+          aborted = true
+        })
+      },
+      summarySyncService: { fullScanArchives: wrapStage('summary') },
+      assistantManager: { fullResyncFromDisks: wrapStage('assistant') },
+      sessionManager: {
+        reconcileFromDisks: wrapStage('session'),
+        fullResyncFromDisks: vi.fn()
+      },
+      settingsManager: {
+        fullResyncFromDisk: wrapStage('settings'),
+        get: vi.fn().mockResolvedValue({}),
+        set: vi.fn().mockResolvedValue(undefined)
+      },
+      getActiveVaultName: vi.fn().mockResolvedValue('Personal'),
+      getActiveVaultId: vi.fn().mockResolvedValue('vlt_personal_demo')
+    } as unknown as MobileBootstrapperDeps
+
+    await bootstrapper.runWhenVaultReady(deps, {
+      force: true,
+      skipAutoHeal: true,
+      activeVaultOnly: true,
+      shouldAbort: () => aborted
+    })
+
+    expect(maxConcurrentStages).toBe(1)
+    expect(order).toEqual([
+      'settings:start',
+      'settings:end',
+      'assistant:start',
+      'assistant:end',
+      'shadow:start',
+      'shadow:end'
+    ])
+    expect(deps.summarySyncService.fullScanArchives).not.toHaveBeenCalled()
+    expect(deps.sessionManager.reconcileFromDisks).not.toHaveBeenCalled()
+  })
 })

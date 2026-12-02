@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { WebSearchSettingsViewProps } from './web-search-settings.types'
 import { useWebSearchSettingsView } from './useWebSearchSettingsView'
 import { SearchEngineSection } from './SearchEngineSection'
+import { DeepSeekApiKeySection } from './DeepSeekApiKeySection'
 import { TavilyApiKeySection } from './TavilyApiKeySection'
 import { ExaApiKeySection } from './ExaApiKeySection'
 import { AnysearchApiKeySection } from './AnysearchApiKeySection'
@@ -26,6 +27,16 @@ export const WebSearchSettingsView: React.FC<WebSearchSettingsViewProps> = ({
           searchConfig={searchConfig}
           onEngineChange={(engine) => view.handleChange('webSearchEngine', engine)}
         />
+
+        {searchConfig.webSearchEngine === 'deepseek' && (
+          <DeepSeekApiKeySection
+            localApiKey={view.localDeepSeekApiKey}
+            apiKeyVisible={view.deepseekApiKeyVisible}
+            onApiKeyChange={view.setLocalDeepSeekApiKey}
+            onToggleVisibility={() => view.setDeepseekApiKeyVisible(!view.deepseekApiKeyVisible)}
+            onSave={view.saveDeepSeekApiKey}
+          />
+        )}
 
         {searchConfig.webSearchEngine === 'tavily' && (
           <TavilyApiKeySection

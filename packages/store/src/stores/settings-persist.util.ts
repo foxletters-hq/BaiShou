@@ -73,6 +73,7 @@ export function extractUiPreferencesPatchFromMain(
     | 'fontSizeLevel'
     | 'showTopBarVaultSwitcher'
     | 'compressImagesOnInsert'
+    | 'newDiaryFocusFragment'
     | 'diaryEditorShortcuts'
     | 'headingColors'
   >
@@ -141,6 +142,13 @@ export function extractUiPreferencesPatchFromMain(
       patch.compressImagesOnInsert = features.compressImagesOnInsert
     }
 
+    if (
+      typeof features.newDiaryFocusFragment === 'boolean' &&
+      features.newDiaryFocusFragment !== current.newDiaryFocusFragment
+    ) {
+      patch.newDiaryFocusFragment = features.newDiaryFocusFragment
+    }
+
     if (isPlainRecord(features.diaryEditorShortcuts)) {
       const normalizedShortcuts = normalizeStoreDiaryEditorShortcuts(features.diaryEditorShortcuts)
       const currentShortcuts = normalizeStoreDiaryEditorShortcuts(current.diaryEditorShortcuts)
@@ -177,6 +185,7 @@ export function partializeSettingsState(state: SettingsStore) {
     fontSizeLevel: normalizeUiFontSizeLevel(state.fontSizeLevel),
     showTopBarVaultSwitcher: Boolean(state.showTopBarVaultSwitcher),
     compressImagesOnInsert: state.compressImagesOnInsert !== false,
+    newDiaryFocusFragment: Boolean(state.newDiaryFocusFragment),
     diaryEditorShortcuts: normalizeStoreDiaryEditorShortcuts(state.diaryEditorShortcuts),
     headingColors: normalizeStoreDiaryHeadingColors(state.headingColors)
   }
@@ -209,6 +218,10 @@ export function mergePersistedSettingsState(
       typeof p.compressImagesOnInsert === 'boolean'
         ? p.compressImagesOnInsert
         : current.compressImagesOnInsert,
+    newDiaryFocusFragment:
+      typeof p.newDiaryFocusFragment === 'boolean'
+        ? p.newDiaryFocusFragment
+        : current.newDiaryFocusFragment,
     diaryEditorShortcuts: mergedShortcuts,
     headingColors: mergedHeadingColors
   }

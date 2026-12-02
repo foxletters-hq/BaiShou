@@ -22,6 +22,10 @@ import { notifyMobileSessionChanged } from './mobile-session-events'
 
 const SESSION_IMPORT_NOTIFY_THROTTLE_MS = 1_500
 
+function yieldResyncStage(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 /**
  * 批量导入会话时节流广播刷新：仅在当前活跃小窝会话导入时触发（跳过其他历史小窝，避免多仓恢复期间
  * 每 1.5s 触发无意义的会话列表全量查库风暴）；前几条最新会话立即可见，后续按 1.5s 节流。
@@ -224,41 +228,33 @@ export class MobileDataBootstrapper {
       ...(Object.keys(vaultIdByName).length > 0 ? { vaultIdByName } : {})
     }
 
-    const tasks: Promise<unknown>[] = []
-    if (options.journals) {
-      options.onStep?.('data_sync.progress_index_journals')
-      tasks.push(
-        deps.shadowIndexSyncService.fullScanVault(true).catch((e) => {
-          logger.warn('[MobileBootstrapper] selective shadow scan failed:', e as Error)
-        })
-      )
-    }
-    if (options.summaries) {
-      options.onStep?.('data_sync.progress_index_summaries')
-      tasks.push(
-        deps.summarySyncService.fullScanArchives(resyncOptions).catch((e) => {
-          logger.warn('[MobileBootstrapper] selective summary scan failed:', e as Error)
-        })
-      )
+    // 按序分阶段执行并让出事件循环，避免移动端在恢复大量日记/总结/配置时并发叠高堆峰值
+    if (options.settings) {
+      options.onStep?.('data_sync.progress_index_settings')
+      await deps.settingsManager.fullResyncFromDisk({ diskAuthoritative: true }).catch((e) => {
+        logger.warn('[MobileBootstrapper] selective settings scan failed:', e as Error)
+      })
+      await yieldResyncStage()
     }
     if (options.assistants) {
       options.onStep?.('data_sync.progress_index_assistants')
-      tasks.push(
-        deps.assistantManager.fullResyncFromDisks(resyncOptions).catch((e) => {
-          logger.warn('[MobileBootstrapper] selective assistant scan failed:', e as Error)
-        })
-      )
+      await deps.assistantManager.fullResyncFromDisks(resyncOptions).catch((e) => {
+        logger.warn('[MobileBootstrapper] selective assistant scan failed:', e as Error)
+      })
+      await yieldResyncStage()
     }
-    if (options.settings) {
-      options.onStep?.('data_sync.progress_index_settings')
-      tasks.push(
-        deps.settingsManager.fullResyncFromDisk({ diskAuthoritative: true }).catch((e) => {
-          logger.warn('[MobileBootstrapper] selective settings scan failed:', e as Error)
-        })
-      )
+    if (options.journals) {
+      options.onStep?.('data_sync.progress_index_journals')
+      await deps.shadowIndexSyncService.fullScanVault(true).catch((e) => {
+        logger.warn('[MobileBootstrapper] selective shadow scan failed:', e as Error)
+      })
+      await yieldResyncStage()
     }
-    if (tasks.length > 0) {
-      await Promise.all(tasks)
+    if (options.summaries) {
+      options.onStep?.('data_sync.progress_index_summaries')
+      await deps.summarySyncService.fullScanArchives(resyncOptions).catch((e) => {
+        logger.warn('[MobileBootstrapper] selective summary scan failed:', e as Error)
+      })
     }
 
     if (!options.skipEnsures) {
@@ -400,31 +396,35 @@ export class MobileDataBootstrapper {
         mode: diskVaultNames.length > 0 ? 'all-vaults' : 'active-vault-only'
       })
 
-      const shadowScan = deps.shadowIndexSyncService.fullScanVault(true).catch((e) => {
-        logger.warn('[MobileBootstrapper] shadow fullScanVault failed:', e as Error)
-      })
+      // 有序分阶段恢复并在阶段间让出事件循环供 GC 回收，避免 Android 升级/大备份恢复时 5 路扫盘并发叠高堆峰值触发 OOM
+      const scanStages: Array<{ name: string; run: () => Promise<unknown> }> = [
+        { name: 'settings', run: () => deps.settingsManager.fullResyncFromDisk() },
+        { name: 'assistant', run: () => deps.assistantManager.fullResyncFromDisks(resyncOptions) },
+        { name: 'shadow', run: () => deps.shadowIndexSyncService.fullScanVault(true) },
+        { name: 'summary', run: () => deps.summarySyncService.fullScanArchives(resyncOptions) },
+        {
+          name: 'session',
+          run: () =>
+            !options?.forceFullRestore &&
+            typeof deps.sessionManager.reconcileFromDisks === 'function'
+              ? deps.sessionManager.reconcileFromDisks(resyncOptions)
+              : deps.sessionManager.fullResyncFromDisks(resyncOptions)
+        }
+      ]
 
-      const summaryScan = deps.summarySyncService.fullScanArchives(resyncOptions).catch((e) => {
-        logger.warn('[MobileBootstrapper] summary fullScanArchives failed:', e as Error)
-      })
-
-      const assistantScan = deps.assistantManager.fullResyncFromDisks(resyncOptions).catch((e) => {
-        logger.warn('[MobileBootstrapper] assistant fullResyncFromDisks failed:', e as Error)
-      })
-
-      const sessionScan = (
-        !options?.forceFullRestore && typeof deps.sessionManager.reconcileFromDisks === 'function'
-          ? deps.sessionManager.reconcileFromDisks(resyncOptions)
-          : deps.sessionManager.fullResyncFromDisks(resyncOptions)
-      ).catch((e) => {
-        logger.warn('[MobileBootstrapper] session resync failed:', e as Error)
-      })
-
-      const settingsScan = deps.settingsManager.fullResyncFromDisk().catch((e) => {
-        logger.warn('[MobileBootstrapper] settings fullResyncFromDisk failed:', e as Error)
-      })
-
-      await Promise.all([shadowScan, summaryScan, assistantScan, sessionScan, settingsScan])
+      for (let i = 0; i < scanStages.length; i += 1) {
+        const stage = scanStages[i]!
+        if (isAborted()) {
+          logger.info(`[MobileBootstrapper] Aborted before ${stage.name} scan`)
+          return
+        }
+        await stage.run().catch((e) => {
+          logger.warn(`[MobileBootstrapper] ${stage.name} resync failed:`, e as Error)
+        })
+        if (i + 1 < scanStages.length) {
+          await yieldResyncStage()
+        }
+      }
 
       if (isAborted()) {
         logger.info('[MobileBootstrapper] Aborted after parallel scans; skipping post-steps')

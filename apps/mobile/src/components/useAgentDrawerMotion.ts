@@ -149,7 +149,7 @@ export function useAgentDrawerMotion(params: {
         .enabled(visible && hostActive)
         .activeOffsetX(-20)
         .failOffsetX(12)
-        .failOffsetY([-28, 28])
+        .failOffsetY([-12, 12])
         .onStart(() => {
           cancelAnimation(progressSv)
           closeStartProgressSv.value = progressSv.value

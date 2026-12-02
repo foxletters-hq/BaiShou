@@ -16,7 +16,8 @@ import {
   syncDiaryTagColorRegistry,
   formatLocalDate,
   parseDateStr,
-  type DiaryTagColorRegistry
+  type DiaryTagColorRegistry,
+  type DiaryTemplateConfig
 } from '@baishou/shared'
 import { useBaishou } from '../../providers/BaishouProvider'
 import { useStoragePermission } from '../../hooks/useStoragePermission'
@@ -55,11 +56,13 @@ export const DiaryEditorScreen: React.FC = () => {
     id,
     date,
     append,
+    focus,
     new: newParam
   } = useLocalSearchParams<{
     id?: string
     date?: string
     append?: string
+    focus?: string
     new?: string
   }>()
   const router = useRouter()
@@ -119,11 +122,18 @@ export const DiaryEditorScreen: React.FC = () => {
 
   const isAppendMode = append === '1'
   const isNewEntryMode = newParam === '1'
+  const isFocusFragmentMode = isNewEntryMode && focus === '1'
   const isNewEntryModeRef = useRef(isNewEntryMode)
+  const isFocusFragmentModeRef = useRef(isFocusFragmentMode)
+  const templateConfigRef = useRef<DiaryTemplateConfig>({})
 
   useEffect(() => {
     isNewEntryModeRef.current = isNewEntryMode
   }, [isNewEntryMode])
+
+  useEffect(() => {
+    isFocusFragmentModeRef.current = isFocusFragmentMode
+  }, [isFocusFragmentMode])
 
   useEffect(() => {
     selectedDateRef.current = selectedDate
@@ -190,7 +200,8 @@ export const DiaryEditorScreen: React.FC = () => {
         originalTagsRef,
         previousTagsRef,
         latestContentRef,
-        isNewEntryModeRef
+        isNewEntryModeRef,
+        isFocusFragmentModeRef
       },
       t,
       toast
@@ -246,6 +257,9 @@ export const DiaryEditorScreen: React.FC = () => {
       normalizeDiaryCalendarDate,
       initBlankDiaryEntry,
       applyLoadedDiary,
+      onTemplateConfigLoaded: (cfg) => {
+        templateConfigRef.current = cfg
+      },
       captureBeforeEditSnapshot: (entry) => {
         void captureSnapshot({
           date: entry.date,
@@ -274,11 +288,13 @@ export const DiaryEditorScreen: React.FC = () => {
     id,
     date,
     append,
+    focus,
     newParam,
     dbReady,
     services,
     isAppendMode,
     isNewEntryMode,
+    isFocusFragmentMode,
     normalizeDiaryCalendarDate
   ])
 
@@ -290,10 +306,12 @@ export const DiaryEditorScreen: React.FC = () => {
     mood,
     isFavorite,
     tagColorRegistry,
+    templateConfigRef,
     diaryEditorRef,
     latestContentRef,
     selectedDateRef,
     isNewEntryModeRef,
+    isFocusFragmentModeRef,
     existingIdRef,
     loadedDateKeyRef,
     savedEditorSnapshotRef,
@@ -303,6 +321,8 @@ export const DiaryEditorScreen: React.FC = () => {
     setContent,
     setIsDirty,
     setLastSavedAt,
+    applySavedMergedDiary: (saved, savedAt) =>
+      applyLoadedDiary(saved, {}, savedAt, { skipAppendBlock: true, markSavedAt: savedAt }),
     normalizeDiaryCalendarDate,
     captureSnapshot,
     dismissEditorKeyboard,
@@ -417,6 +437,7 @@ export const DiaryEditorScreen: React.FC = () => {
       ecosystemResyncEpoch,
       dbReady,
       loading,
+      disabled: isFocusFragmentMode,
       savePhase,
       lastSavedAt,
       selectedDateRef,

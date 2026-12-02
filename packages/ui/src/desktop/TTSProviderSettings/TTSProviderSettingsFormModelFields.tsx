@@ -32,7 +32,11 @@ export function TTSProviderSettingsFormModelFields({ vm }: { vm: TTSProviderSett
                 ? 'default'
                 : providerType === 'mimo-tts'
                   ? 'mimo-v2.5-tts'
-                  : 'tts-1'
+                  : providerType === 'minimax-tts'
+                    ? 'speech-2.8-hd'
+                    : providerType === 'elevenlabs-tts'
+                      ? 'eleven_flash_v2_5'
+                      : 'tts-1'
             }
             value={currentConfig.modelId}
             onChange={(e) => {

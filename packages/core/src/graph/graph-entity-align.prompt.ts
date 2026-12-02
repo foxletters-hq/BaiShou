@@ -30,6 +30,7 @@ export function buildEntityAlignPrompt(input: EntityAlignJudgeInput): {
 3. 合并后 existing 的 name 保持不变，incoming 的称呼会变成别名
 4. 确定不是同一人：不要出现在 merges 里（视为新建，不进待合并列表）
 5. 吃不准：写进 uncertain，仍视为新建，由用户决定是否合并。reason 用一句中文写清为什么吃不准
+6. 若 sourceContext 包含书信、直接引语或伙伴/他人视角段落，先核对说话人与称呼归属；严禁仅凭代词（我/你/他/她/TA/对方）或视角不明的片段强行合并不同人物
 
 ## incoming
 ${JSON.stringify(
@@ -75,7 +76,7 @@ export function buildNameCandidateJudgePrompt(input: EntityAlignNameJudgeInput):
 ## 规则
 1. 只能从 candidates 里选一个 id
 2. 不能发明新的区分信息，不能发明新的 id
-3. 不确定、同名不同人分不清、候选都不像 → {"id":null}
+3. 不确定、同名不同人分不清、或 sourceContext 中书信/引语视角导致代词归属存疑、候选都不像 → {"id":null}
 
 ## incoming
 ${JSON.stringify(

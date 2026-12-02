@@ -146,6 +146,9 @@
       "param_exa_api_key_desc": "Exa 搜尋 API Key（可至 https://dashboard.exa.ai/api-keys 取得）",
       "param_anysearch_api_key": "AnySearch API Key",
       "param_anysearch_api_key_desc": "AnySearch 搜尋 API Key（可至 https://www.anysearch.com/console/api-keys 免費取得）",
+      "param_deepseek_api_key": "DeepSeek Search API Key（選填）",
+      "param_deepseek_api_key_desc": "免代理直連高速穩定；留空將自動複用已設定的 DeepSeek 供應商金鑰，依 DeepSeek 官方介面標準計費。",
+      "param_deepseek_api_key_placeholder": "留空則自動複用 DeepSeek 供應商金鑰",
       "shortcuts": {
         "translate_name": "翻譯",
         "translate_content": "請將下面這段話信達雅地翻譯為中文（含專業術語解釋）：\n\n",

@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  isMimoVoiceCloneModel,
+  ELEVENLABS_TTS_DEFAULT_MODELS,
+  ELEVENLABS_TTS_DEFAULT_VOICE_OPTION,
   MIMO_TTS_DEFAULT_MODELS,
   MIMO_TTS_VOICECLONE_MODEL_ID,
   MINIMAX_TTS_DEFAULT_MODELS,
-  parseRefAudioPick
+  isMimoVoiceCloneModel,
+  parseRefAudioPick,
+  type TtsVoiceOption
 } from '@baishou/shared'
 import { useToast } from '../Toast/useToast'
 import type { TTSProviderSettingsProps, ProviderLocalState } from './tts-provider-settings.types'
@@ -21,6 +24,7 @@ export function useTTSProviderSettings({
   onSaveConfig,
   onTestTts,
   onFetchModels,
+  onFetchVoices,
   onPickRefAudio
 }: TTSProviderSettingsProps) {
   const { t } = useTranslation()
@@ -28,6 +32,7 @@ export function useTTSProviderSettings({
 
   const [providerType, setProviderType] = useState<string>('openai-tts')
   const [configs, setConfigs] = useState<Record<string, ProviderLocalState>>(getInitialConfigs)
+  const [voicesByProvider, setVoicesByProvider] = useState<Record<string, TtsVoiceOption[]>>({})
 
   const [testText, setTestText] = useState(() =>
     t('tts.settings.test_default', '你好呀，我是Latte，今天怎么样？')
@@ -35,8 +40,11 @@ export function useTTSProviderSettings({
   const [isTesting, setIsTesting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isLoadingModels, setIsLoadingModels] = useState(false)
+  const [isLoadingVoices, setIsLoadingVoices] = useState(false)
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false)
   const comboboxRef = useRef<HTMLDivElement>(null)
+  const voiceComboboxRef = useRef<HTMLDivElement>(null)
   const [isInitialized, setIsInitialized] = useState(false)
   const [showApiKey, setShowApiKey] = useState(false)
   const skipAutoSaveRef = useRef(true)
@@ -69,6 +77,8 @@ export function useTTSProviderSettings({
 
   useEffect(() => {
     skipAutoSaveRef.current = true
+    setIsDropdownOpen(false)
+    setIsVoiceDropdownOpen(false)
   }, [providerType])
 
   const currentConfig = configs[providerType] || {
@@ -90,6 +100,8 @@ export function useTTSProviderSettings({
           return t('tts.settings.provider_mimo', '小米 MiMo TTS')
         case 'minimax-tts':
           return t('tts.settings.provider_minimax', 'MiniMax TTS')
+        case 'elevenlabs-tts':
+          return t('tts.settings.provider_elevenlabs', 'ElevenLabs TTS')
         case 'clone-tts':
           return t('tts.settings.provider_clone', 'CloneTTS 本地服务')
         case 'gpt-sovits':
@@ -106,6 +118,7 @@ export function useTTSProviderSettings({
       { value: 'openai-tts', label: getProviderName('openai-tts') },
       { value: 'mimo-tts', label: getProviderName('mimo-tts') },
       { value: 'minimax-tts', label: getProviderName('minimax-tts') },
+      { value: 'elevenlabs-tts', label: getProviderName('elevenlabs-tts') },
       { value: 'clone-tts', label: getProviderName('clone-tts') },
       { value: 'gpt-sovits', label: getProviderName('gpt-sovits') }
     ],
@@ -132,25 +145,30 @@ export function useTTSProviderSettings({
           { value: 'wav', label: 'WAV' },
           { value: 'flac', label: 'FLAC' }
         ]
-      : [
-          { value: 'mp3', label: 'MP3' },
-          { value: 'wav', label: 'WAV' },
-          { value: 'aac', label: 'AAC' }
-        ]
+      : providerType === 'elevenlabs-tts'
+        ? [{ value: 'mp3', label: 'MP3' }]
+        : [
+            { value: 'mp3', label: 'MP3' },
+            { value: 'wav', label: 'WAV' },
+            { value: 'aac', label: 'AAC' }
+          ]
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (comboboxRef.current && !comboboxRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false)
       }
+      if (voiceComboboxRef.current && !voiceComboboxRef.current.contains(event.target as Node)) {
+        setIsVoiceDropdownOpen(false)
+      }
     }
-    if (isDropdownOpen) {
+    if (isDropdownOpen || isVoiceDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside)
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [isDropdownOpen])
+  }, [isDropdownOpen, isVoiceDropdownOpen])
 
   const getModelOptions = useCallback(() => {
     const { availableModels } = configs[providerType]
@@ -161,27 +179,56 @@ export function useTTSProviderSettings({
           ? [...MIMO_TTS_DEFAULT_MODELS]
           : providerType === 'minimax-tts'
             ? [...MINIMAX_TTS_DEFAULT_MODELS]
-            : ['tts-1', 'tts-1-hd']
+            : providerType === 'elevenlabs-tts'
+              ? [...ELEVENLABS_TTS_DEFAULT_MODELS]
+              : ['tts-1', 'tts-1-hd']
     return availableModels.length > 0 ? availableModels : defaults
   }, [providerType, configs])
 
-  const { handleFetchModels, handleTest, persistCurrentConfig } = useTTSProviderSettingsHandlers({
-    providerType,
-    configs,
-    testText,
-    defaultMimoVoice,
-    getProviderName,
-    skipAutoSaveRef,
-    setConfigs,
-    onSaveConfig,
-    onTestTts,
-    onFetchModels,
-    t,
-    toast,
-    setIsSaving,
-    setIsTesting,
-    setIsLoadingModels
-  })
+  const getVoiceOptions = useCallback((): TtsVoiceOption[] => {
+    const fetched = voicesByProvider[providerType]
+    if (fetched && fetched.length > 0) return fetched
+    if (providerType === 'elevenlabs-tts') {
+      return [ELEVENLABS_TTS_DEFAULT_VOICE_OPTION]
+    }
+    return []
+  }, [providerType, voicesByProvider])
+
+  const { handleFetchModels, handleFetchVoices, handleTest, persistCurrentConfig } =
+    useTTSProviderSettingsHandlers({
+      providerType,
+      configs,
+      testText,
+      defaultMimoVoice,
+      getProviderName,
+      skipAutoSaveRef,
+      setConfigs,
+      setVoicesByProvider,
+      setIsVoiceDropdownOpen,
+      onSaveConfig,
+      onTestTts,
+      onFetchModels,
+      onFetchVoices,
+      t,
+      toast,
+      setIsSaving,
+      setIsTesting,
+      setIsLoadingModels,
+      setIsLoadingVoices
+    })
+
+  const handleSelectVoice = useCallback(
+    (voiceId: string) => {
+      const nextState = { ...configs[providerType], voice: voiceId }
+      skipAutoSaveRef.current = true
+      updateCurrentConfig({ voice: voiceId })
+      setIsVoiceDropdownOpen(false)
+      if (onSaveConfig) {
+        void persistCurrentConfig(nextState, { silent: true })
+      }
+    },
+    [configs, providerType, updateCurrentConfig, onSaveConfig, persistCurrentConfig]
+  )
 
   const handleSelectModel = useCallback(
     (val: string) => {
@@ -245,6 +292,7 @@ export function useTTSProviderSettings({
   const showSpeedControl =
     providerType === 'openai-tts' ||
     providerType === 'minimax-tts' ||
+    providerType === 'elevenlabs-tts' ||
     providerType === 'clone-tts' ||
     providerType === 'gpt-sovits'
 
@@ -299,9 +347,13 @@ export function useTTSProviderSettings({
     isTesting,
     isSaving,
     isLoadingModels,
+    isLoadingVoices,
     isDropdownOpen,
     setIsDropdownOpen,
+    isVoiceDropdownOpen,
+    setIsVoiceDropdownOpen,
     comboboxRef,
+    voiceComboboxRef,
     showApiKey,
     setShowApiKey,
     providerOptions,
@@ -309,11 +361,15 @@ export function useTTSProviderSettings({
     defaultMimoVoice,
     formatOptions,
     getModelOptions,
+    getVoiceOptions,
     handleSelectModel,
+    handleSelectVoice,
     handleFetchModels,
+    handleFetchVoices,
     handleTest,
     showSpeedControl,
     onFetchModels,
+    onFetchVoices,
     onPickRefAudio: handlePickRefAudioForProvider
   }
 }

@@ -196,13 +196,21 @@ describe('BaiShou Cloud E2EE Envelope & Cross-Platform Crypto', () => {
     const byId = new Map(BAISHOU_CLOUD_FALLBACK_PLANS.map((p) => [p.planId, p]))
     expect(byId.get('sakura_monthly')).toMatchObject({
       priceCents: 520,
-      storageQuotaBytes: 100 * MB,
-      historyQuotaBytes: 100 * MB,
+      storageQuotaBytes: 200 * MB,
+      historyQuotaBytes: 200 * MB,
       monthlyDownloadQuotaBytes: 1 * GB,
       maxDevices: 2
     })
-    expect(byId.get('sakura_quarterly')?.priceCents).toBe(1560)
-    expect(byId.get('sakura_yearly')?.priceCents).toBe(5200)
+    expect(byId.get('sakura_quarterly')).toMatchObject({
+      priceCents: 1560,
+      storageQuotaBytes: 200 * MB,
+      historyQuotaBytes: 200 * MB
+    })
+    expect(byId.get('sakura_yearly')).toMatchObject({
+      priceCents: 5200,
+      storageQuotaBytes: 200 * MB,
+      historyQuotaBytes: 200 * MB
+    })
     expect(byId.get('breeze_monthly')).toMatchObject({
       priceCents: 1200,
       storageQuotaBytes: 2 * GB,
@@ -224,7 +232,8 @@ describe('BaiShou Cloud E2EE Envelope & Cross-Platform Crypto', () => {
       monthlyDownloadQuotaBytes: 40 * GB,
       maxDevices: 10
     })
-    expect(byId.get('sakura_monthly')?.description).toContain('100 张高清压缩插图')
+    expect(byId.get('sakura_monthly')?.description).toContain('200MB')
+    expect(byId.get('sakura_monthly')?.description).toContain('200 张高清压缩插图')
     expect(byId.get('breeze_monthly')?.description).toContain('2,000+ 张高清压缩插图')
     expect(byId.get('amber_monthly')?.description).toContain('6,000+ 张高清压缩插图')
     expect(byId.get('serene_monthly')?.description).toContain('20,000+ 张高清压缩插图')
@@ -234,6 +243,7 @@ describe('BaiShou Cloud E2EE Envelope & Cross-Platform Crypto', () => {
     expect(formatBaiShouCloudBytes(80 * 1024)).toBe('80 KB')
     expect(formatBaiShouCloudBytes(12.5 * MB)).toBe('12.5 MB')
     expect(formatBaiShouCloudBytes(100 * MB)).toBe('100 MB')
+    expect(formatBaiShouCloudBytes(200 * MB)).toBe('200 MB')
     expect(formatBaiShouCloudBytes(1 * GB)).toBe('1 GB')
     expect(formatBaiShouCloudBytes(1.25 * GB)).toBe('1.25 GB')
     expect(formatBaiShouCloudBytes(20 * GB)).toBe('20 GB')

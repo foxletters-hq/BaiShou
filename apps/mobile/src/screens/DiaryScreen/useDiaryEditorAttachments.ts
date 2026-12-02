@@ -1,28 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, Platform, Share } from 'react-native'
+import { Platform, Share } from 'react-native'
 import * as Sharing from 'expo-sharing'
 import type { Router } from 'expo-router'
-import {
-  isLikelyEditorBundleLeak,
-  type DiaryCmPastedImageItem,
-  type DiaryEditorHandle,
-  type useDialog,
-  type useNativeToast
-} from '@baishou/ui/native'
+import type { DiaryCmPastedImageItem, useDialog } from '@baishou/ui/native'
 import type { TFunction } from 'i18next'
-import {
-  buildDiaryListSavedPatch,
-  formatLocalDate,
-  type DiaryTagColorRegistry
-} from '@baishou/shared'
-import { notifyDiaryListAfterSave } from '@baishou/shared/cache'
-import { sharedTokens } from '@baishou/ui/theme/tokens'
-import { assertExternalStorageReady } from '../../services/storage-permission.service'
-import {
-  buildMobileDiarySaveRequest,
-  handleMobileDiarySaveFailure
-} from './diary-editor-lifecycle.helpers'
-import type { MobileLocalSnapshotReason } from './diary-local-history.util'
 import {
   getDiaryInsertMarkdown,
   pickDiaryImagesFromLibrary,
@@ -37,6 +18,14 @@ import {
 } from '../../utils/mobile-diary-attachment-resolver'
 import type { AttachmentImagePurpose } from '../../utils/mobile-attachment-image-cache'
 import type { useBaishou } from '../../providers/BaishouProvider'
+
+export {
+  createMobileDiarySaveExecutor,
+  useDiaryEditorSaveAction,
+  type MobileDiarySaveActionOptions,
+  type MobileDiarySaveLockState,
+  type MobileSavedDiaryEntity
+} from './useDiaryEditorSaveAction'
 
 type BaishouServices = NonNullable<ReturnType<typeof useBaishou>['services']>
 
@@ -307,140 +296,4 @@ export function useDiaryEditorExitGuard(options: {
   }, [navigation, dismissEditorKeyboard, isDirtyRef, runLeavePrompt])
 
   return { handleBack }
-}
-
-export function useDiaryEditorSaveAction(options: {
-  services: BaishouServices | null | undefined
-  savePhase: 'idle' | 'saving' | 'leaving'
-  setSavePhase: (phase: 'idle' | 'saving' | 'leaving') => void
-  weather: string | null
-  mood: string | null
-  isFavorite: boolean
-  tagColorRegistry: DiaryTagColorRegistry
-  diaryEditorRef: React.RefObject<DiaryEditorHandle | null>
-  latestContentRef: React.MutableRefObject<string>
-  selectedDateRef: React.MutableRefObject<Date>
-  isNewEntryModeRef: React.MutableRefObject<boolean>
-  existingIdRef: React.MutableRefObject<number | null>
-  loadedDateKeyRef: React.MutableRefObject<string | null>
-  savedEditorSnapshotRef: React.MutableRefObject<{ body: string; tags: string }>
-  metadataDirtyRef: React.MutableRefObject<boolean>
-  isDirtyRef: React.MutableRefObject<boolean>
-  setExistingId: (id: number | null) => void
-  setContent: React.Dispatch<React.SetStateAction<string>>
-  setIsDirty: (dirty: boolean) => void
-  setLastSavedAt: (date: Date) => void
-  normalizeDiaryCalendarDate: (date: Date) => Date
-  captureSnapshot: (params: {
-    date: Date
-    content: string
-    tags?: string[] | string | null
-    weather?: string | null
-    mood?: string | null
-    isFavorite?: boolean | null
-    reason: MobileLocalSnapshotReason
-  }) => Promise<void>
-  dismissEditorKeyboard: () => void
-  leaveOpacity: Animated.Value
-  router: Router
-  t: TFunction
-  dialog: ReturnType<typeof useDialog>
-  toast: ReturnType<typeof useNativeToast>
-  requestStorage: () => Promise<boolean> | void
-}) {
-  const optsRef = useRef(options)
-  optsRef.current = options
-
-  const performSaveInPlace = useCallback(
-    async (leaveAfterSave = false, explicitContent?: string): Promise<boolean> => {
-      const cur = optsRef.current
-      if (!cur.services || cur.savePhase !== 'idle') return false
-      const liveContent =
-        explicitContent ??
-        (await cur.diaryEditorRef.current?.flushContent()) ??
-        cur.latestContentRef.current
-      if (isLikelyEditorBundleLeak(liveContent)) {
-        cur.toast.showError(
-          cur.t('diary.content_corrupted_hint', '日记正文异常，已阻止保存损坏内容')
-        )
-        return false
-      }
-      cur.setSavePhase('saving')
-      try {
-        await assertExternalStorageReady()
-        const targetDate = cur.normalizeDiaryCalendarDate(cur.selectedDateRef.current)
-        const { saveId, parsedTags, body, input } = buildMobileDiarySaveRequest({
-          liveContent,
-          targetDate,
-          tagColorRegistry: cur.tagColorRegistry,
-          weather: cur.weather,
-          mood: cur.mood,
-          isFavorite: cur.isFavorite,
-          isNewEntryMode: cur.isNewEntryModeRef.current,
-          existingId: cur.existingIdRef.current,
-          loadedDateKey: cur.loadedDateKeyRef.current
-        })
-        const saved = await cur.services.diaryService.save(saveId, input)
-        void cur.captureSnapshot({
-          date: saved.date,
-          content: saved.content,
-          tags: saved.tags,
-          weather: saved.weather,
-          mood: saved.mood,
-          isFavorite: saved.isFavorite,
-          reason: 'save'
-        })
-        const patch = buildDiaryListSavedPatch(saved)
-        if (patch) notifyDiaryListAfterSave(patch)
-        cur.loadedDateKeyRef.current = formatLocalDate(cur.normalizeDiaryCalendarDate(saved.date))
-        cur.existingIdRef.current = saved.id ?? null
-        cur.setExistingId(saved.id ?? null)
-        cur.isNewEntryModeRef.current = false
-        cur.latestContentRef.current = liveContent
-        cur.setContent((prev) => (prev === liveContent ? prev : liveContent))
-        cur.savedEditorSnapshotRef.current = { body, tags: parsedTags.join(',') }
-        cur.metadataDirtyRef.current = false
-        cur.setIsDirty(false)
-        cur.isDirtyRef.current = false
-        cur.setLastSavedAt(new Date())
-        cur.dismissEditorKeyboard()
-        cur.toast.showSuccess(cur.t('common.saved', '已保存'))
-        if (leaveAfterSave) {
-          cur.setSavePhase('leaving')
-          await new Promise<void>((resolve) => {
-            Animated.timing(cur.leaveOpacity, {
-              toValue: 0,
-              duration: sharedTokens.animation.moderate,
-              useNativeDriver: true
-            }).start(() => resolve())
-          })
-          cur.router.back()
-        } else {
-          cur.setSavePhase('idle')
-        }
-        return true
-      } catch (e) {
-        cur.setSavePhase('idle')
-        cur.leaveOpacity.setValue(1)
-        await handleMobileDiarySaveFailure({
-          error: e,
-          t: cur.t,
-          dialog: cur.dialog,
-          toast: cur.toast,
-          requestStorage: cur.requestStorage
-        })
-        return false
-      }
-    },
-    []
-  )
-
-  const handleSave = useCallback(
-    (flushedContent?: string) => {
-      void performSaveInPlace(false, flushedContent)
-    },
-    [performSaveInPlace]
-  )
-
-  return { performSaveInPlace, handleSave }
 }

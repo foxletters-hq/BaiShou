@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   fetchTtsProviderModels,
+  fetchTtsProviderVoices,
   scanGradioSovitsModelsFromConfig,
   TtsFetchModelsError
 } from '../fetch-tts-models'
+import { TtsApiError } from '../tts.errors'
 
 describe('fetchTtsProviderModels', () => {
   beforeEach(() => {
@@ -47,6 +49,93 @@ describe('fetchTtsProviderModels', () => {
       'speech-01-hd',
       'speech-01-turbo'
     ])
+  })
+
+  it('returns elevenlabs built-in models when apiKey is empty and merges remote /v1/models when apiKey is set', async () => {
+    const fallbackModels = await fetchTtsProviderModels('elevenlabs-tts', '', '')
+    expect(fallbackModels).toEqual([
+      'eleven_flash_v2_5',
+      'eleven_multilingual_v2',
+      'eleven_turbo_v2_5'
+    ])
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { model_id: 'eleven_flash_v2_5', can_do_text_to_speech: true },
+        { model_id: 'eleven_v3', can_do_text_to_speech: true },
+        { model_id: 'eleven_sts_only', can_do_text_to_speech: false }
+      ]
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const mergedModels = await fetchTtsProviderModels(
+      'elevenlabs-tts',
+      'sk_test_key',
+      'https://proxy.example.com/v1/'
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://proxy.example.com/v1/models',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ 'xi-api-key': 'sk_test_key' })
+      })
+    )
+    expect(mergedModels).toEqual([
+      'eleven_flash_v2_5',
+      'eleven_multilingual_v2',
+      'eleven_turbo_v2_5',
+      'eleven_v3'
+    ])
+  })
+
+  it('fetches and parses elevenlabs /v1/voices with xi-api-key header', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        voices: [
+          { voice_id: 'voice_clone_1', name: 'Alice', category: 'cloned' },
+          { voice_id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel', category: 'premade' }
+        ]
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const voices = await fetchTtsProviderVoices(
+      'elevenlabs-tts',
+      'sk_test_key',
+      'https://api.elevenlabs.io/v1/'
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.elevenlabs.io/v1/voices',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ 'xi-api-key': 'sk_test_key' })
+      })
+    )
+    expect(voices).toEqual([
+      { id: 'voice_clone_1', name: 'Alice', category: 'cloned' },
+      { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel', category: 'premade' }
+    ])
+  })
+
+  it('throws on missing apiKey or HTTP error when fetching elevenlabs voices', async () => {
+    await expect(
+      fetchTtsProviderVoices('elevenlabs-tts', '   ', 'https://api.elevenlabs.io')
+    ).rejects.toBeInstanceOf(TtsFetchModelsError)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        text: async () => JSON.stringify({ detail: { message: 'Invalid key' } })
+      })
+    )
+
+    await expect(
+      fetchTtsProviderVoices('elevenlabs-tts', 'sk_bad', 'https://api.elevenlabs.io')
+    ).rejects.toBeInstanceOf(TtsApiError)
   })
 
   it('parses clone-tts voice list', async () => {

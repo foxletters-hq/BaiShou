@@ -143,12 +143,16 @@ describe('resolveActiveToolDisplayName', () => {
   const t = (key: string, fallback?: string) => {
     if (key === 'agent.tools.web_search') return '网络搜索'
     if (key === 'settings.web_search_engine_exa_mcp') return 'Exa MCP'
+    if (key === 'settings.web_search_engine_deepseek') return 'DeepSeek 官方搜索'
     return fallback ?? key
   }
 
   it('includes search engine label for web_search', () => {
     expect(resolveActiveToolDisplayName({ name: 'web_search' }, t, 'exa-mcp')).toBe(
       '网络搜索 (Exa MCP)'
+    )
+    expect(resolveActiveToolDisplayName({ name: 'web_search' }, t, 'deepseek')).toBe(
+      '网络搜索 (DeepSeek 官方搜索)'
     )
   })
 })

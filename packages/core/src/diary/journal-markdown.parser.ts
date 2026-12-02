@@ -250,8 +250,9 @@ export function parseJournalMarkdown(raw: string, fallbackDate: string): ParsedJ
       mediaPaths.length > 0 ? [...new Set([...mediaPaths, ...inlineMediaPaths])] : inlineMediaPaths
   }
 
-  const fallbackDateTime =
+  const rawFallbackDate =
     hasValidFrontmatterDate || ISO_DATE_RE.test(parsedDate) ? parseDateStr(parsedDate) : new Date()
+  const fallbackDateTime = Number.isNaN(rawFallbackDate.getTime()) ? new Date() : rawFallbackDate
   const createdAt = safeParseDateTime(meta['created_at'] || meta['createdAt'], fallbackDateTime)
   const rawId = meta['id'] ? Number(meta['id']) : 0
   return {

@@ -15,6 +15,7 @@ import {
   paginateVaultHistoryGroups,
   VAULT_PICKER_PAGE_SIZE
 } from './official-cloud-versions-view.util'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -38,6 +39,7 @@ export const OfficialCloudVaultPickerModal: React.FC<OfficialCloudVaultPickerMod
   onClose
 }) => {
   const { t } = useTranslation()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
   const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
 
@@ -64,6 +66,7 @@ export const OfficialCloudVaultPickerModal: React.FC<OfficialCloudVaultPickerMod
     <Modal
       visible={visible}
       title={t('official_cloud.versions_vault_picker_title', '选择小窝')}
+      contentMaxHeight={modalMaxHeight}
       onClose={onClose}
     >
       <View style={styles.container}>
@@ -87,8 +90,10 @@ export const OfficialCloudVaultPickerModal: React.FC<OfficialCloudVaultPickerMod
           <ScrollView
             style={styles.listScroll}
             contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator
             indicatorStyle={scrollIndicatorStyle(isDark)}
             keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
           >
             {paged.pageItems.map((g) => {
               const selected = g.vaultKey === selectedVaultKey
@@ -185,6 +190,9 @@ export const OfficialCloudVaultPickerModal: React.FC<OfficialCloudVaultPickerMod
 
 const styles = StyleSheet.create({
   container: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0,
     gap: sharedTokens.spacing.smPlus
   },
   emptyBox: {
@@ -196,11 +204,14 @@ const styles = StyleSheet.create({
     fontSize: mobileTypography.secondary.fontSize
   },
   listScroll: {
-    maxHeight: 296
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0
   },
   listContent: {
     gap: sharedTokens.spacing.xsPlus,
-    paddingRight: sharedTokens.spacing.mdTight
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   itemRow: {
     flexDirection: 'row',

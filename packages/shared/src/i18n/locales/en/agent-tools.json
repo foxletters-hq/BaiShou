@@ -75,6 +75,9 @@
       "param_exa_api_key_desc": "Exa search API key (get at https://dashboard.exa.ai/api-keys)",
       "param_anysearch_api_key": "AnySearch API Key",
       "param_anysearch_api_key_desc": "AnySearch API key (free at https://www.anysearch.com/console/api-keys)",
+      "param_deepseek_api_key": "DeepSeek Search API Key (Optional)",
+      "param_deepseek_api_key_desc": "Fast and reliable direct connection. Leave empty to automatically reuse your configured DeepSeek provider API key (billed per DeepSeek API rates).",
+      "param_deepseek_api_key_placeholder": "Leave empty to reuse DeepSeek provider key",
       "shortcuts": {
         "translate_name": "Translate",
         "translate_content": "Please translate the following text into English faithfully and elegantly (including explanations of professional terms):\n\n",

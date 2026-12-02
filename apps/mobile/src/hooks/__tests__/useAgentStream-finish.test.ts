@@ -53,6 +53,7 @@ vi.mock('../../providers/BaishouProvider', () => ({
 
 import { getSharedSessionInbox, resetSharedSessionInboxForTests } from '@baishou/ai'
 import { useAgentStore } from '@baishou/store'
+import { stopAllAgentMarkdownRevealing } from '@baishou/ui/native'
 import { agentDbRuntimeRef } from '../../services/mobile-agent-db-runtime-ref'
 import { sessionFileWatcher } from '../../services/session-file-watcher.service'
 import { useAgentStreamFinish } from '../useAgentStream-finish'
@@ -62,6 +63,7 @@ function createMockRefs(input?: {
   sessionId?: string
   text?: string
   reasoning?: string
+  isScreenFocused?: boolean
 }): AgentStreamRefs {
   return {
     searchModeRef: { current: false },
@@ -91,6 +93,7 @@ function createMockRefs(input?: {
     streamFinalizeLockRef: { current: null },
     finishStreamPassRef: { current: 0 },
     isStreamingRef: { current: true },
+    isScreenFocusedRef: { current: input?.isScreenFocused ?? true },
     isStreamBridgeActiveRef: { current: false },
     streamPresentationLingerRef: { current: false },
     reloadInFlightRef: { current: null },
@@ -256,5 +259,50 @@ describe('useAgentStreamFinish (Item #5 Races #4 & #5)', () => {
     expect(msgs.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
     expect(msgs[1]?.content).toBe('Reply to first message')
     expect(msgs[2]?.id).toBe('u-2-queued')
+  })
+
+  it('flushes coalesced/paused buffers BEFORE capturing fallback snapshot and stops reveal when unfocused on another tab', async () => {
+    mockFlushSessionToDisk.mockResolvedValue(undefined)
+    mockGetSessionById.mockResolvedValue(null)
+
+    useAgentStore
+      .getState()
+      .setMessages([{ id: 'u-1', role: 'user', content: 'Summarize today', timestamp: new Date() }])
+
+    let committedText = 'Opening part.'
+    const pendingBackgroundTail = ' Background tail generated while on Diary tab.'
+    const refs = createMockRefs({
+      sessionId: 'sess-1',
+      isScreenFocused: false
+    })
+    refs.streamingTextDisplayRef.current = {
+      push: vi.fn(),
+      flush: vi.fn(),
+      reset: vi.fn(),
+      getFullText: () => committedText
+    } as any
+
+    const flushStreamingDisplayBuffers = vi.fn(() => {
+      committedText += pendingBackgroundTail
+    })
+
+    const finish = useAgentStreamFinish({
+      refs,
+      refreshSessionMessages: vi.fn(async () => false),
+      setTokenUsage: vi.fn(),
+      setIsStreaming: vi.fn(),
+      isActiveSession: (id) => id === 'sess-1',
+      flushStreamingDisplayBuffers,
+      beginStreamBridgeHandoff: vi.fn(),
+      releaseRetryAction: vi.fn()
+    })
+
+    await finish.finishStream('sess-1', { waitForLatestUsage: false })
+
+    expect(flushStreamingDisplayBuffers).toHaveBeenCalledTimes(1)
+    expect(stopAllAgentMarkdownRevealing).toHaveBeenCalledWith('sess-1')
+    const msgs = useAgentStore.getState().messages
+    expect(msgs).toHaveLength(2)
+    expect(msgs[1]?.content).toBe('Opening part. Background tail generated while on Diary tab.')
   })
 })

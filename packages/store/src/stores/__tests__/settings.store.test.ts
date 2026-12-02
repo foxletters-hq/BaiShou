@@ -48,6 +48,7 @@ describe('useSettingsStore', () => {
       fontSizeLevel: 1,
       showTopBarVaultSwitcher: false,
       compressImagesOnInsert: true,
+      newDiaryFocusFragment: true,
       diaryEditorShortcuts: { ...DEFAULT_STORE_DIARY_EDITOR_SHORTCUTS },
       headingColors: {},
       providers: [],
@@ -421,6 +422,31 @@ describe('useSettingsStore', () => {
         compressImagesOnInsert: false
       })
     })
+  })
+
+  it('defaults newDiaryFocusFragment to true, persists to feature_settings, and hydrates from main without write-back', async () => {
+    const settingsApi = (globalThis as any).window.api.settings
+    expect(useSettingsStore.getState().newDiaryFocusFragment).toBe(true)
+
+    useSettingsStore.getState().setNewDiaryFocusFragment(false)
+    expect(useSettingsStore.getState().newDiaryFocusFragment).toBe(false)
+
+    await vi.waitFor(() => {
+      expect(settingsApi.setFeatures).toHaveBeenCalledWith({
+        language: 'zh',
+        newDiaryFocusFragment: false
+      })
+    })
+
+    settingsApi.setFeatures.mockClear()
+    settingsApi.getFeatures.mockResolvedValueOnce({
+      language: 'zh',
+      newDiaryFocusFragment: true
+    })
+    const changed = await useSettingsStore.getState().hydrateUiPreferencesFromMain()
+    expect(changed).toBe(true)
+    expect(useSettingsStore.getState().newDiaryFocusFragment).toBe(true)
+    expect(settingsApi.setFeatures).not.toHaveBeenCalled()
   })
 
   it('updates and resets diaryEditorShortcuts and syncs to feature_settings', async () => {

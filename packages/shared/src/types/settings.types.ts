@@ -112,6 +112,7 @@ export interface RagConfig {
 export interface WebSearchConfig {
   webSearchEngine:
     | 'exa-mcp'
+    | 'deepseek'
     | 'tavily'
     | 'exa'
     | 'anysearch'
@@ -123,6 +124,7 @@ export interface WebSearchConfig {
   tavilyApiKey: string // Tavily API 密钥
   exaApiKey: string // Exa API 密钥
   anysearchApiKey: string // AnySearch API 密钥
+  deepseekApiKey?: string // DeepSeek Search API 密钥（留空自动复用 DeepSeek 供应商密钥）
   webSearchRagMaxChunks: number // 引用片段总数上限 (默认 12)
   webSearchRagChunksPerSource: number // 单来源最大片段数 (默认 4)
   webSearchPlainSnippetLength: number // 未配置 Embedding 时的纯文本截取上限 (默认 1000)
@@ -345,8 +347,12 @@ export interface DevicePreferences {
 /** 日记粘贴/插入图片自动缩放压缩默认开启 */
 export const DEFAULT_COMPRESS_IMAGES_ON_INSERT = true
 
+/** 新建今日日记时打开独立空白片段（专注书写）默认开启 */
+export const DEFAULT_NEW_DIARY_FOCUS_FRAGMENT = true
+
 /** 应用功能偏好设置（baishou_settings.json feature_settings / 移动端 settings） */
 export interface AppFeatureSettings {
   language?: string
   compressImagesOnInsert?: boolean
+  newDiaryFocusFragment?: boolean
 }

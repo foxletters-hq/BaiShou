@@ -6,12 +6,51 @@ export const WEB_SEARCH_MAX_RESULTS_LIMIT = 30
 
 const SUPPORTED_WEB_SEARCH_ENGINES = new Set([
   'exa-mcp',
+  'deepseek',
   'tavily',
   'exa',
   'anysearch',
   'local-bing',
   'local-google'
 ])
+
+export interface DeepSeekProviderLike {
+  id?: string
+  type?: string
+  apiKey?: string
+  isEnabled?: boolean
+}
+
+/**
+ * 解析 DeepSeek 官方搜索 API Key：
+ * 1. 优先使用网络搜索设置里单独填写的 deepseekApiKey；
+ * 2. 若留空，则自动回退复用「供应商管理 → DeepSeek」中已保存的非空 API Key
+ *    （优先已启用的 DeepSeek 供应商，其次任意已填密钥的 DeepSeek 供应商）。
+ */
+export function resolveDeepSeekSearchApiKey(
+  webSearchConfig?: Partial<WebSearchConfig> | null,
+  providers?: ReadonlyArray<DeepSeekProviderLike> | null
+): string {
+  const explicit = (webSearchConfig?.deepseekApiKey || '').trim()
+  if (explicit) return explicit
+  if (!Array.isArray(providers) || providers.length === 0) return ''
+
+  const isDeepSeekProvider = (provider: DeepSeekProviderLike): boolean =>
+    provider.id === 'deepseek' || provider.type === 'deepseek'
+
+  const enabledProvider = providers.find(
+    (provider) =>
+      isDeepSeekProvider(provider) &&
+      provider.isEnabled !== false &&
+      Boolean((provider.apiKey || '').trim())
+  )
+  if (enabledProvider?.apiKey) return enabledProvider.apiKey.trim()
+
+  const fallbackProvider = providers.find(
+    (provider) => isDeepSeekProvider(provider) && Boolean((provider.apiKey || '').trim())
+  )
+  return fallbackProvider?.apiKey?.trim() || ''
+}
 
 /**
  * 归一化联网搜索引擎标识：空值、已下架引擎（如历史存量配置中的旧引擎）或未知标识一律平滑回退至默认免密钥的 'exa-mcp'。
@@ -78,7 +117,8 @@ export function resolveWebSearchLimits(userConfig?: Record<string, unknown>): We
 
 /** Map persisted WebSearchConfig (camelCase) to userConfig snake_case fields. */
 export function webSearchConfigToUserConfig(
-  webSearchConfig?: Partial<WebSearchConfig> | null
+  webSearchConfig?: Partial<WebSearchConfig> | null,
+  options?: { providers?: ReadonlyArray<DeepSeekProviderLike> | null }
 ): Record<string, unknown> {
   return {
     web_search_engine: normalizeWebSearchEngine(webSearchConfig?.webSearchEngine),
@@ -88,6 +128,7 @@ export function webSearchConfigToUserConfig(
     tavily_api_key: webSearchConfig?.tavilyApiKey || '',
     exa_api_key: webSearchConfig?.exaApiKey || '',
     anysearch_api_key: webSearchConfig?.anysearchApiKey || '',
+    deepseek_api_key: resolveDeepSeekSearchApiKey(webSearchConfig, options?.providers),
     web_search_rag_max_chunks:
       webSearchConfig?.webSearchRagMaxChunks ?? DEFAULT_WEB_SEARCH_LIMITS.ragMaxChunks,
     web_search_rag_chunks_per_source:

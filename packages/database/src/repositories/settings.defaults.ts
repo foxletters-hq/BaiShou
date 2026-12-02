@@ -259,6 +259,7 @@ export const DEFAULT_WEB_SEARCH_CONFIG: WebSearchConfig = {
   tavilyApiKey: '',
   exaApiKey: '',
   anysearchApiKey: '',
+  deepseekApiKey: '',
   webSearchRagMaxChunks: 12,
   webSearchRagChunksPerSource: 4,
   webSearchPlainSnippetLength: 1000

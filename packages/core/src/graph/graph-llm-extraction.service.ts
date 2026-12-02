@@ -49,6 +49,7 @@ import {
   clampNodeType,
   parseExtractJson
 } from './graph-llm-extraction.prompt'
+import { isDisallowedGraphEntityName, sanitizeGraphEntityAliases } from './graph-entity-name.guard'
 import {
   persistGraphExtractDraft,
   snapshotNodeMentionCounts,
@@ -230,19 +231,18 @@ export class GraphLlmExtractionService {
     }
 
     const now = Date.now()
+    const guardOpts = { selfName }
     const entities: GraphExtractDraftEntity[] = []
     for (const ent of payload.entities) {
       const name = String(ent.name || '').trim()
-      if (!name) continue
+      if (!name || isDisallowedGraphEntityName(name, guardOpts)) continue
       const nodeType = clampNodeType(String(ent.type || 'topic'))
       if (nodeType === 'entry') continue
       const confidence = normalizeGraphExtractConfidence(ent.confidence, 80)
       entities.push({
         name,
         type: nodeType,
-        aliases: Array.isArray(ent.aliases)
-          ? ent.aliases.filter((a): a is string => typeof a === 'string')
-          : [],
+        aliases: sanitizeGraphEntityAliases(ent.aliases, guardOpts),
         summary: typeof ent.summary === 'string' ? ent.summary : '',
         confidence
       })
@@ -252,7 +252,14 @@ export class GraphLlmExtractionService {
     for (const edge of payload.edges) {
       const from = String(edge.from || '').trim()
       const to = String(edge.to || '').trim()
-      if (!from || !to) continue
+      if (
+        !from ||
+        !to ||
+        isDisallowedGraphEntityName(from, guardOpts) ||
+        isDisallowedGraphEntityName(to, guardOpts)
+      ) {
+        continue
+      }
       const confidence = normalizeGraphExtractConfidence(edge.confidence, 75)
       edges.push({
         from,

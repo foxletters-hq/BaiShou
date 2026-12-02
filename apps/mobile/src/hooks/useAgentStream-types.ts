@@ -63,6 +63,7 @@ export interface AgentStreamRefs {
   streamFinalizeLockRef: MutableRefObject<string | null>
   finishStreamPassRef: MutableRefObject<number>
   isStreamingRef: MutableRefObject<boolean>
+  isScreenFocusedRef?: MutableRefObject<boolean>
   isStreamBridgeActiveRef: MutableRefObject<boolean>
   streamPresentationLingerRef: MutableRefObject<boolean>
   reloadInFlightRef: MutableRefObject<Promise<boolean> | null>

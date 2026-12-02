@@ -10,6 +10,7 @@ import {
   useNativeTheme
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
+import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
 export interface OfficialCloudMobilePlansFaqModalProps {
   visible: boolean
@@ -22,6 +23,7 @@ export const OfficialCloudMobilePlansFaqModal: React.FC<OfficialCloudMobilePlans
 }) => {
   const { t } = useTranslation()
   const { colors, isDark } = useNativeTheme()
+  const modalMaxHeight = useOfficialCloudModalMaxHeight()
 
   const faqItems = [
     {
@@ -69,6 +71,7 @@ export const OfficialCloudMobilePlansFaqModal: React.FC<OfficialCloudMobilePlans
     <Modal
       visible={visible}
       title={t('official_cloud.plans_faq_modal_title', '定价理念与计费问答')}
+      contentMaxHeight={modalMaxHeight}
       onClose={onClose}
       avoidKeyboard={false}
     >
@@ -80,8 +83,10 @@ export const OfficialCloudMobilePlansFaqModal: React.FC<OfficialCloudMobilePlans
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator
           indicatorStyle={scrollIndicatorStyle(isDark)}
           keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
         >
           {faqItems.map(({ id, Icon, question, answer }) => (
             <View
@@ -117,7 +122,9 @@ export const OfficialCloudMobilePlansFaqModal: React.FC<OfficialCloudMobilePlans
 
 const styles = StyleSheet.create({
   root: {
+    flexGrow: 0,
     flexShrink: 1,
+    minHeight: 0,
     gap: sharedTokens.spacing.smPlus
   },
   subtitle: {
@@ -126,11 +133,13 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 0,
-    flexShrink: 1
+    flexShrink: 1,
+    minHeight: 0
   },
   scrollContent: {
     gap: sharedTokens.spacing.smPlus,
-    paddingRight: sharedTokens.spacing.mdTight
+    paddingRight: sharedTokens.spacing.mdTight,
+    paddingBottom: sharedTokens.spacing.xs
   },
   faqCard: {
     borderRadius: sharedTokens.radius.control,

@@ -347,7 +347,7 @@ export function resolveMobileTierCapacityHint(
     case 'sakura':
       return t(
         'official_cloud.plan_human_sakura',
-        '纯文字轻量记录 · 约千万字文本或 100 张高清压缩图片'
+        '纯文字轻量记录 · 约两千万字文本或 200 张高清压缩图片'
       )
     case 'breeze':
       return t('official_cloud.plan_human_breeze', '日常图文记录 · 约可存 2,000+ 张高清压缩图片')

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, devtools } from 'zustand/middleware'
 import {
+  DEFAULT_NEW_DIARY_FOCUS_FRAGMENT,
   i18n,
   normalizeUiFontSizeLevel,
   resolveAppUiLanguageFromSystemLocale,
@@ -72,6 +73,7 @@ export const useSettingsStore = create<SettingsStore>()(
         fontSizeLevel: UI_FONT_SIZE_LEVEL_DEFAULT,
         showTopBarVaultSwitcher: false,
         compressImagesOnInsert: true,
+        newDiaryFocusFragment: DEFAULT_NEW_DIARY_FOCUS_FRAGMENT,
         diaryEditorShortcuts: { ...DEFAULT_STORE_DIARY_EDITOR_SHORTCUTS },
         headingColors: {},
 
@@ -125,6 +127,12 @@ export const useSettingsStore = create<SettingsStore>()(
           const next = Boolean(enabled)
           set({ compressImagesOnInsert: next })
           persistMainFeaturePatch({ compressImagesOnInsert: next }, 'compressImagesOnInsert')
+        },
+        setNewDiaryFocusFragment: (enabled) => {
+          bumpUiPreferencesEpoch()
+          const next = Boolean(enabled)
+          set({ newDiaryFocusFragment: next })
+          persistMainFeaturePatch({ newDiaryFocusFragment: next }, 'newDiaryFocusFragment')
         },
         setDiaryEditorShortcut: (actionId, chord) => {
           const normalizedChord = normalizeStoreShortcutChord(chord)

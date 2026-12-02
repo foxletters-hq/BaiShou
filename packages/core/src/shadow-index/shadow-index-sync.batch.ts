@@ -19,7 +19,8 @@ import * as path from '../fs/path.util'
 import {
   buildCanonicalJournalFilePath,
   isJournalPathUnderSkippedDir,
-  resolveJournalFilePath
+  resolveJournalFilePath,
+  resolveShadowJournalAbsolutePath
 } from '../journal/journal-files.util'
 import {
   IEmbeddingCallback,
@@ -28,66 +29,63 @@ import {
   ParsedJournal
 } from './shadow-index-sync.types'
 import { parseJournalMarkdown } from './shadow-index-sync.utils'
+import {
+  deleteShadowIdsPreferBatch,
+  pruneOrphanShadowRecords,
+  stripTrailingSlashes,
+  updateShadowFileStatsPreferBatch
+} from './shadow-index-sync.orphan'
+
+export { deleteShadowIdsPreferBatch, pruneOrphanShadowRecords, updateShadowFileStatsPreferBatch }
 
 export type PreloadedJournalFile = {
   filePath: string
   rawContent: string
 }
 
-export async function deleteShadowIdsPreferBatch(
-  shadowRepo: ShadowIndexRepository,
-  ids: number[]
-): Promise<void> {
-  if (ids.length === 0) return
-  if (typeof shadowRepo.deleteByIds === 'function') {
-    await shadowRepo.deleteByIds(ids)
-    return
+/** 批内文件读取并发上限，避免移动端 FUSE 与 Hermes 堆同时并发读入过多大文件 */
+const JOURNAL_READ_CONCURRENCY = 4
+/** 单篇日记物理文件读取上限（16MB），超出则跳过并记日志以防异常大文件/内嵌脏数据触发 OOM */
+const MAX_SINGLE_JOURNAL_BYTES = 16 * 1024 * 1024
+/** 单次 batchUpsert 前累计正文字符预算，达到阈值即提前落库释放引用并让出 GC */
+const MAX_PENDING_RAW_CHARS = 1_500_000
+
+function safeDateToIso(value: Date | undefined, fallbackIso: string): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString()
   }
-  for (const id of ids) {
-    await shadowRepo.deleteById(id)
-  }
+  return fallbackIso
 }
 
-export async function updateShadowFileStatsPreferBatch(
+function yieldTick(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+async function upsertPayloadsWithFallback(
   shadowRepo: ShadowIndexRepository,
-  updates: Array<{
-    dateStr: string
-    fileMtimeMs: number | null
-    fileSize: number | null
-    filePath?: string
-  }>
-): Promise<void> {
-  if (updates.length === 0) return
-  if (typeof shadowRepo.batchUpdateFileStats === 'function') {
-    try {
-      await shadowRepo.batchUpdateFileStats(
-        updates.map((u) => ({
-          dateStr: u.dateStr,
-          fileMtimeMs: u.fileMtimeMs,
-          fileSize: u.fileSize,
-          ...(u.filePath !== undefined ? { filePath: u.filePath } : {})
-        }))
-      )
-      return
-    } catch (e: any) {
-      logger.warn(`[ShadowSync] 批量更新文件指纹失败，降级逐条更新:`, e?.message ?? e)
-    }
-  }
-  for (const update of updates) {
-    try {
-      if (update.filePath !== undefined) {
-        await shadowRepo.updateFileStat(
-          update.dateStr,
-          update.fileMtimeMs,
-          update.fileSize,
-          update.filePath
+  payloads: UpsertShadowIndexPayload[]
+): Promise<Array<number | null>> {
+  try {
+    return await shadowRepo.batchUpsert(payloads)
+  } catch (batchErr: unknown) {
+    const batchMsg = batchErr instanceof Error ? batchErr.message : String(batchErr)
+    logger.warn(
+      `[ShadowSync] 批量写入影子索引失败 (${payloads.length} 篇)，降级逐条容错写入: ${batchMsg}`
+    )
+    const ids: Array<number | null> = []
+    for (const payload of payloads) {
+      try {
+        const id = await shadowRepo.upsert(payload)
+        ids.push(id)
+      } catch (singleErr: unknown) {
+        const singleMsg = singleErr instanceof Error ? singleErr.message : String(singleErr)
+        logger.warn(
+          `[ShadowSync] 单篇影子索引写入失败，已跳过 (date=${payload.date}, path=${payload.filePath}): ${singleMsg}`
         )
-      } else {
-        await shadowRepo.updateFileStat(update.dateStr, update.fileMtimeMs, update.fileSize)
+        ids.push(null)
       }
-    } catch (e: any) {
-      logger.warn(`[ShadowSync] 更新文件指纹失败 (${update.dateStr}):`, e?.message ?? e)
     }
+    return ids
   }
 }
 
@@ -102,6 +100,7 @@ export async function syncJournalsChunk(params: {
   triggerEmbeddingAsync: (diary: ParsedJournal) => void
   pathsByDate?: ReadonlyMap<string, string>
   preloadedFilesByDate?: ReadonlyMap<string, PreloadedJournalFile>
+  omitResults?: boolean
 }): Promise<{ chunkResults: JournalSyncResult[]; chunkEvents: JournalSyncEvent[] }> {
   const {
     chunk,
@@ -113,12 +112,16 @@ export async function syncJournalsChunk(params: {
     pendingReextractHook,
     triggerEmbeddingAsync,
     pathsByDate,
-    preloadedFilesByDate
+    preloadedFilesByDate,
+    omitResults = false
   } = params
 
+  const cleanJournalBase = stripTrailingSlashes(journalBase)
+  const journalParentDir = path.dirname(cleanJournalBase)
   const chunkResults: JournalSyncResult[] = []
-  const payloads: UpsertShadowIndexPayload[] = []
-  const parsedDiaries: ParsedJournal[] = []
+  let payloads: UpsertShadowIndexPayload[] = []
+  let parsedDiaries: ParsedJournal[] = []
+  let pendingRawChars = 0
   const chunkEvents: JournalSyncEvent[] = []
   const idsToDelete: { id: number; dateStr: string }[] = []
   const fileStatUpdates: {
@@ -128,36 +131,144 @@ export async function syncJournalsChunk(params: {
     filePath?: string
   }[] = []
   const existingFingerprints = await shadowRepo.getHashesByDates(chunk)
+  let journalBaseExistsCached: boolean | null = null
 
-  await Promise.all(
-    chunk.map(async (dateStr) => {
-      const preloaded = preloadedFilesByDate?.get(dateStr)
-      const filePath = preloaded?.filePath
-        ? preloaded.filePath
-        : await resolveJournalFilePath(fileSystem, journalBase, dateStr, pathsByDate?.get(dateStr))
-      const dateKey = dateStr
+  const ensureJournalBaseExists = async (): Promise<boolean> => {
+    if (journalBaseExistsCached === null) {
+      try {
+        journalBaseExistsCached = await fileSystem.exists(cleanJournalBase)
+      } catch {
+        journalBaseExistsCached = false
+      }
+    }
+    return journalBaseExistsCached
+  }
 
-      if (!filePath) {
-        const existingRows = await shadowRepo.findByDatePrefix(dateStr)
-        if (existingRows.length > 0) {
-          for (const row of existingRows) {
-            idsToDelete.push({ id: row.id, dateStr })
-          }
-          chunkResults.push({ meta: null, isChanged: true })
-          chunkEvents.push({
-            filePath: buildCanonicalJournalFilePath(journalBase, dateStr),
-            result: { meta: null, isChanged: true }
-          })
-        } else {
-          chunkResults.push({ meta: null, isChanged: false })
-        }
-        return
+  const flushPayloads = async (): Promise<void> => {
+    if (payloads.length === 0) return
+    const batchPayloads = payloads
+    const batchDiaries = parsedDiaries
+    payloads = []
+    parsedDiaries = []
+    pendingRawChars = 0
+
+    logger.info(`[ShadowSync] 批量写入影子索引：${batchPayloads.length} 篇日记`)
+    const rowIds = await upsertPayloadsWithFallback(shadowRepo, batchPayloads)
+
+    for (let j = 0; j < batchPayloads.length; j++) {
+      const p = batchPayloads[j]!
+      const d = batchDiaries[j]!
+      const id = rowIds[j]
+      if (id == null) {
+        if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
+        continue
       }
 
-      const relFilePath = normalizeShadowFilePath(
-        path.relative(path.dirname(journalBase), filePath)
-      )
+      if (embeddingCallback) {
+        if (!skipRag) {
+          triggerEmbeddingAsync({ ...d, id })
+        } else if (embeddingCallback.enqueueDiaryEmbed) {
+          void embeddingCallback.enqueueDiaryEmbed({
+            diaryId: id,
+            contentHash: p.contentHash,
+            date: d.date,
+            vaultName: shadowRepo.vaultId
+          })
+        }
+      }
 
+      if (!omitResults) {
+        const meta: DiaryMeta = {
+          id,
+          date: parseDateStr(d.date),
+          preview: normalizeDiaryPreviewMarkdown(truncateTextSafe(d.content ?? '', 500)),
+          content: d.content ?? '',
+          tags: d.tags ?? [],
+          tagColors: d.tagColors ?? {},
+          updatedAt: d.updatedAt,
+          weather: d.weather || undefined,
+          mood: d.mood || undefined,
+          location: d.location || undefined,
+          isFavorite: d.isFavorite || false
+        }
+        const res = { meta, isChanged: true }
+        chunkResults.push(res)
+        chunkEvents.push({ filePath: p.filePath, result: res })
+      }
+
+      if (pendingReextractHook) {
+        try {
+          await pendingReextractHook(p.filePath, p.contentHash)
+        } catch (e: unknown) {
+          logger.warn(`[ShadowSync] pending-reextract hook failed for ${p.filePath}:`, e as Error)
+        }
+      }
+    }
+  }
+
+  const processSingleDate = async (dateStr: string): Promise<void> => {
+    try {
+      const preloaded = preloadedFilesByDate?.get(dateStr)
+      const existing = existingFingerprints.get(dateStr) ?? null
+      const explicitHint = pathsByDate?.get(dateStr)
+      let safeExistingHint: string | undefined
+      if (!explicitHint && existing?.filePath) {
+        const candidateAbs = resolveShadowJournalAbsolutePath(cleanJournalBase, existing.filePath)
+        if (path.isPathInside(cleanJournalBase, candidateAbs)) {
+          safeExistingHint = candidateAbs
+        }
+      }
+
+      let filePath = preloaded?.filePath
+        ? preloaded.filePath
+        : await resolveJournalFilePath(
+            fileSystem,
+            cleanJournalBase,
+            dateStr,
+            explicitHint ?? safeExistingHint
+          )
+
+      if (!filePath) {
+        if (!(await ensureJournalBaseExists())) {
+          logger.warn(`[ShadowSync] 日记根目录暂不可访问，跳过孤立清理 (${dateStr})`)
+          if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
+          return
+        }
+
+        const existingRows = await shadowRepo.findByDatePrefix(dateStr)
+        // 二次防线：若旧库日期格式为 ISO 导致指纹未命中，但行记录的磁盘路径仍在根目录树内且存在，直接恢复而不误删
+        for (const row of existingRows) {
+          if (!row.filePath || isJournalPathUnderSkippedDir(row.filePath)) continue
+          const candidateAbs = resolveShadowJournalAbsolutePath(cleanJournalBase, row.filePath)
+          if (
+            path.isPathInside(cleanJournalBase, candidateAbs) &&
+            (await fileSystem.exists(candidateAbs))
+          ) {
+            filePath = candidateAbs
+            break
+          }
+        }
+
+        if (!filePath) {
+          if (existingRows.length > 0) {
+            for (const row of existingRows) {
+              idsToDelete.push({ id: row.id, dateStr })
+            }
+            if (!omitResults) {
+              chunkResults.push({ meta: null, isChanged: true })
+              chunkEvents.push({
+                filePath: buildCanonicalJournalFilePath(cleanJournalBase, dateStr),
+                result: { meta: null, isChanged: true }
+              })
+            }
+          } else if (!omitResults) {
+            chunkResults.push({ meta: null, isChanged: false })
+          }
+          return
+        }
+      }
+
+      const relFilePath = normalizeShadowFilePath(path.relative(journalParentDir, filePath))
       const fileStat = await fileSystem.stat(filePath)
       const fileMtimeMs =
         fileStat.mtimeMs != null && Number.isFinite(fileStat.mtimeMs)
@@ -165,7 +276,15 @@ export async function syncJournalsChunk(params: {
           : null
       const fileSize =
         fileStat.size != null && Number.isFinite(fileStat.size) ? Math.round(fileStat.size) : null
-      const existing = existingFingerprints.get(dateKey) ?? null
+
+      if (!preloaded && fileSize != null && fileSize > MAX_SINGLE_JOURNAL_BYTES) {
+        logger.warn(
+          `[ShadowSync] 跳过超大异常日记文件 (${dateStr}, size=${fileSize}B, path=${relFilePath})`
+        )
+        if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
+        return
+      }
+
       const existingPathNormalized =
         existing?.filePath != null ? normalizeShadowFilePath(existing.filePath) : null
       const pathNeedsUpdate =
@@ -185,7 +304,7 @@ export async function syncJournalsChunk(params: {
         if (pathNeedsUpdate) {
           fileStatUpdates.push({ dateStr, fileMtimeMs, fileSize, filePath: relFilePath })
         }
-        chunkResults.push({ meta: null, isChanged: false })
+        if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
         return
       }
 
@@ -203,22 +322,27 @@ export async function syncJournalsChunk(params: {
             ...(pathNeedsUpdate ? { filePath: relFilePath } : {})
           })
         }
-        chunkResults.push({ meta: null, isChanged: false })
+        if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
         return
       }
 
       const diary = parseJournalMarkdown(rawContent, dateStr)
       if (!diary) {
-        chunkResults.push({ meta: null, isChanged: false })
+        if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
         return
       }
+
+      const fallbackIso = new Date().toISOString()
+      const createdAtIso = safeDateToIso(diary.createdAt, fallbackIso)
+      const updatedAtIso = safeDateToIso(diary.updatedAt, createdAtIso)
+      const bodyContent = diary.content ?? ''
 
       payloads.push({
         id: diary.id || undefined,
         filePath: relFilePath,
         date: diary.date,
-        createdAt: diary.createdAt.toISOString(),
-        updatedAt: diary.updatedAt.toISOString(),
+        createdAt: createdAtIso,
+        updatedAt: updatedAtIso,
         contentHash: currentHash,
         fileMtimeMs,
         fileSize,
@@ -228,14 +352,28 @@ export async function syncJournalsChunk(params: {
         locationDetail: diary.locationDetail ?? null,
         isFavorite: diary.isFavorite,
         hasMedia: (diary.mediaPaths?.length ?? 0) > 0,
-        rawContent: diary.content ?? '',
+        rawContent: bodyContent,
         tags: (diary.tags ?? []).join(','),
         tagColors:
           Object.keys(diary.tagColors ?? {}).length > 0 ? JSON.stringify(diary.tagColors) : null
       })
       parsedDiaries.push(diary)
-    })
-  )
+      pendingRawChars += bodyContent.length
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e)
+      logger.warn(`[ShadowSync] 跳过损坏或无法解析的日记文件 (${dateStr}): ${msg}`)
+      if (!omitResults) chunkResults.push({ meta: null, isChanged: false })
+    }
+  }
+
+  for (let i = 0; i < chunk.length; i += JOURNAL_READ_CONCURRENCY) {
+    const subGroup = chunk.slice(i, i + JOURNAL_READ_CONCURRENCY)
+    await Promise.all(subGroup.map((dateStr) => processSingleDate(dateStr)))
+    if (pendingRawChars >= MAX_PENDING_RAW_CHARS) {
+      await flushPayloads()
+      await yieldTick()
+    }
+  }
 
   if (idsToDelete.length > 0) {
     await deleteShadowIdsPreferBatch(
@@ -256,107 +394,7 @@ export async function syncJournalsChunk(params: {
   }
 
   await updateShadowFileStatsPreferBatch(shadowRepo, fileStatUpdates)
-
-  if (payloads.length > 0) {
-    logger.info(`[ShadowSync] 批量写入影子索引：${payloads.length} 篇日记`)
-    const rowIds = await shadowRepo.batchUpsert(payloads)
-
-    for (let j = 0; j < payloads.length; j++) {
-      const p = payloads[j]!
-      const d = parsedDiaries[j]!
-      const id = rowIds[j]!
-
-      if (embeddingCallback) {
-        if (!skipRag) {
-          triggerEmbeddingAsync({ ...d, id })
-        } else if (embeddingCallback.enqueueDiaryEmbed) {
-          void embeddingCallback.enqueueDiaryEmbed({
-            diaryId: id,
-            contentHash: p.contentHash,
-            date: d.date,
-            vaultName: shadowRepo.vaultId
-          })
-        }
-      }
-
-      const meta: DiaryMeta = {
-        id,
-        date: parseDateStr(d.date),
-        preview: normalizeDiaryPreviewMarkdown(truncateTextSafe(d.content ?? '', 500)),
-        content: d.content ?? '',
-        tags: d.tags ?? [],
-        tagColors: d.tagColors ?? {},
-        updatedAt: d.updatedAt,
-        weather: d.weather || undefined,
-        mood: d.mood || undefined,
-        location: d.location || undefined,
-        isFavorite: d.isFavorite || false
-      }
-      const res = { meta, isChanged: true }
-      chunkResults.push(res)
-      chunkEvents.push({ filePath: p.filePath, result: res })
-
-      if (pendingReextractHook) {
-        try {
-          await pendingReextractHook(p.filePath, p.contentHash)
-        } catch (e: any) {
-          logger.warn(`[ShadowSync] pending-reextract hook failed for ${p.filePath}:`, e)
-        }
-      }
-    }
-  }
+  await flushPayloads()
 
   return { chunkResults, chunkEvents }
-}
-
-export async function pruneOrphanShadowRecords(params: {
-  journalsDir: string
-  pathsByDate: ReadonlyMap<string, string>
-  shadowRepo: ShadowIndexRepository
-  embeddingCallback?: IEmbeddingCallback
-}): Promise<void> {
-  const { journalsDir, pathsByDate, shadowRepo, embeddingCallback } = params
-  const validRelativePaths = new Set(
-    [...pathsByDate.values()].map((absPath) =>
-      normalizeShadowFilePath(path.relative(path.dirname(journalsDir), absPath))
-    )
-  )
-  const allRecords = await shadowRepo.getAllRecords()
-  const orphans: Array<{ id: number; filePath: string; reason: 'summary-path' | 'orphan-path' }> =
-    []
-
-  for (const record of allRecords) {
-    const normalizedRecordPath = normalizeShadowFilePath(record.filePath)
-    const underSkippedDir = isJournalPathUnderSkippedDir(record.filePath)
-    const pathStillValid = validRelativePaths.has(normalizedRecordPath)
-    if (!underSkippedDir && pathStillValid) continue
-    orphans.push({
-      id: record.id,
-      filePath: record.filePath,
-      reason: underSkippedDir ? 'summary-path' : 'orphan-path'
-    })
-  }
-
-  if (orphans.length === 0) return
-
-  await deleteShadowIdsPreferBatch(
-    shadowRepo,
-    orphans.map((o) => o.id)
-  )
-
-  for (const orphan of orphans) {
-    if (embeddingCallback) {
-      try {
-        await embeddingCallback.deleteEmbeddingsBySource(
-          'diary',
-          buildDiaryEmbeddingSourceId(shadowRepo.vaultId, orphan.id)
-        )
-      } catch (e: any) {
-        logger.warn(`[ShadowSync] 清理孤立 RAG 向量失败 (ID=${orphan.id}):`, e.message)
-      }
-    }
-    logger.info(
-      `[ShadowSync] 已清理索引 (${orphan.reason}): path=${orphan.filePath}, ID=${orphan.id}`
-    )
-  }
 }

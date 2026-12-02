@@ -214,6 +214,13 @@
   flex-direction: column;
 }
 
+.apiConfigHint {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .textFieldWrapper {
   margin-top: var(--spacing-md);
   display: flex;

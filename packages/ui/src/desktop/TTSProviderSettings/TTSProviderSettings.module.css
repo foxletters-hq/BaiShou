@@ -364,6 +364,13 @@
   white-space: nowrap;
 }
 
+.optionMeta {
+  margin-left: var(--spacing-sm);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
 .checkIcon {
   display: flex;
   align-items: center;

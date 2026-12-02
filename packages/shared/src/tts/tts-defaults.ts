@@ -1,10 +1,17 @@
 import type { TtsSettings } from '../types/settings.types'
 import { isMimoVoiceCloneModel, resolveMimoTtsSynthesisModelId } from './mimo-tts.util'
+import {
+  ELEVENLABS_TTS_DEFAULT_BASE_URL,
+  ELEVENLABS_TTS_DEFAULT_MODEL,
+  ELEVENLABS_TTS_DEFAULT_VOICE,
+  normalizeElevenLabsBaseUrl
+} from './elevenlabs-tts.util'
 
 export const TTS_PROVIDER_IDS = [
   'openai-tts',
   'mimo-tts',
   'minimax-tts',
+  'elevenlabs-tts',
   'clone-tts',
   'gpt-sovits'
 ] as const
@@ -17,6 +24,7 @@ export const TTS_DEFAULT_BASE_URLS: Record<TtsProviderId, string> = {
   'openai-tts': 'https://api.openai.com/v1',
   'mimo-tts': 'https://api.xiaomimimo.com/v1',
   'minimax-tts': 'https://api.minimaxi.com/v1',
+  'elevenlabs-tts': ELEVENLABS_TTS_DEFAULT_BASE_URL,
   'clone-tts': `${LOCAL_TTS_LOOPBACK_ORIGIN}:8080`,
   'gpt-sovits': `${LOCAL_TTS_LOOPBACK_ORIGIN}:9872`
 }
@@ -25,6 +33,7 @@ export const TTS_DEFAULT_MODEL_IDS: Record<TtsProviderId, string> = {
   'openai-tts': 'tts-1',
   'mimo-tts': 'mimo-v2.5-tts',
   'minimax-tts': 'speech-2.8-hd',
+  'elevenlabs-tts': ELEVENLABS_TTS_DEFAULT_MODEL,
   'clone-tts': 'default',
   'gpt-sovits': 'default'
 }
@@ -33,6 +42,7 @@ export const TTS_DEFAULT_VOICES: Record<TtsProviderId, string> = {
   'openai-tts': 'alloy',
   'mimo-tts': '冰糖',
   'minimax-tts': 'male-qn-qingse',
+  'elevenlabs-tts': ELEVENLABS_TTS_DEFAULT_VOICE,
   'clone-tts': 'default',
   'gpt-sovits': 'default'
 }
@@ -80,6 +90,9 @@ export function getTtsDefaultBaseUrl(providerId: string): string {
 }
 
 export function resolveTtsProviderBaseUrl(providerId: string, baseUrl?: string | null): string {
+  if (providerId === 'elevenlabs-tts') {
+    return normalizeElevenLabsBaseUrl(baseUrl)
+  }
   const trimmed = (baseUrl ?? '').trim()
   if (trimmed) {
     return trimmed.replace(/\/$/, '')
@@ -121,6 +134,15 @@ export function getTtsInitialConfigs(): Record<TtsProviderId, TtsProviderLocalSt
       responseFormat: 'mp3',
       availableModels: [],
       stream: true
+    },
+    'elevenlabs-tts': {
+      baseUrl: TTS_DEFAULT_BASE_URLS['elevenlabs-tts'],
+      apiKey: '',
+      modelId: TTS_DEFAULT_MODEL_IDS['elevenlabs-tts'],
+      voice: TTS_DEFAULT_VOICES['elevenlabs-tts'],
+      speed: 1.0,
+      responseFormat: 'mp3',
+      availableModels: []
     },
     'clone-tts': {
       baseUrl: TTS_DEFAULT_BASE_URLS['clone-tts'],
@@ -188,6 +210,10 @@ export function mergeTtsPersistedConfigs(
     'openai-tts': mergeTtsProviderEntry(defaults['openai-tts'], persisted?.['openai-tts']),
     'mimo-tts': mergeTtsProviderEntry(defaults['mimo-tts'], persisted?.['mimo-tts']),
     'minimax-tts': mergeTtsProviderEntry(defaults['minimax-tts'], persisted?.['minimax-tts']),
+    'elevenlabs-tts': mergeTtsProviderEntry(
+      defaults['elevenlabs-tts'],
+      persisted?.['elevenlabs-tts']
+    ),
     'clone-tts': mergeTtsProviderEntry(defaults['clone-tts'], persisted?.['clone-tts']),
     'gpt-sovits': mergeTtsProviderEntry(defaults['gpt-sovits'], persisted?.['gpt-sovits'])
   }

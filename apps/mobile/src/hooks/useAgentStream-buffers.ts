@@ -1,12 +1,72 @@
-import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction
+} from 'react'
 import { unstable_batchedUpdates } from 'react-native'
 import {
   appendTimelineReasoning,
   appendTimelineText,
-  type AgentStreamTimelineItem
+  type AgentStreamTimelineItem,
+  type StreamingTextDisplayBuffer
 } from '@baishou/shared'
-import { createStreamDeltaCoalescer } from './stream-delta-coalescer.util'
+import {
+  createStreamDeltaCoalescer,
+  type StreamDeltaCoalescerFlushMeta
+} from './stream-delta-coalescer.util'
 import type { AgentStreamRefs } from './useAgentStream-types'
+
+/**
+ * 移动端流式直通文本缓冲：配合外层 `createStreamDeltaCoalescer` 合批调用，
+ * 避免 `createStreamingTextDisplayBuffer({ immediate: true })` 在 push+flush 链路中
+ * 反复排队/取消 rAF、全量跑正则 `splitStreamingRevealUnits` 与二次 `setState`。
+ */
+export function createMobileDirectDisplayBuffer(
+  onDisplayChange: (text: string) => void
+): StreamingTextDisplayBuffer {
+  let buffer = ''
+  let emitted = ''
+  return {
+    push(delta: string) {
+      if (!delta) return
+      buffer += delta
+      if (buffer !== emitted) {
+        emitted = buffer
+        onDisplayChange(buffer)
+      }
+    },
+    flush() {
+      if (buffer !== emitted) {
+        emitted = buffer
+        onDisplayChange(buffer)
+      }
+    },
+    reset() {
+      buffer = ''
+      if (emitted !== '') {
+        emitted = ''
+        onDisplayChange('')
+      }
+    },
+    getFullText() {
+      return buffer
+    },
+    getDisplayText() {
+      return buffer
+    }
+  }
+}
+
+function runNonUrgentStreamUiCommit(commit: () => void): void {
+  if (typeof startTransition === 'function') {
+    startTransition(commit)
+    return
+  }
+  commit()
+}
 
 interface UseAgentStreamDisplayBuffersOptions {
   refs: Pick<
@@ -20,6 +80,8 @@ interface UseAgentStreamDisplayBuffersOptions {
     | 'timelineRef'
   >
   setTimeline: Dispatch<SetStateAction<AgentStreamTimelineItem[]>>
+  /** 伙伴页当前是否聚焦；切去日记/总结/设置等其他 Tab 时暂停高频 UI 刷新，回切时再补齐最新帧 */
+  isScreenFocused?: boolean
   appendTextToTimeline?: typeof appendTimelineText
   appendReasoningToTimeline?: typeof appendTimelineReasoning
 }
@@ -30,6 +92,7 @@ interface UseAgentStreamDisplayBuffersOptions {
 export function useAgentStreamDisplayBuffers({
   refs,
   setTimeline,
+  isScreenFocused = true,
   appendTextToTimeline = appendTimelineText,
   appendReasoningToTimeline = appendTimelineReasoning
 }: UseAgentStreamDisplayBuffersOptions) {
@@ -67,37 +130,50 @@ export function useAgentStreamDisplayBuffers({
   const coalescerRef = useRef<ReturnType<typeof createStreamDeltaCoalescer> | null>(null)
   if (!coalescerRef.current) {
     coalescerRef.current = createStreamDeltaCoalescer({
-      onFlush: ({ textDelta, reasoningDelta, compressionTextDelta, compressionReasoningDelta }) => {
+      initialPaused: !isScreenFocused,
+      onFlush: (
+        { textDelta, reasoningDelta, compressionTextDelta, compressionReasoningDelta },
+        meta: StreamDeltaCoalescerFlushMeta
+      ) => {
         const d = latestDepsRef.current
-        unstable_batchedUpdates(() => {
-          let timelineMutated = false
-          if (reasoningDelta) {
-            d.appendReasoningToTimeline(d.timelineRef.current, reasoningDelta)
-            d.streamingReasoningDisplayRef.current?.push(reasoningDelta)
-            d.streamingReasoningDisplayRef.current?.flush()
-            timelineMutated = true
-          }
-          if (textDelta) {
-            d.appendTextToTimeline(d.timelineRef.current, textDelta)
-            d.streamingTextDisplayRef.current?.push(textDelta)
-            d.streamingTextDisplayRef.current?.flush()
-            timelineMutated = true
-          }
-          if (compressionReasoningDelta) {
-            d.compressionReasoningDisplayRef.current?.push(compressionReasoningDelta)
-            d.compressionReasoningDisplayRef.current?.flush()
-          }
-          if (compressionTextDelta) {
-            d.compressionTextDisplayRef.current?.push(compressionTextDelta)
-            d.compressionTextDisplayRef.current?.flush()
-          }
-          if (timelineMutated) {
-            d.setTimeline(d.timelineRef.current.slice())
-          }
-        })
+        const commit = () => {
+          unstable_batchedUpdates(() => {
+            let timelineMutated = false
+            if (reasoningDelta) {
+              d.appendReasoningToTimeline(d.timelineRef.current, reasoningDelta)
+              d.streamingReasoningDisplayRef.current?.push(reasoningDelta)
+              timelineMutated = true
+            }
+            if (textDelta) {
+              d.appendTextToTimeline(d.timelineRef.current, textDelta)
+              d.streamingTextDisplayRef.current?.push(textDelta)
+              timelineMutated = true
+            }
+            if (compressionReasoningDelta) {
+              d.compressionReasoningDisplayRef.current?.push(compressionReasoningDelta)
+            }
+            if (compressionTextDelta) {
+              d.compressionTextDisplayRef.current?.push(compressionTextDelta)
+            }
+            if (timelineMutated) {
+              d.setTimeline(d.timelineRef.current.slice())
+            }
+          })
+        }
+        // 周期节流与首帧流式增量走 React 19 低优先级 transition，允许底栏 Tab 点击随时中断渲染；
+        // 流结束/停止/工具切换(manual)及切回聚焦(resume)立即同步落帧，保证最后一帧零延迟。
+        if (meta.reason === 'timer' || meta.reason === 'fast-start') {
+          runNonUrgentStreamUiCommit(commit)
+        } else {
+          commit()
+        }
       }
     })
   }
+
+  useEffect(() => {
+    coalescerRef.current?.setPaused(!isScreenFocused)
+  }, [isScreenFocused])
 
   useEffect(() => {
     return () => {
@@ -141,11 +217,13 @@ export function useAgentStreamDisplayBuffers({
   }, [streamingTextDisplayRef, streamingReasoningDisplayRef, resetTimeline])
 
   const flushStreamingDisplayBuffers = useCallback(() => {
-    coalescerRef.current?.flush()
+    const flushedCoalescer = coalescerRef.current?.flush() ?? false
     unstable_batchedUpdates(() => {
       streamingTextDisplayRef.current?.flush()
       streamingReasoningDisplayRef.current?.flush()
-      setTimeline(timelineRef.current.slice())
+      if (!flushedCoalescer && timelineRef.current.length > 0) {
+        setTimeline(timelineRef.current.slice())
+      }
     })
   }, [streamingTextDisplayRef, streamingReasoningDisplayRef, setTimeline, timelineRef])
 

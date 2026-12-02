@@ -112,4 +112,27 @@ describe('diary-word-count.util (Plan A net word count SSOT)', () => {
     expect(stripDiaryYamlFrontmatter(proseWithHorizontalRules)).toBe(proseWithHorizontalRules)
     expect(countDiaryNetWords(proseWithHorizontalRules)).toBe(20)
   })
+
+  it('handles embedded large Base64 images, nested linked images, and unclosed parentheses in linear time without counting Base64 noise', () => {
+    const base64Payload = 'A'.repeat(120_000)
+    const unclosedParens = `[${'('.repeat(2000)}](${'x'.repeat(20000)}`
+    const sample = [
+      '###### 08:30',
+      `清晨记录十个汉字在这里`,
+      `![inline](data:image/png;base64,${base64Payload})`,
+      `[![图说](local/thumb.png)](https://example.com/view(1))`,
+      `参考 [白守文档](https://example.com/guide(v2)) 说明`,
+      unclosedParens
+    ].join('\n')
+
+    const start = Date.now()
+    const res = extractDiaryCleanProseAndSlots(sample)
+    const elapsedMs = Date.now() - start
+
+    expect(elapsedMs).toBeLessThan(500)
+    expect(res.timeSlots).toEqual(['08:30'])
+    // 不应把 base64 长串计入额外词数：正文包含 11汉字("清晨记录十个汉字在这里") + "参考"(2) + "白守文档"(4) + "说明"(2) + 未闭合长串里的 1 个拉丁词 = 20
+    expect(res.wordCount).toBe(20)
+    expect(res.cleanedForText).not.toContain(base64Payload.slice(0, 100))
+  })
 })

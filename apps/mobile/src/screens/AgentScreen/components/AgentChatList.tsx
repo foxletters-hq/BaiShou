@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import { View, StyleSheet, TouchableOpacity, Text, ImageBackground, Keyboard } from 'react-native'
 import { AgentStreamingRevealScopeProvider, InputBar, ShimmerLoadingText } from '@baishou/ui/native'
-import {
-  collectAgentGatePartDataForSurface,
-  collectUnresolvedAgentGateRequestsForSurface,
-  visibleAgentGateParts
-} from '@baishou/shared'
-import { selectResolvedLiveForSession, useAgentGateInboxStore } from '@baishou/store'
-import { listPendingMobileAgentGate } from '../../../services/mobile-agent-gate.service'
 import { mobileComposerDraftStorage } from '../../../lib/mobile-composer-draft.storage'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { ChevronDown } from 'lucide-react-native'
@@ -19,8 +12,10 @@ import { logAgentScrollEvent } from '../../../utils/agent-scroll-diagnostics'
 import { INPUT_DOCK_HEIGHT, LIVE_ASSISTANT_STREAM_KEY } from '../agent-screen.constants'
 import { agentScreenStyles as styles } from '../agent-screen.styles'
 import { AgentStickyCompactionHeader } from './AgentEmptyStateExtras'
+import { AgentPersistedMessages, splitAgentChatRows } from './AgentPersistedMessages'
 import {
   useAgentChatListComposer,
+  useAgentChatLiveGateParts,
   useChatBackgroundMetaTone,
   useCombinedInputDockHeight
 } from './useChatBackgroundMetaTone'
@@ -30,7 +25,6 @@ import type { AgentChatListProps } from './agent-chat-list.types'
 
 export type { AgentChatListProps } from './agent-chat-list.types'
 
-const EMPTY_GATE_PARTS: ReturnType<typeof visibleAgentGateParts> = []
 const NOOP = () => {}
 
 export const AgentChatList = React.memo(function AgentChatList(props: AgentChatListProps) {
@@ -49,7 +43,10 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
   })
   const streamTailTimestampRef = useRef<Date>(new Date())
   const prevHasStreamTailRef = useRef(false)
-  const hasStreamTailRow = p.chatRows[p.chatRows.length - 1]?.kind === 'stream-tail'
+  const { staticMessageItems, trailingAssistantMessage, hasStreamTailRow } = useMemo(
+    () => splitAgentChatRows(p.chatRows, p.lastMessage?.id),
+    [p.chatRows, p.lastMessage?.id]
+  )
   if (hasStreamTailRow && !prevHasStreamTailRef.current) {
     streamTailTimestampRef.current = new Date()
   }
@@ -70,10 +67,48 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
     setShowShortcutSheet,
     setShowRecallSheet,
     inputBarRef,
+    flatListRef,
+    layoutReadyRef,
+    setListViewportHeight,
+    handleListIntrinsicContentHeightChange,
+    handleLoadMore,
+    scrollToBottom,
     handleScrollBeginDrag,
     onInputDockHeightChange,
     onNewChatPress
   } = p
+  const messagesLengthRef = useRef(p.messages.length)
+  messagesLengthRef.current = p.messages.length
+  const handleScrollViewLayout = useCallback(
+    (event: { nativeEvent: { layout: { height: number } } }) => {
+      const height = Math.ceil(event.nativeEvent.layout.height)
+      if (height > 0) {
+        setListViewportHeight((prev) => (prev === height ? prev : height))
+      }
+      if (!layoutReadyRef.current) {
+        layoutReadyRef.current = true
+        logAgentScrollEvent('layout_viewport_ready', {
+          messagesCount: messagesLengthRef.current,
+          viewportH: height
+        })
+      }
+    },
+    [layoutReadyRef, setListViewportHeight]
+  )
+  const handleInnerContentLayout = useCallback(
+    (event: { nativeEvent: { layout: { y: number; height: number } } }) => {
+      const { y, height } = event.nativeEvent.layout
+      const totalHeight = Math.ceil(y + height)
+      if (totalHeight > 0) handleListIntrinsicContentHeightChange(totalHeight)
+    },
+    [handleListIntrinsicContentHeightChange]
+  )
+  const handleLoadMorePress = useCallback(() => {
+    void handleLoadMore()
+  }, [handleLoadMore])
+  const handleScrollToBottomPress = useCallback(() => {
+    scrollToBottom(flatListRef, true)
+  }, [flatListRef, scrollToBottom])
   const { handleGateSlotLayout, handleBaseDockHeightChange } = useCombinedInputDockHeight({
     inlineGateNode: p.inlineGateNode,
     hideComposerForGateInput: p.hideComposerForGateInput,
@@ -110,33 +145,7 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
     p,
     reasoningEffort
   )
-  const resolvedLive = useAgentGateInboxStore((state) =>
-    selectResolvedLiveForSession(state, p.currentSessionId, 'companion')
-  )
-  useEffect(() => {
-    const liveIds = new Set(
-      listPendingMobileAgentGate(p.currentSessionId ?? undefined).map((item) => item.id)
-    )
-    for (const msg of p.messages ?? []) {
-      for (const request of collectUnresolvedAgentGateRequestsForSurface(msg.parts, 'companion')) {
-        if (!liveIds.has(request.id)) continue
-        useAgentGateInboxStore.getState().upsertAsked(request, { respectTombstone: true })
-      }
-    }
-  }, [p.messages, p.currentSessionId])
-
-  const liveGateParts = useMemo(() => {
-    const visible = visibleAgentGateParts(resolvedLive)
-    if (visible.length === 0) return EMPTY_GATE_PARTS
-    const persisted = new Set<string>()
-    for (const msg of p.messages ?? []) {
-      for (const data of collectAgentGatePartDataForSurface(msg.parts, 'companion')) {
-        persisted.add(data.request.id)
-      }
-    }
-    const filtered = visible.filter((item) => !persisted.has(item.request.id))
-    return filtered.length === 0 ? EMPTY_GATE_PARTS : filtered
-  }, [p.messages, resolvedLive])
+  const liveGateParts = useAgentChatLiveGateParts(p.messages, p.currentSessionId)
 
   const tailLiveStream = useMemo(
     () => ({ ...p.liveStreamProps, gateParts: liveGateParts }),
@@ -160,15 +169,19 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
   const ChatBackgroundWrapper = (
     p.resolvedChatBackgroundUri ? ImageBackground : View
   ) as typeof View
-  const chatBackgroundWrapperProps = p.resolvedChatBackgroundUri
-    ? {
-        source: { uri: p.resolvedChatBackgroundUri },
-        resizeMode: 'cover' as const,
-        imageStyle: styles.backgroundImageInner,
-        blurRadius: p.chatBackgroundBlur,
-        fadeDuration: 0
-      }
-    : {}
+  const chatBackgroundWrapperProps = useMemo(
+    () =>
+      p.resolvedChatBackgroundUri
+        ? {
+            source: { uri: p.resolvedChatBackgroundUri },
+            resizeMode: 'cover' as const,
+            imageStyle: styles.backgroundImageInner,
+            blurRadius: p.chatBackgroundBlur,
+            fadeDuration: 0
+          }
+        : {},
+    [p.resolvedChatBackgroundUri, p.chatBackgroundBlur]
+  )
 
   return (
     <ChatBackgroundWrapper
@@ -216,19 +229,7 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
               keyboardDismissMode="interactive"
               showsVerticalScrollIndicator={false}
               onTouchStart={handleDismissPlusPanel}
-              onLayout={(event) => {
-                const height = Math.ceil(event.nativeEvent.layout.height)
-                if (height > 0) {
-                  p.setListViewportHeight((prev) => (prev === height ? prev : height))
-                }
-                if (!p.layoutReadyRef.current) {
-                  p.layoutReadyRef.current = true
-                  logAgentScrollEvent('layout_viewport_ready', {
-                    messagesCount: p.messages.length,
-                    viewportH: height
-                  })
-                }
-              }}
+              onLayout={handleScrollViewLayout}
               onScroll={p.handleListScroll}
               onScrollBeginDrag={handleListBeginDrag}
               onScrollEndDrag={p.handleScrollEndDrag}
@@ -240,11 +241,7 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
               <Animated.View
                 collapsable={false}
                 style={[p.listKeyboardAnimatedStyle, listRevealAnimatedStyle]}
-                onLayout={(event) => {
-                  const { y, height } = event.nativeEvent.layout
-                  const totalHeight = Math.ceil(y + height)
-                  if (totalHeight > 0) p.handleListIntrinsicContentHeightChange(totalHeight)
-                }}
+                onLayout={handleInnerContentLayout}
               >
                 {p.hasMore && p.showLoadMoreBanner ? (
                   <TouchableOpacity
@@ -252,7 +249,7 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
                       styles.loadMore,
                       { borderColor: p.colors.borderSubtle, backgroundColor: p.colors.bgSurface }
                     ]}
-                    onPress={() => void p.handleLoadMore()}
+                    onPress={handleLoadMorePress}
                     activeOpacity={0.75}
                   >
                     <Text style={[styles.loadMoreText, { color: p.colors.primary }]}>
@@ -273,141 +270,135 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
                   ? p.renderEmptyState(chatBackgroundMetaTone)
                   : null}
 
-                {p.chatRows.map((row) => {
-                  if (row.kind === 'stream-tail' && !p.hasStreamingBody) {
-                    return p.renderStreamingDots(chatBackgroundMetaTone)
+                <AgentPersistedMessages
+                  messages={staticMessageItems}
+                  chatUserProfile={p.chatUserProfile}
+                  chatAiProfile={p.chatAiProfile}
+                  isCompressing={p.isCompressing}
+                  compressionPhase={p.compressionPhase}
+                  compressionTriggerMessageId={
+                    p.isCompressing ? p.compressionTriggerMessageId : null
                   }
+                  compressionText={p.isCompressing ? p.compressionText : ''}
+                  compressionReasoning={p.isCompressing ? p.compressionReasoning : ''}
+                  IDLE_LIVE_COMPRESSION={p.IDLE_LIVE_COMPRESSION}
+                  editingMessageId={p.editingMessageId}
+                  editingRowRef={p.editingRowRef}
+                  ttsPlayingMsgId={p.ttsPlayingMsgId}
+                  chatBackgroundMetaTone={chatBackgroundMetaTone}
+                  hasChatBackground={p.hasChatBackground}
+                  handleRegenerate={p.handleRegenerate}
+                  handleResend={p.handleResend}
+                  handleEditMessage={p.handleEditMessage}
+                  handleSaveAssistantEdit={p.handleSaveAssistantEdit}
+                  handleDeleteMessage={p.handleDeleteMessage}
+                  handleTtsReadAloud={p.handleTtsReadAloud}
+                  handleShowContext={p.handleShowContext}
+                  handleBranch={p.handleBranch}
+                  handleBubbleEditingChange={p.handleBubbleEditingChange}
+                />
 
-                  const item = row.kind === 'message' ? row.item : null
-                  if (!item) {
-                    const tailItem: AgentMessageRowProps['item'] = {
-                      id: LIVE_ASSISTANT_STREAM_KEY,
-                      role: 'assistant',
-                      content: p.streamingText,
-                      reasoning: p.streamingReasoning,
-                      timestamp: streamTailTimestampRef.current
-                    }
-                    return (
-                      <View key={liveAssistantRowKey} collapsable={false} style={styles.bubble}>
-                        <AgentMessageRow
-                          item={tailItem}
-                          chatUserProfile={p.chatUserProfile}
-                          chatAiProfile={p.chatAiProfile}
-                          isLiveCompressionAnchor={false}
-                          liveCompression={p.IDLE_LIVE_COMPRESSION}
-                          liveStream={tailLiveStream}
-                          deferAssistantChrome
-                          onRegenerate={NOOP}
-                          onCopy={NOOP}
-                          onDelete={NOOP}
-                          invertMetaOverBackground={chatBackgroundMetaTone}
-                          hasChatBackground={p.hasChatBackground}
-                          error={p.streamError ?? null}
-                          retryDisabled
-                        />
-                      </View>
-                    )
-                  }
+                {trailingAssistantMessage
+                  ? (() => {
+                      const item = trailingAssistantMessage
+                      const isLiveAssistantRow = p.liveAssistantActive || p.keepLiveRowAfterHold
+                      const rowLiveStream = buildPersistedAssistantRowLiveStream({
+                        isLiveAssistantRow,
+                        isStreaming: p.isStreaming,
+                        isStreamBridgeActive: p.isStreamBridgeActive,
+                        markdownPresentationActive: p.markdownPresentationActive,
+                        bubbleTextStreaming: p.bubbleTextStreaming,
+                        streamingThinkLoading: p.streamingThinkLoading,
+                        streamingText: p.streamingText,
+                        streamingReasoning: p.streamingReasoning,
+                        itemContent: item.content,
+                        itemReasoning: item.reasoning,
+                        liveTimeline: p.liveStreamProps.timeline,
+                        gateParts: liveGateParts,
+                        activeToolDisplayName: p.activeToolDisplayName,
+                        completedTools: p.liveStreamProps.completedTools,
+                        attachments: p.liveStreamProps.attachments,
+                        streamError: p.streamError,
+                        liveStreamError: p.liveStreamProps.error
+                      })
 
-                  const msgWithCompaction: AgentMessageRowProps['item'] = item
-                  const isLiveCompressionAnchor =
-                    (p.compressionPhase === 'auto' || p.compressionPhase === 'manual') &&
-                    p.compressionTriggerMessageId === item.id &&
-                    p.isCompressing
-                  const liveCompression = isLiveCompressionAnchor
-                    ? {
-                        phase: p.compressionPhase,
-                        summary: p.compressionText,
-                        reasoning: p.compressionReasoning,
-                        isActive: p.isCompressing
-                      }
-                    : p.IDLE_LIVE_COMPRESSION
-
-                  const isLastAssistant = item.role === 'assistant' && item.id === p.lastMessage?.id
-                  const isLiveAssistantRow =
-                    isLastAssistant && (p.liveAssistantActive || p.keepLiveRowAfterHold)
-                  const rowKey = isLastAssistant ? liveAssistantRowKey : item.id
-                  const rowLiveStream = buildPersistedAssistantRowLiveStream({
-                    isLiveAssistantRow,
-                    isStreaming: p.isStreaming,
-                    isStreamBridgeActive: p.isStreamBridgeActive,
-                    markdownPresentationActive: p.markdownPresentationActive,
-                    bubbleTextStreaming: p.bubbleTextStreaming,
-                    streamingThinkLoading: p.streamingThinkLoading,
-                    streamingText: p.streamingText,
-                    streamingReasoning: p.streamingReasoning,
-                    itemContent: item.content,
-                    itemReasoning: item.reasoning,
-                    liveTimeline: p.liveStreamProps.timeline,
-                    gateParts: liveGateParts,
-                    activeToolDisplayName: p.activeToolDisplayName,
-                    completedTools: p.liveStreamProps.completedTools,
-                    attachments: p.liveStreamProps.attachments,
-                    streamError: p.streamError,
-                    liveStreamError: p.liveStreamProps.error
-                  })
-
-                  return (
-                    <View
-                      key={rowKey}
-                      ref={item.id === p.editingMessageId ? p.editingRowRef : undefined}
-                      collapsable={
-                        item.id === p.editingMessageId || isLastAssistant || isLiveAssistantRow
-                          ? false
-                          : undefined
-                      }
-                      style={styles.bubble}
-                    >
-                      <AgentMessageRow
-                        item={msgWithCompaction}
-                        chatUserProfile={p.chatUserProfile}
-                        chatAiProfile={p.chatAiProfile}
-                        isLiveCompressionAnchor={isLiveCompressionAnchor}
-                        liveCompression={liveCompression}
-                        liveStream={rowLiveStream}
-                        deferAssistantChrome={isLiveAssistantRow && p.markdownPresentationActive}
-                        onRegenerate={() => p.handleRegenerate(item.id)}
-                        onResend={
-                          item.role === 'user' ? () => void p.handleResend(item.id) : undefined
-                        }
-                        onResendEdit={
-                          item.role === 'user'
-                            ? (content) => p.handleEditMessage(item.id, content)
-                            : undefined
-                        }
-                        onSaveEdit={
-                          item.role === 'assistant'
-                            ? (content) => p.handleSaveAssistantEdit(item.id, content)
-                            : undefined
-                        }
-                        onCopy={() => Clipboard.setStringAsync(item.content)}
-                        onDelete={() => p.handleDeleteMessage(item.id)}
-                        onReadAloud={
-                          item.role === 'assistant'
-                            ? () => p.handleTtsReadAloud(item.content, item.id)
-                            : undefined
-                        }
-                        isTtsPlaying={p.ttsPlayingMsgId === item.id}
-                        onShowContext={() => p.handleShowContext(item)}
-                        onBranch={
-                          item.role === 'assistant' ? () => p.handleBranch(item.id) : undefined
-                        }
-                        onBubbleEditingChange={p.handleBubbleEditingChange}
-                        invertMetaOverBackground={chatBackgroundMetaTone}
-                        hasChatBackground={p.hasChatBackground}
-                        retryDisabled={
-                          isLastAssistant
-                            ? p.isRetryActionBusy ||
+                      return (
+                        <View
+                          key={liveAssistantRowKey}
+                          ref={item.id === p.editingMessageId ? p.editingRowRef : undefined}
+                          collapsable={false}
+                          style={styles.bubble}
+                        >
+                          <AgentMessageRow
+                            item={item}
+                            chatUserProfile={p.chatUserProfile}
+                            chatAiProfile={p.chatAiProfile}
+                            isLiveCompressionAnchor={false}
+                            liveCompression={p.IDLE_LIVE_COMPRESSION}
+                            liveStream={rowLiveStream}
+                            deferAssistantChrome={
+                              isLiveAssistantRow && p.markdownPresentationActive
+                            }
+                            onRegenerate={() => p.handleRegenerate(item.id)}
+                            onSaveEdit={(content) => p.handleSaveAssistantEdit(item.id, content)}
+                            onCopy={() => Clipboard.setStringAsync(item.content)}
+                            onDelete={() => p.handleDeleteMessage(item.id)}
+                            onReadAloud={() => p.handleTtsReadAloud(item.content, item.id)}
+                            isTtsPlaying={p.ttsPlayingMsgId === item.id}
+                            onShowContext={() => p.handleShowContext(item)}
+                            onBranch={() => p.handleBranch(item.id)}
+                            onBubbleEditingChange={p.handleBubbleEditingChange}
+                            invertMetaOverBackground={chatBackgroundMetaTone}
+                            hasChatBackground={p.hasChatBackground}
+                            retryDisabled={
+                              p.isRetryActionBusy ||
                               p.isStreaming ||
                               p.isCompressing ||
                               p.markdownPresentationActive
-                            : false
+                            }
+                            error={p.streamError ?? null}
+                          />
+                        </View>
+                      )
+                    })()
+                  : null}
+
+                {hasStreamTailRow
+                  ? !p.hasStreamingBody
+                    ? p.renderStreamingDots(chatBackgroundMetaTone)
+                    : (() => {
+                        const tailItem: AgentMessageRowProps['item'] = {
+                          id: LIVE_ASSISTANT_STREAM_KEY,
+                          role: 'assistant',
+                          content: p.streamingText,
+                          reasoning: p.streamingReasoning,
+                          timestamp: streamTailTimestampRef.current
                         }
-                        error={isLastAssistant ? (p.streamError ?? null) : null}
-                      />
-                    </View>
-                  )
-                })}
+                        const tailKey = trailingAssistantMessage
+                          ? `${liveAssistantRowKey}:tail`
+                          : liveAssistantRowKey
+                        return (
+                          <View key={tailKey} collapsable={false} style={styles.bubble}>
+                            <AgentMessageRow
+                              item={tailItem}
+                              chatUserProfile={p.chatUserProfile}
+                              chatAiProfile={p.chatAiProfile}
+                              isLiveCompressionAnchor={false}
+                              liveCompression={p.IDLE_LIVE_COMPRESSION}
+                              liveStream={tailLiveStream}
+                              deferAssistantChrome
+                              onRegenerate={NOOP}
+                              onCopy={NOOP}
+                              onDelete={NOOP}
+                              invertMetaOverBackground={chatBackgroundMetaTone}
+                              hasChatBackground={p.hasChatBackground}
+                              error={p.streamError ?? null}
+                              retryDisabled
+                            />
+                          </View>
+                        )
+                      })()
+                  : null}
 
                 {p.listFooter}
               </Animated.View>
@@ -436,7 +427,7 @@ export const AgentChatList = React.memo(function AgentChatList(props: AgentChatL
                 borderColor: p.colors.borderStrong
               }
             ]}
-            onPress={() => p.scrollToBottom(p.flatListRef, true)}
+            onPress={handleScrollToBottomPress}
             accessibilityRole="button"
             accessibilityLabel={p.t('agent.chat.scroll_to_bottom')}
             accessible={scrollButtonVisible}

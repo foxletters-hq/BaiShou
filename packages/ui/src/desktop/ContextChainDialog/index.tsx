@@ -1,6 +1,6 @@
 import i18n from 'i18next'
 import React from 'react'
-import { ListTree } from 'lucide-react'
+import { Check, Copy, ListTree } from 'lucide-react'
 import { withAppContentOverlay } from '../overlay'
 import styles from './ContextChainDialog.module.css'
 import { MockChatMessage } from '@baishou/shared'
@@ -28,6 +28,8 @@ export const ContextChainDialog: React.FC<ContextChainDialogProps> = ({
 }) => {
   const { t } = useTranslation()
   const [selectedMsgIndex, setSelectedMsgIndex] = React.useState<number | null>(null)
+  const [detailCopied, setDetailCopied] = React.useState(false)
+  const detailCopiedTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const [activeTab, setActiveTab] = React.useState<
     'context' | 'compressed' | 'original' | 'prompt'
   >('context')
@@ -36,8 +38,37 @@ export const ContextChainDialog: React.FC<ContextChainDialogProps> = ({
     if (isOpen) {
       setSelectedMsgIndex(null)
       setActiveTab('context')
+      setDetailCopied(false)
     }
   }, [isOpen, message.id])
+
+  React.useEffect(() => {
+    setDetailCopied(false)
+    if (detailCopiedTimerRef.current) {
+      clearTimeout(detailCopiedTimerRef.current)
+      detailCopiedTimerRef.current = null
+    }
+  }, [selectedMsgIndex])
+
+  React.useEffect(
+    () => () => {
+      if (detailCopiedTimerRef.current) clearTimeout(detailCopiedTimerRef.current)
+    },
+    []
+  )
+
+  const handleCopyDetail = React.useCallback((text: string) => {
+    const trimmed = text.trim()
+    if (!trimmed || !navigator?.clipboard?.writeText) return
+    void navigator.clipboard
+      .writeText(trimmed)
+      .then(() => {
+        setDetailCopied(true)
+        if (detailCopiedTimerRef.current) clearTimeout(detailCopiedTimerRef.current)
+        detailCopiedTimerRef.current = setTimeout(() => setDetailCopied(false), 2000)
+      })
+      .catch(() => {})
+  }, [])
 
   if (!isOpen) return null
 
@@ -247,9 +278,32 @@ export const ContextChainDialog: React.FC<ContextChainDialogProps> = ({
                 </span>
                 <span className={styles.detailIndex}>#{selectedMsgIndex + 1}</span>
               </div>
-              <button className={styles.closeBtn} onClick={() => setSelectedMsgIndex(null)}>
-                ×
-              </button>
+              <div className={styles.detailActions}>
+                {contextMessages[selectedMsgIndex].content ? (
+                  <button
+                    type="button"
+                    className={`${styles.copyBtn} ${detailCopied ? styles.copyBtnCopied : ''}`}
+                    onClick={() =>
+                      handleCopyDetail(contextMessages[selectedMsgIndex].content || '')
+                    }
+                    aria-label={
+                      detailCopied ? t('common.copied', '已复制') : t('common.copy', '复制')
+                    }
+                  >
+                    {detailCopied ? (
+                      <Check size={13} aria-hidden />
+                    ) : (
+                      <Copy size={13} aria-hidden />
+                    )}
+                    <span>
+                      {detailCopied ? t('common.copied', '已复制') : t('common.copy', '复制')}
+                    </span>
+                  </button>
+                ) : null}
+                <button className={styles.closeBtn} onClick={() => setSelectedMsgIndex(null)}>
+                  ×
+                </button>
+              </div>
             </div>
             <div
               className={styles.detailContent}

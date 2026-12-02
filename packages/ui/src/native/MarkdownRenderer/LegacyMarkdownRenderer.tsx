@@ -41,6 +41,7 @@ interface LegacyMarkdownBlockProps {
   markdownStyles: ReturnType<typeof buildLegacyMarkdownStyles>
   markdownit: typeof SHARED_MARKDOWN_IT
   variant: NonNullable<MarkdownRendererProps['variant']>
+  selectable?: boolean
   defaultBodyColor: string
   streamingTailFadeChars: number
   keepLastBlockMargin: boolean
@@ -53,6 +54,7 @@ const LegacyMarkdownBlock = React.memo(function LegacyMarkdownBlock({
   markdownStyles,
   markdownit,
   variant,
+  selectable,
   defaultBodyColor,
   streamingTailFadeChars,
   keepLastBlockMargin,
@@ -74,7 +76,7 @@ const LegacyMarkdownBlock = React.memo(function LegacyMarkdownBlock({
   prevTailFadeCharsRef.current = streamingTailFadeChars
   const tailDrainRevision = tailDrainRevisionRef.current
 
-  const cacheScope = `${variant}:${defaultBodyColor}`
+  const cacheScope = `${variant}:${defaultBodyColor}:${selectable === true ? '1' : selectable === false ? '0' : 'u'}`
   const cacheScopeRef = React.useRef(cacheScope)
   const memoizerRef = React.useRef<StreamingElementMemoizer | null>(null)
   const leafCacheRef = React.useRef<StreamingLeafCache | null>(null)
@@ -248,6 +250,7 @@ const LegacyMarkdownBlock = React.memo(function LegacyMarkdownBlock({
         ? buildStreamingMarkdownRules({
             tailFadeCharsRef,
             defaultTextColor: defaultBodyColor,
+            selectable,
             memoizer,
             leafCache,
             revision: tailDrainRevision
@@ -262,7 +265,14 @@ const LegacyMarkdownBlock = React.memo(function LegacyMarkdownBlock({
       ...previewTextRules,
       ...imageRule
     }
-  }, [defaultBodyColor, imageCallbacksRef, keepLastBlockMargin, tailDrainRevision, variant])
+  }, [
+    defaultBodyColor,
+    imageCallbacksRef,
+    keepLastBlockMargin,
+    selectable,
+    tailDrainRevision,
+    variant
+  ])
 
   return (
     <Markdown
@@ -282,6 +292,7 @@ export const LegacyMarkdownRenderer: React.FC<MarkdownRendererProps> = React.mem
     content,
     style,
     variant = 'default',
+    selectable,
     streamingTailFadeChars = 0,
     resolveImageUri,
     loadImageUri,
@@ -359,6 +370,7 @@ export const LegacyMarkdownRenderer: React.FC<MarkdownRendererProps> = React.mem
             markdownStyles={markdownStyles}
             markdownit={SHARED_MARKDOWN_IT}
             variant={variant}
+            selectable={selectable}
             defaultBodyColor={defaultBodyColor}
             streamingTailFadeChars={blockFadeChars ? (blockFadeChars[index] ?? 0) : 0}
             keepLastBlockMargin={index < blocks.length - 1}

@@ -278,7 +278,7 @@ async function reconcileJournalsFtsDriftIfNeeded(
       `DELETE FROM journals_fts WHERE rowid NOT IN (SELECT id FROM journals_index)`
     )
 
-    const BATCH = 200
+    const BATCH = 20
     let lastId = 0
     for (;;) {
       const missingRes = await executeRawSql(
@@ -294,29 +294,55 @@ async function reconcileJournalsFtsDriftIfNeeded(
       const rows = missingRes.rows
       if (rows.length === 0) break
 
-      const placeholders: string[] = []
-      const args: unknown[] = []
+      const entries: Array<{ id: number; content: string; tags: string }> = []
       let maxId = lastId
       for (const row of rows) {
         const id = Number((row as { id?: unknown }).id)
         if (!Number.isInteger(id) || id <= 0) continue
         if (id > maxId) maxId = id
-        placeholders.push('(?, ?, ?)')
-        args.push(
-          id,
-          segmentCJK((row as { raw_content?: string | null }).raw_content),
-          segmentCJK((row as { tags?: string | null }).tags)
-        )
+        try {
+          entries.push({
+            id,
+            content: segmentCJK((row as { raw_content?: string | null }).raw_content),
+            tags: segmentCJK((row as { tags?: string | null }).tags)
+          })
+        } catch (segErr: unknown) {
+          const segMsg = segErr instanceof Error ? segErr.message : String(segErr)
+          logger.warn(`${logPrefix} journals_fts 单条分词跳过 (ID=${id}): ${segMsg}`)
+        }
       }
-      if (placeholders.length > 0) {
-        await executeRawSql(
-          client,
-          `INSERT INTO journals_fts(rowid, content, tags) VALUES ${placeholders.join(', ')}`,
-          args
-        )
+      if (entries.length > 0) {
+        const placeholders = entries.map(() => '(?, ?, ?)')
+        const args: unknown[] = []
+        for (const entry of entries) {
+          args.push(entry.id, entry.content, entry.tags)
+        }
+        try {
+          await executeRawSql(
+            client,
+            `INSERT INTO journals_fts(rowid, content, tags) VALUES ${placeholders.join(', ')}`,
+            args
+          )
+        } catch (batchErr: unknown) {
+          const batchMsg = batchErr instanceof Error ? batchErr.message : String(batchErr)
+          logger.warn(`${logPrefix} journals_fts 批量补齐失败，降级逐条补齐: ${batchMsg}`)
+          for (const entry of entries) {
+            try {
+              await executeRawSql(
+                client,
+                `INSERT INTO journals_fts(rowid, content, tags) VALUES (?, ?, ?)`,
+                [entry.id, entry.content, entry.tags]
+              )
+            } catch (singleErr: unknown) {
+              const singleMsg = singleErr instanceof Error ? singleErr.message : String(singleErr)
+              logger.warn(`${logPrefix} journals_fts 单条补齐跳过 (ID=${entry.id}): ${singleMsg}`)
+            }
+          }
+        }
       }
       if (rows.length < BATCH || maxId <= lastId) break
       lastId = maxId
+      await new Promise((resolve) => setTimeout(resolve, 0))
     }
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)

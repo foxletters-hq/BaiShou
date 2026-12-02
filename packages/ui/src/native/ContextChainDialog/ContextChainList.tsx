@@ -102,6 +102,7 @@ export const ContextChainTextContent: React.FC<ContextChainTextContentProps> = (
 
   return (
     <Text
+      selectable
       style={{
         fontSize: mobileTypography.secondary.fontSize,
         color: colors.textPrimary,
