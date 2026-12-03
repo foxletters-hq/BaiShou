@@ -1,0 +1,17 @@
+{
+  "name": "expo-baishou-server",
+  "version": "1.0.0",
+  "license": "AGPL-3.0-or-later",
+  "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
+  "homepage": "https://foxletters.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foxletters-hq/BaiShou.git",
+    "directory": "apps/mobile/modules/expo-baishou-server"
+  },
+  "main": "index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "expo-modules-core": "*"
+  }
+}

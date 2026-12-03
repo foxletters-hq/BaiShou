@@ -1,0 +1,496 @@
+.pageContainer {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.layerBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  min-width: 0;
+}
+
+.overviewCardInner {
+  padding: var(--spacing-md-plus);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.sectionDivider {
+  border-top: 1px solid var(--border-card);
+  padding-top: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+/* Cloud Avatar & Profile Row (#3) */
+.accountProfileRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.accountProfileLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.cloudAvatarBtn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 34%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.cloudAvatarBtn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.cloudAvatarBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 42%, transparent);
+}
+
+.cloudAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cloudAvatarFallback {
+  font-size: var(--settings-font-section-size);
+  font-weight: 650;
+  color: var(--color-primary);
+  line-height: 1;
+}
+
+.cloudAvatarOverlay {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out-cubic);
+}
+
+.cloudAvatarBtn:hover:not(:disabled) .cloudAvatarOverlay,
+.cloudAvatarOverlayVisible {
+  opacity: 1;
+}
+
+.hiddenFileInput {
+  display: none;
+}
+
+.nicknameEditBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-tertiary, var(--text-secondary));
+  font-size: var(--settings-font-meta-size);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out-cubic),
+    border-color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.nicknameEditBtn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-control);
+}
+
+.nicknameInputBox {
+  flex: 0 1 210px;
+  width: 210px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Membership Identity Plaque (#2 & #25) */
+.memberPlaque {
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md-tight);
+}
+
+.memberPlaqueActive {
+  border-color: color-mix(in srgb, var(--color-primary) 38%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
+}
+
+.memberPlaqueWarn {
+  border-color: color-mix(in srgb, var(--color-warning) 42%, var(--border-control));
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--bg-surface));
+}
+
+.memberPlaqueInfoCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.memberPlaqueTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.memberPlaqueTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.memberPlaqueMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus) var(--spacing-md-tight);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+}
+
+.memberMetaDotItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+/* Quota 2-Column Clean Cards (#4) */
+.quotaHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.quotaMetaGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.quotaCardsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-sm-plus);
+}
+
+@container settings-page-scroll (max-width: 680px) {
+  .quotaCardsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .quotaCardsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quotaMiniCard {
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.quotaMiniTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.quotaMiniTitle {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.quotaTitleWithHelp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.quotaHelpPopup {
+  max-width: 340px;
+}
+
+.quotaHelpBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.quotaHelpTitle {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.quotaHelpLine {
+  color: var(--text-primary);
+}
+
+.quotaHelpRule {
+  margin-top: var(--spacing-2xs);
+  padding-top: var(--spacing-xs-plus);
+  border-top: 1px solid var(--border-muted);
+  color: var(--text-secondary);
+}
+
+.quotaMiniStats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.plansDrawerWrap {
+  border-top: 1px dashed var(--border-card);
+  padding-top: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* Middle Sync Control & E2EE Card */
+.controlSectionStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+}
+
+.controlSwitchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.controlPrimaryBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+  padding-top: var(--spacing-md-tight);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.equalButtonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.equalFlexBtn.equalFlexBtn {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+}
+
+.e2eeStatusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.e2eeTitleCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.e2eeStatusTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.e2eeIconBadge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary) 11%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--border-control));
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Official Contact & Support Footer Card */
+.supportCard {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md) var(--spacing-md-plus);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.supportHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+}
+
+.supportTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-label-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.supportTitleIcon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.supportContactRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.supportChipBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--settings-font-meta-size);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out-cubic),
+    background-color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.supportChipBtn:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 38%, var(--border-control));
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-surface));
+}
+
+.supportChipBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 38%, transparent);
+}
+
+.supportChipLabel {
+  color: var(--text-secondary);
+}
+
+.supportChipValue {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.supportChipCopyIcon {
+  color: var(--text-tertiary, var(--text-secondary));
+  flex-shrink: 0;
+}
+
+.accountDangerFooterRow {
+  border-top: 1px dashed var(--border-subtle);
+  padding-top: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.subtleDangerLinkBtn {
+  background: transparent;
+  border: none;
+  padding: var(--spacing-2xs) var(--spacing-xs);
+  border-radius: var(--radius-xs);
+  color: var(--text-tertiary, var(--text-secondary));
+  font-family: var(--font-family);
+  font-size: var(--settings-font-meta-size);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.subtleDangerLinkBtn:hover {
+  color: var(--color-error);
+  text-decoration: underline;
+}
