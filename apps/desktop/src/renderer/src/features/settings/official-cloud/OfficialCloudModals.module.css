@@ -1,0 +1,464 @@
+.modalShell {
+  border-radius: var(--radius-modal, var(--radius-md));
+}
+
+.modalTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.modalCloseIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-cubic),
+    color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.modalCloseIconBtn:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.modalSegmented {
+  --segmented-pad: var(--spacing-xs);
+  --segmented-btn-height: 30px;
+  --segmented-btn-radius: var(--radius-xs-plus);
+  max-width: 100%;
+}
+
+.modalSegmented button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modalBodyStack,
+.plansModalStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(86vh - 88px);
+}
+
+.modalBodyStack {
+  width: min(520px, 82vw);
+  min-height: 0;
+}
+
+.plansModalStack {
+  width: min(820px, 86vw);
+  overflow-y: auto;
+  padding-right: var(--spacing-2xs);
+}
+
+.faqModalStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  width: min(560px, 84vw);
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(84vh - 88px);
+}
+
+.faqSubtitle {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.faqScrollList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--spacing-xs);
+}
+
+.helpCardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm-plus);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--spacing-xs);
+}
+
+@media (max-width: 640px) {
+  .helpCardsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.faqItemCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-card);
+  background: var(--bg-app);
+}
+
+.faqItemHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.faqItemIconWrap {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.faqItemQuestion {
+  margin: 0;
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.faqItemAnswer {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.plansFaqFooterRow {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.plansFaqFooterBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-family);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out-cubic),
+    border-color var(--duration-fast) var(--ease-out-cubic),
+    background-color var(--duration-fast) var(--ease-out-cubic);
+}
+
+.plansFaqFooterBtn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-surface-high);
+}
+
+.plansFaqFooterBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 38%, transparent);
+}
+
+.plansFaqFooterIcon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.planTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.yearlyBonusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-full);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 600;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.planHumanHint {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.planBenefitsDivider {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--spacing-xs-plus);
+  margin-top: var(--spacing-2xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.planBenefitRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.planBenefitIcon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: var(--spacing-2xs);
+}
+
+.modalFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  padding-top: var(--spacing-sm-plus);
+  border-top: 1px solid var(--border-card);
+  flex-shrink: 0;
+}
+
+.modalScrollList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(52vh, 360px);
+  overflow-y: auto;
+}
+
+.agreementParagraph {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.codeBlock {
+  padding: var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--bg-surface));
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-meta-size);
+  word-break: break-all;
+  color: var(--text-primary);
+  min-height: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.qrBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm-plus);
+  padding: var(--spacing-sm) 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.checkoutOrderCard {
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.checkoutOrderNoLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.inlineLinkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--settings-font-meta-size);
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.inlineLinkBtn:hover {
+  text-decoration: underline;
+}
+
+.qrSvgWrap {
+  width: 196px;
+  height: 196px;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.qrSvgWrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.guideList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--bg-surface));
+}
+
+.guideItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.guideBadgeNum {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface));
+  color: var(--color-primary);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.guideTextCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.guideTitle {
+  font-size: var(--settings-font-label-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.guideDesc {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.keyBusyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm-plus);
+  width: min(440px, 80vw);
+  padding: var(--spacing-xl) var(--spacing-md);
+  text-align: center;
+}
+
+.keyBusySpinnerRing {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.keyBusySpinnerIcon {
+  animation: keyBusySpin 0.9s linear infinite;
+}
+
+.keyBusyTitle {
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.keyBusyDesc {
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 340px;
+}
+
+@keyframes keyBusySpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

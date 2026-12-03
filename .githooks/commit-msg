@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+
+node scripts/check-privacy-leak.mjs --commit-msg "$1"

@@ -1,0 +1,85 @@
+白守（BaiShou）
+Copyright (C) 2026 郑州市金水区狐信网络科技工作室 (Foxletters).
+
+本仓库客户端与核心源代码（不含 `website/` 子目录、下文「第三方组件」与「项目自有美术与角色资产」）在
+GNU Affero General Public License v3.0 或更高版本（AGPL-3.0-or-later）下发布，完整许可条文见仓库根目录 LICENSE；
+官网与帮助文档中心（`website/` 子目录）源代码独立在 MIT License 下发布，详见 [../website/LICENSE](../website/LICENSE) 与 [../website/COPYRIGHT](../website/COPYRIGHT)。
+
+---
+
+## 权利人与托管方（Copyright Holder）
+
+| 项目             | 内容                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| 法律主体         | 郑州市金水区狐信网络科技工作室（个体工商户）及其经营者                                       |
+| 统一社会信用代码 | 92410105MAKMWQ1PX9                                                                           |
+| 品牌与简称       | 狐信科技、狐信、Foxletters                                                                   |
+| GitHub           | 组织 [foxletters-hq](https://github.com/foxletters-hq)；维护者账号 [Anson-Trio](https://github.com/Anson-Trio) |
+| 联系邮箱         | ansontrio1004@gmail.com                                                                      |
+| 仓库地址         | https://github.com/foxletters-hq/BaiShou                                                     |
+
+本目录各文件中的「权利人」「项目方」「托管方」，均指上表中的法律主体。
+「狐信科技」「狐信」「Foxletters」为权利人对外使用的简称与品牌名称；`Anson-Trio`、`foxletters-hq` 为权利人在 GitHub 上使用的账号与组织名称。本项目实行开放源码、单一作者独立维护模式，不接收外部代码贡献，全部自有源代码的完整著作权归权利人独立享有。
+
+---
+
+## 源代码文件头
+
+如需在源文件中标注版权与许可证标识符，格式如下：
+
+```text
+Copyright (C) 2026 郑州市金水区狐信网络科技工作室 (Foxletters).
+SPDX-License-Identifier: AGPL-3.0-or-later
+```
+
+TypeScript / JavaScript 示例：
+
+```typescript
+/**
+ * Copyright (C) 2026 郑州市金水区狐信网络科技工作室 (Foxletters).
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+```
+
+---
+
+## 第三方组件
+
+以下路径包含独立许可的第三方资源，其版权与许可按各自原始协议执行：
+
+| 路径                              | 许可                        |
+| --------------------------------- | --------------------------- |
+| `packages/ui/src/assets/mood/`    | MIT（Microsoft Corporation）|
+| `packages/ui/src/assets/weather/` | 见该目录 LICENSE            |
+| `apps/desktop/inno-languages/`    | Inno Setup 多语言社区翻译包 |
+| `website/public/vendor/`          | MIT（raindrop-fx 等，见目录内 LICENSE 文件） |
+
+---
+
+## 项目自有美术与角色资产
+
+以下路径中的官方美术资产，著作权归权利人所有，**不在 AGPL 或 MIT 许可范围内**：
+
+| 路径                                               | 内容                                |
+| -------------------------------------------------- | ----------------------------------- |
+| `Latte/assets/`                                    | 看板娘 Latte 三视图、立绘、头像、横幅 |
+| `packages/shared/assets/images/assistant-presets/` | Latte 预设头像                      |
+| `packages/shared/assets/images/`（其余图片）       | 应用图标、品牌图、看板娘立绘、版本横幅 |
+| `website/public/assets/images/`                    | 官网专属背景、看板娘与角色立绘头像、品牌图标 |
+
+使用范围、非商业二次创作规则、Fork 再分发处理方式与商业授权，见 [LICENSE-ASSETS.md](./LICENSE-ASSETS.md)。
+
+---
+
+## 商标
+
+「白守」「狐信」已由权利人向国家知识产权局提交商标注册申请，处于审查阶段；
+「BaiShou」及项目图标为权利人在先使用的未注册商标。
+AGPL 许可仅授予源代码使用权，不授予任何商标使用权。详见 [TRADEMARK.md](./TRADEMARK.md)。
+
+---
+
+## 商业授权
+
+若您希望在 AGPLv3 义务范围之外使用本软件（例如闭源集成、专有网络服务部署等），请联系权利人洽谈书面商业许可。详见 [LICENSE-STRATEGY.md](./LICENSE-STRATEGY.md)。

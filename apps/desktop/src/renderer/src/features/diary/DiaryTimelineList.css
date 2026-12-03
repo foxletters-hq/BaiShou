@@ -1,0 +1,185 @@
+/* =========================================================
+   紧凑时间轴列表视图样式（DiaryTimelineList）
+   单屏可高密度扫读 10～12 篇日记
+   ========================================================= */
+
+.diary-timeline-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-xl);
+  background-color: transparent;
+}
+
+.diary-timeline-surface {
+  max-width: 1600px;
+  margin: 0 auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.diary-timeline-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: 58px;
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  cursor: pointer;
+  background-color: var(--bg-surface);
+  transition: background-color var(--duration-fast) ease;
+  outline: none;
+}
+
+.diary-timeline-row + .diary-timeline-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.diary-timeline-row:hover,
+.diary-timeline-row:focus-visible,
+.diary-timeline-row:focus-within {
+  background-color: var(--bg-surface-high);
+}
+
+/* 左侧：等宽日号 + 星期 + 跨月徽章 + 收藏星标 */
+.diary-timeline-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 96px;
+  flex-shrink: 0;
+}
+
+.diary-timeline-day {
+  font-size: var(--ui-display-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1;
+  min-width: 28px;
+}
+
+.diary-timeline-weekday-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.diary-timeline-weekday {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.diary-timeline-yearmonth {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.diary-timeline-fav-slot {
+  width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 中部：无框天气心情 + 时间段胶囊 + 单行正文摘要 + 柔和标签 */
+.diary-timeline-middle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.diary-timeline-mood-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.diary-timeline-slots-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  height: 22px;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+  background-color: var(--bg-surface-normal);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.diary-timeline-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-fs-lg);
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.diary-timeline-summary--empty {
+  color: var(--text-tertiary);
+}
+
+.diary-timeline-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.diary-timeline-row:hover .diary-timeline-tags .diary-card-tag:not(.diary-card-tag-overflow) {
+  border-color: color-mix(in srgb, var(--border-control) 60%, var(--border-strong));
+}
+
+/* 右侧：媒体附件角标 + 等宽字数 + 悬停编辑/删除图标 */
+.diary-timeline-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+.diary-timeline-word-count {
+  min-width: 56px;
+  text-align: right;
+  font-size: var(--ui-fs-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.diary-timeline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.diary-timeline-row:hover .diary-timeline-actions,
+.diary-timeline-row:focus-within .diary-timeline-actions {
+  opacity: 1;
+  pointer-events: auto;
+}

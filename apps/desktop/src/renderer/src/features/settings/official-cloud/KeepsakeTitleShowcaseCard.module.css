@@ -1,0 +1,150 @@
+/* Permanent Title Showcase Card */
+.titleShowcaseCard {
+  --title-atmo: var(--season-amber-ticket-bg);
+  --title-border: var(--season-amber-border);
+  --title-accent: var(--season-amber-text);
+  --title-dot: var(--season-amber-icon);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-paper-card);
+  transition:
+    border-color var(--duration-fast) var(--ease-out-cubic),
+    box-shadow var(--duration-fast) var(--ease-out-cubic);
+}
+
+.titlePure {
+  --title-atmo: var(--season-pure-ticket-bg);
+  --title-border: var(--season-pure-border);
+  --title-accent: var(--season-pure-text);
+  --title-dot: var(--season-pure-icon);
+}
+
+.titleSakura {
+  --title-atmo: var(--season-sakura-ticket-bg);
+  --title-border: var(--season-sakura-border);
+  --title-accent: var(--season-sakura-text);
+  --title-dot: var(--season-sakura-icon);
+}
+
+.titleBreeze {
+  --title-atmo: var(--season-breeze-ticket-bg);
+  --title-border: var(--season-breeze-border);
+  --title-accent: var(--season-breeze-text);
+  --title-dot: var(--season-breeze-icon);
+}
+
+.titleAmber {
+  --title-atmo: var(--season-amber-ticket-bg);
+  --title-border: var(--season-amber-border);
+  --title-accent: var(--season-amber-text);
+  --title-dot: var(--season-amber-icon);
+}
+
+.titleSerene {
+  --title-atmo: var(--season-serene-ticket-bg);
+  --title-border: var(--season-serene-border);
+  --title-accent: var(--season-serene-text);
+  --title-dot: var(--season-serene-icon);
+}
+
+.titleShowcaseEquipped {
+  border-color: var(--title-border);
+  box-shadow:
+    inset 0 2px 0 var(--title-dot),
+    var(--shadow-paper-card);
+}
+
+.titleCardTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+}
+
+.titleSeriesGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.titleSeriesLabel {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--title-accent);
+}
+
+.equippedStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 38%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.equippedStatusDot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+.permanentTag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+  border: 1px solid var(--keepsake-bookplate-border);
+  background: var(--keepsake-leather-soft-bg);
+  color: var(--keepsake-leather-text);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.titlePedestal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--title-border);
+  background: var(--title-atmo);
+  box-shadow: var(--keepsake-pedestal-shadow);
+}
+
+.titleDesc {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.titleCardFooterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.titleMeta {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
