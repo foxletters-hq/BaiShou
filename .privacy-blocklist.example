@@ -1,0 +1,11 @@
+# 白守本地私有隐私黑名单模板（请复制为同级 `.privacy-blocklist.local` 后填写）
+#
+# 注意：
+#   1. `.privacy-blocklist.local` 已被 .gitignore 强制忽略，绝不会被提交或打包。
+#   2. 每行写一个禁入关键词（不区分大小写，至少 2 个字符），以 `#` 开头为注释。
+#   3. 建议填入你本人的真实姓名、常用个人网名、私人邮箱前缀、本机设备名、私有域名等。
+#
+# 示例（请勿直接把真实信息填在当前 .example 文件中）：
+# YourRealName
+# your-private-email-prefix
+# YOUR-DESKTOP-HOSTNAME

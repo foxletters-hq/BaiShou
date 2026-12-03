@@ -1,0 +1,245 @@
+.modalContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: min(600px, 86vw);
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(86vh - 88px);
+}
+
+/* Ex Libris Bookplate — 温润皮革棕 / 焦糖书脊棕扉页藏书票 */
+.exLibrisCard {
+  position: relative;
+  padding: var(--spacing-xs-plus);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--keepsake-bookplate-border);
+  background: var(--keepsake-bookplate-bg);
+  box-shadow: var(--shadow-paper-card);
+}
+
+.exLibrisInnerFrame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--keepsake-bookplate-inner);
+}
+
+.cornerOrnament {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: var(--keepsake-bookplate-corner);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.cornerTl {
+  top: 4px;
+  left: 4px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.cornerTr {
+  top: 4px;
+  right: 4px;
+  border-width: 1.5px 1.5px 0 0;
+}
+
+.cornerBl {
+  bottom: 4px;
+  left: 4px;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+.cornerBr {
+  bottom: 4px;
+  right: 4px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.exLibrisCrestRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  color: var(--keepsake-leather-accent);
+}
+
+.exLibrisCrestLine {
+  width: 18px;
+  height: 1px;
+  background: var(--keepsake-bookplate-inner);
+}
+
+.exLibrisCrestText {
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--keepsake-leather-text);
+  text-transform: uppercase;
+}
+
+.exLibrisMainRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.exLibrisTitle {
+  margin: 0;
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.exLibrisColophonRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.exLibrisDotSep {
+  width: 3.5px;
+  height: 3.5px;
+  transform: rotate(45deg);
+  background: var(--keepsake-leather-accent);
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.tabRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.scrollArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(54vh, 430px);
+  overflow-y: auto;
+  padding-right: var(--spacing-xs);
+}
+
+/* Handcrafted Blank Ticket Stub Empty State */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-md);
+  border-radius: var(--radius-card);
+  border: 1px dashed var(--keepsake-bookplate-border);
+  background: var(--keepsake-bookplate-bg);
+}
+
+.emptyTicketArtwork {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 132px;
+  height: 52px;
+  padding: 0 var(--spacing-md-snug);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--keepsake-leather-accent);
+  background: var(--bg-surface);
+  color: var(--keepsake-leather-accent);
+  opacity: 0.85;
+}
+
+.emptyTicketNotchLeft,
+.emptyTicketNotchRight {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  border: 1px dashed var(--keepsake-leather-accent);
+  background: var(--bg-surface-paper);
+  transform: translateY(-50%);
+}
+
+.emptyTicketNotchLeft {
+  left: -6px;
+}
+
+.emptyTicketNotchRight {
+  right: -6px;
+}
+
+.emptyTicketStampCircle {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  border: 1px dashed var(--keepsake-leather-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.emptyHint {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.errorBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-control);
+  background: var(--bg-app);
+}
+
+.paginationBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+  border-top: 1px dashed var(--border-muted);
+  flex-shrink: 0;
+}
+
+.paginationInfo {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

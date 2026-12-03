@@ -1,0 +1,164 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm);
+  background-color: transparent;
+  min-height: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-lg);
+}
+
+.title {
+  font-size: var(--icon-fs-lg);
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-3xl) 0;
+  margin: auto;
+  color: var(--text-secondary);
+}
+
+.emptyIcon {
+  font-size: var(--icon-fs-3xl);
+  opacity: 0.4;
+  margin-bottom: var(--spacing-md);
+}
+
+.emptyText {
+  font-size: var(--ui-fs-xl);
+  margin-bottom: var(--spacing-md);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: all var(--duration-swift);
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.dragHandle {
+  cursor: grab;
+  color: var(--text-secondary);
+  opacity: 0.5;
+  margin-right: var(--spacing-md-tight);
+  display: flex;
+  align-items: center;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--icon-fs-lg);
+  margin-right: var(--spacing-md);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contentRow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-wrap: wrap;
+}
+
+.nameText {
+  font-size: var(--content-font-size-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.descText {
+  font-size: var(--ui-fs-md);
+  color: var(--text-secondary);
+  margin-top: var(--spacing-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  margin-top: var(--spacing-xs);
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-left: var(--spacing-md);
+}
+
+.actionBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--duration-swift);
+}
+
+.actionBtn:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.actionBtn.active {
+  color: var(--color-primary);
+}

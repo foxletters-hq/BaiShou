@@ -1,0 +1,414 @@
+.tmModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  width: min(680px, 86vw);
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(86vh - 88px);
+}
+
+.titleLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.titleRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-shrink: 0;
+}
+
+.helpTooltipBox {
+  max-width: 380px;
+  white-space: pre-line;
+  line-height: 1.6;
+  font-size: var(--settings-font-meta-size);
+}
+
+.refreshBtn.refreshBtn {
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  font-size: var(--settings-font-meta-size);
+}
+
+.scrollArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--spacing-2xs);
+}
+
+.centerStateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xl) var(--spacing-md);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-control);
+  background: var(--bg-app);
+}
+
+.spinIcon {
+  color: var(--color-primary);
+  animation: tmSpin 0.9s linear infinite;
+}
+
+@keyframes tmSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.emptyTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.emptyDesc {
+  max-width: 460px;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Vault Selector & Filter Bar */
+.topFilterBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  padding-bottom: var(--spacing-md-tight);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.sectionTitle {
+  font-size: var(--settings-font-label-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sectionMeta {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.deletedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  padding: 0 var(--spacing-xs-plus);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-error) 12%, var(--bg-surface));
+  color: var(--color-error);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Month Calendar */
+.calendarPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-card);
+  background: var(--bg-app);
+}
+
+.calendarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.monthNavBtn.monthNavBtn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.monthTitleWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.monthTitleIcon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.weekHeaderGrid,
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--spacing-xs);
+}
+
+.weekLabel {
+  text-align: center;
+  padding: var(--spacing-2xs) 0;
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.dayEmptySlot,
+.dayStaticCell {
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2xs);
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: var(--settings-font-desc-size);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.dayRecordBtn.dayRecordBtn {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2xs);
+  border-radius: var(--radius-sm);
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+
+.dayRecordActive.dayRecordActive {
+  background: var(--color-primary-light);
+  border-color: color-mix(in srgb, var(--color-primary) 65%, var(--border-control));
+  color: var(--color-primary);
+}
+
+.dayRecordActive.dayRecordActive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--bg-surface));
+  border-color: var(--color-primary);
+}
+
+.dayRecordDeleted.dayRecordDeleted {
+  background: color-mix(in srgb, var(--color-error) 11%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--color-error) 55%, var(--border-control));
+  color: var(--color-error);
+}
+
+.dayRecordDeleted.dayRecordDeleted:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 18%, var(--bg-surface));
+  border-color: var(--color-error);
+}
+
+.dayDot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.dayDotActive {
+  background: var(--color-primary);
+}
+
+.dayDotDeleted {
+  background: var(--color-error);
+}
+
+.calendarFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.legendGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-md-tight);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+/* Deleted & Undated Entry List */
+.entryListSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.entryListStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+}
+
+.entryRowBtn.entryRowBtn {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  border: 1px solid var(--border-control);
+  text-align: left;
+  box-shadow: none;
+}
+
+.entryRowBtn.entryRowBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.entryRowDeleted.entryRowDeleted {
+  border-color: color-mix(in srgb, var(--color-error) 42%, var(--border-control));
+}
+
+.entryRowMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.entryTitleLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.entryTitleText {
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.entryMetaLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm-plus);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceTagInline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.sourceTagCloud {
+  color: var(--color-primary);
+}
+
+.sourceTagLocal {
+  color: var(--text-secondary);
+}
+
+.chevronMuted {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.footerDetailStack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+
+.footerProtectedHint {
+  width: 100%;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.footerActionsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.footerGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.dangerBtn.dangerBtn:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-error) 45%, var(--border-control));
+  color: var(--color-error);
+}
+
+.dangerBtn.dangerBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 10%, var(--bg-surface));
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
