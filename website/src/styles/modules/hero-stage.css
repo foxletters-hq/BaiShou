@@ -1,0 +1,219 @@
+/* ========================================
+   首屏右侧：立体错层悬浮记忆剧场主窗体
+   ======================================== */
+
+.hero-visual {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.hero-stage {
+  position: relative;
+  width: 100%;
+}
+
+.hero-workbench {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 24px;
+  box-shadow: var(--icon-shadow);
+}
+
+.hero-workbench:hover {
+  transform: none;
+  box-shadow: var(--icon-shadow);
+}
+
+.hero-wb-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 24px 13px;
+}
+
+.hero-wb-window-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-stage-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-stage-dots span {
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 9999px;
+  background: var(--accent-border-hover);
+}
+
+.hero-stage-dots span:first-child {
+  background: var(--accent);
+}
+
+.hero-wb-e2ee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.hero-wb-e2ee-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #4ade80;
+  box-shadow: 0 0 9px rgba(74, 222, 128, 0.85);
+}
+
+.hero-wb-divider {
+  position: relative;
+  z-index: 1;
+  height: 1px;
+  background: var(--hairline-fade);
+}
+
+.hero-wb-stream {
+  position: relative;
+  z-index: 1;
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.hero-wb-user {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 11px 16px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface-elevated-strong);
+  border: 1px solid var(--accent-border);
+  color: var(--text-heading);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.62;
+}
+
+.hero-wb-trace-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  padding-left: 8px;
+  font-size: 13.2px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.hero-wb-trace-beacon {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: tracePulse 2.4s ease-in-out infinite;
+}
+
+@keyframes tracePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.hero-wb-trace-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-wb-trace-sep {
+  color: var(--text-muted);
+}
+
+.hero-wb-reply {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 13px;
+  align-items: flex-start;
+  padding: 15px 17px;
+  border-radius: 18px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent-border);
+}
+
+.hero-wb-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.hero-wb-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(232, 176, 104, 0.55),
+    0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.hero-wb-online {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #4ade80;
+  box-shadow: 0 0 0 2px var(--void-light);
+}
+
+.hero-wb-reply-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-wb-reply-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.hero-wb-reply-meta strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.hero-wb-reply-meta span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.hero-wb-reply-body p {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--text-primary);
+}

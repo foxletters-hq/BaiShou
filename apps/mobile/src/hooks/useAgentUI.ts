@@ -1,0 +1,120 @@
+import { useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { formatRecallDiaryDate, formatRecallTimestamp } from '@baishou/shared'
+import { useBaishou } from '../providers/BaishouProvider'
+import { useNativeToast } from '@baishou/ui/native'
+import type { RecallItem } from '@baishou/ui/native'
+
+export function useAgentUI() {
+  const { t } = useTranslation()
+  const { services } = useBaishou()
+  const toast = useNativeToast()
+
+  const [showShortcutSheet, setShowShortcutSheet] = useState(false)
+  const [showRecallSheet, setShowRecallSheet] = useState(false)
+  const [recallItems, setRecallItems] = useState<RecallItem[]>([])
+  const [isSearchingRecall, setIsSearchingRecall] = useState(false)
+  const [recallSearchMode, setRecallSearchMode] = useState<'semantic' | 'text'>('semantic')
+
+  const handleRecallSearch = useCallback(
+    async (query: string, tab: 'diary' | 'memory', mode?: 'semantic' | 'text') => {
+      if (!services) return
+      setIsSearchingRecall(true)
+      try {
+        if (tab === 'diary') {
+          const dbEntries = await services.diaryService.search(query)
+          if (dbEntries) {
+            setRecallItems(
+              dbEntries.map((d) => {
+                const entry = d as unknown as {
+                  id: string | number
+                  title?: string
+                  preview?: string
+                  snippet?: string
+                  content?: string
+                  date?: Date | string | number
+                  updatedAt?: Date | string | number
+                }
+                const formattedDate = formatRecallDiaryDate(entry.date ?? entry.updatedAt)
+                const previewText =
+                  typeof entry.preview === 'string' && entry.preview.trim()
+                    ? entry.preview
+                    : typeof entry.snippet === 'string' && entry.snippet.trim()
+                      ? entry.snippet
+                      : typeof entry.content === 'string'
+                        ? entry.content.substring(0, 120)
+                        : ''
+                const rawTitle =
+                  typeof entry.title === 'string' && entry.title.trim() ? entry.title : ''
+                return {
+                  id: String(entry.id),
+                  type: 'diary' as const,
+                  title: rawTitle || formattedDate || t('common.untitled', '无标题'),
+                  snippet: previewText,
+                  date: formattedDate
+                }
+              })
+            )
+          } else {
+            setRecallItems([])
+          }
+          return
+        }
+
+        const trimmed = query.trim()
+        if (!trimmed) {
+          setRecallItems([])
+          return
+        }
+
+        const searchMode = mode || recallSearchMode
+        const res = await services.ragService.queryEntries({
+          keyword: trimmed,
+          limit: 50,
+          mode: searchMode
+        })
+
+        setRecallItems(
+          res.entries.map((row) => ({
+            id: String(row.embeddingId ?? row.sourceId ?? row.id),
+            type: 'memory' as const,
+            title: t('agent.recall.memory', '记忆'),
+            snippet: String(row.text ?? '').substring(0, 150),
+            date: row.createdAt ? formatRecallTimestamp(Number(row.createdAt)) : '',
+            similarity: typeof row.similarity === 'number' ? row.similarity : undefined
+          }))
+        )
+      } catch (err) {
+        console.error('[AgentUI] Search fail:', err)
+        if (err instanceof Error && err.message.includes('timed out')) {
+          toast.showWarning(t('agent.recall.search_timeout', '语义搜索超时，请稍后重试'))
+        }
+        setRecallItems([])
+      } finally {
+        setIsSearchingRecall(false)
+      }
+    },
+    [services, t, recallSearchMode, toast]
+  )
+
+  const toggleRecallSearchMode = useCallback(() => {
+    setRecallSearchMode((prev) => (prev === 'semantic' ? 'text' : 'semantic'))
+  }, [])
+
+  const handleInjectRecall = useCallback((_items: RecallItem[]) => {
+    setShowRecallSheet(false)
+  }, [])
+
+  return {
+    showShortcutSheet,
+    showRecallSheet,
+    recallItems,
+    isSearchingRecall,
+    setShowShortcutSheet,
+    setShowRecallSheet,
+    handleRecallSearch,
+    handleInjectRecall,
+    recallSearchMode,
+    toggleRecallSearchMode
+  }
+}

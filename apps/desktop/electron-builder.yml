@@ -1,0 +1,99 @@
+appId: com.baishou.baishou
+productName: 白守
+electronVersion: 41.1.1
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # 严禁将任何本机用户数据、SQLite 数据库、密钥或日志打入安装包
+  - '!**/baishou-data/**'
+  - '!**/vault_registry.json'
+  - '!**/baishou_agent.db*'
+  - '!**/*.db'
+  - '!**/*.db-shm'
+  - '!**/*.db-wal'
+  - '!**/*.sqlite*'
+  - '!**/.privacy-blocklist.local'
+  - '!**/.env'
+  - '!**/.env.*'
+  # 排除根目录与非 node_modules 业务目录中的私钥与证书，同时完整保留 node_modules/dugite 内置 Git 的 SSL CA 根证书（对齐 verify-desktop-pack.mjs:245）
+  - '!*.{pem,key}'
+  - '!{out,resources,build}/**/*.{pem,key}'
+  - '!@(!(node_modules))/**/*.{pem,key}'
+  - '!**/*.p12'
+  - '!**/*.pfx'
+  - '!**/*.keystore'
+  - '!**/*.jks'
+  - '!**/logs/**'
+  - '!**/*.log'
+  # 避免把历史打包目录递归打进 app.asar（曾导致安装包膨胀到 600MB+）
+  - '!dist/**'
+  - '!dist-*/**'
+  - '!.turbo/**'
+  - '!{detect-debug.log,eslint-report.json,setup.iss}'
+  - '!*.tsbuildinfo'
+  - '!{vitest.config.mts,vitest.setup.ts}'
+  - '!inno-languages/**'
+  - '!scripts/**'
+  # 剔除体积巨大的 sourcemap、旧版冗余 pdf.js、C 源码与非 woff2 冗余字体
+  - '!**/*.map'
+  - '!out/renderer/assets/*.woff'
+  - '!node_modules/pdf-parse/lib/pdf.js/{v1.9.426,v1.10.88,v2.0.550}/**'
+  - '!node_modules/pdfjs-dist/{build,web}/**'
+  - '!node_modules/pdfjs-dist/legacy/web/**'
+  - '!node_modules/better-sqlite3/{deps,src}/**'
+asarUnpack:
+  - resources/**
+  - '**/*.node'
+  - node_modules/better-sqlite3/**
+  - node_modules/sqlite-vec/**
+  - node_modules/sqlite-vec-*/**
+  - node_modules/dugite/**
+extraResources:
+  - from: resources/database
+    to: database
+win:
+  executableName: BaiShou
+  icon: resources/icon.png
+  electronLanguages:
+    - en-US
+    - en-GB
+    - zh-CN
+    - zh-TW
+    - ja
+# 正式 Windows 安装包由 setup.iss + scripts/build-inno.mjs 生成（build:win）。
+# 下方 nsis 仅在使用 electron-builder --win 时生效，日常发布不经过此路径。
+nsis:
+  artifactName: BaiShou-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  notarize: false
+dmg:
+  artifactName: BaiShou-${version}.${ext}
+linux:
+  target:
+    - AppImage
+  maintainer: Foxletters <ansontrio1004@gmail.com>
+  category: Utility
+appImage:
+  artifactName: BaiShou-${version}.${ext}
+npmRebuild: true
+# 供 electron-updater 识别更新源；构建时由 scripts/electron-builder.mjs 默认 --publish never，不在此发 Release。
+publish:
+  provider: github
+  owner: foxletters-hq
+  repo: BaiShou
+  releaseType: release

@@ -1,0 +1,111 @@
+diff --git a/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt b/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
+index c65b510..5bf8cb9 100644
+--- a/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
++++ b/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
+@@ -123,19 +123,30 @@ class ExpoFetchModule : Module() {
+           requestInit: NativeRequestInit,
+           requestBody: ByteArray?,
+           promise: Promise ->
+-        request.start(client, url, requestInit, requestBody)
++        val settled = java.util.concurrent.atomic.AtomicBoolean(false)
+         request.response.waitForStates(
+           listOf(
+             ResponseState.RESPONSE_RECEIVED,
++            ResponseState.BODY_COMPLETED,
+             ResponseState.ERROR_RECEIVED
+           )
+         ) { state ->
+-          if (state == ResponseState.RESPONSE_RECEIVED) {
++          if (!settled.compareAndSet(false, true)) {
++            return@waitForStates
++          }
++          if (state == ResponseState.RESPONSE_RECEIVED || state == ResponseState.BODY_COMPLETED) {
+             promise.resolve()
+           } else if (state == ResponseState.ERROR_RECEIVED) {
+             promise.reject(request.response.error?.toCodedException() ?: FetchUnknownException())
+           }
+         }
++        try {
++          request.start(client, url, requestInit, requestBody)
++        } catch (e: Throwable) {
++          if (settled.compareAndSet(false, true)) {
++            throw e
++          }
++        }
+       }
+ 
+       AsyncFunction("cancel") { request: NativeRequest ->
+diff --git a/android/src/main/java/expo/modules/fetch/NativeResponse.kt b/android/src/main/java/expo/modules/fetch/NativeResponse.kt
+index 02f053e..22dc7bf 100644
+--- a/android/src/main/java/expo/modules/fetch/NativeResponse.kt
++++ b/android/src/main/java/expo/modules/fetch/NativeResponse.kt
+@@ -18,17 +18,35 @@ import java.io.IOException
+ internal class NativeResponse(appContext: AppContext, private val coroutineScope: CoroutineScope) :
+   SharedObject(appContext), Callback {
+   val sink = ResponseSink()
++  private data class StateWaiter(
++    val states: List<ResponseState>,
++    val callback: (ResponseState) -> Unit
++  )
++
+   private var state: ResponseState = ResponseState.INITIALIZED
+     get() = synchronized(this) { field }
+     private set(value) {
++      val toInvoke = mutableListOf<(ResponseState) -> Unit>()
+       synchronized(this) {
+         field = value
++        val iter = stateWaiters.iterator()
++        while (iter.hasNext()) {
++          val waiter = iter.next()
++          if (waiter.states.contains(value)) {
++            toInvoke.add(waiter.callback)
++            iter.remove()
++          }
++        }
+       }
+-      coroutineScope.launch {
+-        this@NativeResponse.stateChangeOnceListeners.removeAll { it(value) }
++      if (toInvoke.isNotEmpty()) {
++        coroutineScope.launch {
++          for (cb in toInvoke) {
++            cb(value)
++          }
++        }
+       }
+     }
+-  private val stateChangeOnceListeners: MutableList<StateChangeListener> = mutableListOf()
++  private val stateWaiters: MutableList<StateWaiter> = mutableListOf()
+ 
+   var responseInit: NativeResponseInit? = null
+     private set
+@@ -83,16 +101,16 @@ internal class NativeResponse(appContext: AppContext, private val coroutineScope
+   }
+ 
+   fun waitForStates(states: List<ResponseState>, callback: (ResponseState) -> Unit) {
+-    if (states.contains(state)) {
+-      callback(state)
+-      return
+-    }
+-    stateChangeOnceListeners.add { newState ->
+-      if (states.contains(newState)) {
+-        callback(newState)
+-        return@add true
++    val matchedState: ResponseState? = synchronized(this) {
++      if (states.contains(state)) {
++        state
++      } else {
++        stateWaiters.add(StateWaiter(states, callback))
++        null
+       }
+-      return@add false
++    }
++    if (matchedState != null) {
++      callback(matchedState)
+     }
+   }
+ 
+@@ -217,4 +235,3 @@ internal class NativeResponse(appContext: AppContext, private val coroutineScope
+   }
+ }
+ 
+-private typealias StateChangeListener = (ResponseState) -> Boolean
