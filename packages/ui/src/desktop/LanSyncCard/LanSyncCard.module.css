@@ -1,0 +1,325 @@
+/* =========================================================
+   局域网传输卡片样式 — 雷达扫描动效为特殊视觉元素
+   ========================================================= */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background-color: transparent;
+  border-radius: inherit;
+}
+
+.refreshBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: var(--icon-fs-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  transition: background var(--duration-swift);
+  padding: 0;
+}
+
+.refreshBtn:hover {
+  background: var(--bg-surface-high);
+}
+
+/* 雷达扫描区域 */
+.radarZone {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 十字准线背景 */
+.radarCross {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0.1;
+  background:
+    linear-gradient(
+      to right,
+      transparent 49.8%,
+      var(--color-primary) 49.8%,
+      var(--color-primary) 50.2%,
+      transparent 50.2%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 49.8%,
+      var(--color-primary) 49.8%,
+      var(--color-primary) 50.2%,
+      transparent 50.2%
+    );
+}
+
+/* 雷达扫描旋转 — 特殊视觉效果，持续时间不受 0.2s 限制 */
+.radarSweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200vmax;
+  height: 200vmax;
+  transform-origin: center;
+  margin-top: -100vmax;
+  margin-left: -100vmax;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 80%,
+    var(--color-primary-light) 90%,
+    var(--color-primary) 100%
+  );
+  animation: radarSpin 8s linear infinite;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+@keyframes radarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 雷达波纹容器 */
+.radarRings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* 雷达扩散波纹 — 特殊视觉效果 */
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  box-shadow: 0 0 8px rgba(var(--color-primary-rgb), 0.2);
+  opacity: 0;
+  animation: radarWave 6s infinite ease-out;
+}
+
+.ring1 {
+  animation-delay: 0s;
+}
+.ring2 {
+  animation-delay: 2s;
+}
+.ring3 {
+  animation-delay: 4s;
+}
+
+@keyframes radarWave {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 0.5;
+  }
+  100% {
+    width: 150vmax;
+    height: 150vmax;
+    opacity: 0;
+  }
+}
+
+/* 雷达中心核心 */
+.radarCore {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: var(--shadow-glow);
+}
+
+.coreIcon {
+  font-size: var(--icon-fs-lg);
+  color: var(--text-on-primary);
+}
+
+.corePulse {
+  animation: coreThrob 2.5s infinite ease-in-out;
+}
+
+@keyframes coreThrob {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 4px rgba(var(--color-primary-rgb), 0.1);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 10px rgba(var(--color-primary-rgb), 0.15);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 4px rgba(var(--color-primary-rgb), 0.1);
+  }
+}
+
+/* 扫描提示区域 */
+.scanHintWrapper {
+  position: absolute;
+  bottom: 80px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.scanTitle {
+  font-size: var(--icon-fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.scanSubtitle {
+  font-size: var(--ui-fs-lg);
+  color: var(--text-tertiary);
+}
+
+/* 设备气泡 */
+.deviceBubble {
+  position: absolute;
+  background: var(--bg-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-sm) var(--spacing-sm-plus);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  cursor: pointer;
+  z-index: 20;
+  box-shadow: var(--shadow-md);
+  animation: floatBubble 4s infinite ease-in-out alternate;
+  transition: all var(--duration-fast) var(--ease-in-out);
+  overflow: hidden;
+}
+
+@keyframes floatBubble {
+  to {
+    transform: translateY(-10px);
+  }
+  from {
+    transform: translateY(10px);
+  }
+}
+
+.deviceBubble:hover {
+  transform: scale(1.05) translateY(0);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-glow);
+  animation-play-state: paused;
+}
+
+.bubbleSending {
+  border-color: var(--color-warning);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+  animation: none;
+  transform: scale(1.05);
+}
+
+.bubbleIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.bubbleInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.bubbleName {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bubbleIp {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  font-family: var(--font-family-mono);
+  margin-top: var(--spacing-2xs);
+}
+
+/* 发送覆盖按钮 */
+.sendOverlayBtn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  opacity: 0;
+  transition:
+    opacity var(--duration-swift),
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deviceBubble:hover .sendOverlayBtn {
+  opacity: 1;
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.sendOverlayBtn:disabled {
+  background: var(--color-warning);
+  border-color: var(--color-warning);
+  color: var(--text-on-primary);
+  opacity: 1;
+  cursor: not-allowed;
+}

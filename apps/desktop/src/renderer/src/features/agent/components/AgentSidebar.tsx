@@ -1,0 +1,162 @@
+import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { SessionData } from '@baishou/ui'
+import { AgentSidebarHeader, CurrentAssistantSlot } from './AgentSidebarHeader'
+import { AgentSessionList } from './AgentSessionList'
+import styles from './AgentSidebar.module.css'
+
+export interface AgentAssistant {
+  id: string
+  name: string
+  description?: string
+  avatarPath?: string
+  emoji?: string
+  assistantKind?: 'companion' | 'work'
+}
+
+export interface AgentSidebarProps {
+  currentAssistant?: AgentAssistant
+  sessions: SessionData[]
+  isLoading?: boolean
+  selectedSessionId?: string
+  searchQuery?: string
+  hasMore?: boolean
+  isLoadingMore?: boolean
+  scrollKey?: number
+  pinnedAssistants?: AgentAssistant[]
+  onSearchQueryChanged: (q: string) => void
+  onLoadMore?: () => void
+  onSessionSelected: (id: string) => void
+  onNewSession: (assistantId?: string) => void
+  onAssistantSwitched: (assistant: AgentAssistant) => void
+  onPinSession?: (id: string) => void
+  onDeleteSession?: (id: string) => void
+  onRenameSession?: (id: string) => void
+  onBatchDelete?: (ids: string[]) => void
+  onShowPicker?: () => void
+  isCollapsed?: boolean
+}
+
+export const AgentSidebar: React.FC<AgentSidebarProps> = ({
+  currentAssistant,
+  sessions,
+  isLoading = false,
+  selectedSessionId,
+  searchQuery = '',
+  pinnedAssistants = [],
+  onSearchQueryChanged,
+  onSessionSelected,
+  onNewSession,
+  onAssistantSwitched,
+  onPinSession,
+  onDeleteSession,
+  onRenameSession,
+  onBatchDelete,
+  onShowPicker,
+  hasMore,
+  isLoadingMore = false,
+  scrollKey,
+  onLoadMore,
+  isCollapsed = false
+}) => {
+  const { t } = useTranslation()
+  const [isMultiSelect, setIsMultiSelect] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  const handleCheckChanged = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds)
+    if (checked) next.add(id)
+    else next.delete(id)
+    setSelectedIds(next)
+  }
+
+  const handleBatchDelete = () => {
+    if (selectedIds.size > 0 && onBatchDelete) {
+      onBatchDelete(Array.from(selectedIds))
+      setIsMultiSelect(false)
+      setSelectedIds(new Set())
+    }
+  }
+
+  const toggleMultiSelect = () => {
+    setIsMultiSelect((prev) => !prev)
+    setSelectedIds(new Set())
+  }
+
+  return (
+    <div className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''}`}>
+      <div className={styles.sidebarInner}>
+        <CurrentAssistantSlot
+          currentAssistant={currentAssistant}
+          onShowPicker={onShowPicker}
+          onAssistantSwitched={onAssistantSwitched}
+          wrapperClassName={styles.sidebarTopAssistant}
+        />
+
+        <div className={styles.sidebarContent}>
+          <div className={styles.fixedHeaderArea}>
+            <AgentSidebarHeader
+              pinnedAssistants={pinnedAssistants}
+              searchQuery={searchQuery}
+              hasSessions={sessions.length > 0}
+              isMultiSelect={isMultiSelect}
+              onSearchQueryChanged={onSearchQueryChanged}
+              onNewSession={onNewSession}
+              onAssistantSwitched={onAssistantSwitched}
+              onToggleMultiSelect={toggleMultiSelect}
+              currentAssistantId={currentAssistant?.id}
+            />
+          </div>
+
+          <div style={{ height: 8, flexShrink: 0 }} />
+
+          {/* 可滚动历史对话区 */}
+          <AgentSessionList
+            sessions={sessions}
+            isLoading={isLoading}
+            searchQuery={searchQuery}
+            selectedSessionId={selectedSessionId}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            scrollKey={scrollKey}
+            isMultiSelect={isMultiSelect}
+            selectedIds={selectedIds}
+            onLoadMore={onLoadMore}
+            onSessionSelected={onSessionSelected}
+            onCheckChanged={handleCheckChanged}
+            onPinSession={onPinSession}
+            onDeleteSession={onDeleteSession}
+            onRenameSession={onRenameSession}
+          />
+
+          {/* ─── 固定底部区（批量删除操作栏） ─── */}
+          <div className={styles.bottomArea}>
+            {isMultiSelect && sessions.length > 0 && (
+              <div className={styles.batchBar}>
+                <button
+                  className={styles.selectAllBtn}
+                  onClick={() => {
+                    if (selectedIds.size === sessions.length) setSelectedIds(new Set())
+                    else setSelectedIds(new Set(sessions.map((s) => s.id)))
+                  }}
+                >
+                  {selectedIds.size === sessions.length
+                    ? t('agent.chat.cancel_select_all', '取消全选')
+                    : t('agent.chat.select_all', '全选')}
+                </button>
+                <div style={{ flex: 1 }} />
+                <button
+                  className={styles.batchDeleteBtn}
+                  disabled={selectedIds.size === 0}
+                  onClick={handleBatchDelete}
+                >
+                  {t('common.delete', '删除')} ({selectedIds.size})
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

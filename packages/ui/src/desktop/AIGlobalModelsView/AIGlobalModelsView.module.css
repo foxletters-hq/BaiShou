@@ -1,0 +1,298 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--bg-app);
+}
+
+.headerRow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--settings-page-header-height, 64px);
+  padding: 0 var(--spacing-xl);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 10;
+}
+
+.title {
+  font-size: var(--settings-font-page-title-size);
+  font-weight: var(--settings-font-page-title-weight);
+  line-height: 28px;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.scrollArea {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--settings-page-scroll-padding-top, 88px) var(--spacing-xl) var(--spacing-2xl)
+    var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.scrollArea::-webkit-scrollbar {
+  width: 10px;
+}
+.scrollArea::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.6);
+  border-radius: var(--radius-xs);
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+}
+
+/* 滚动区已建立 settings-page-scroll。64rem 约三张 18rem 卡 + 间距，全屏能进三列，卡片不会过窄。 */
+@container settings-page-scroll (min-width: 64rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(18rem, 1fr));
+  }
+}
+
+@container settings-page-scroll (max-width: 36rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.routingCard {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  transition: all var(--duration-swift) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.routingCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+  border-color: var(--border-muted);
+}
+
+.routeHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  margin-bottom: var(--spacing-md-plus);
+}
+
+.routeIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-control);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.routeName {
+  font-size: var(--settings-font-shell-title-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.routeDesc {
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-top: auto;
+}
+
+.selectorBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+}
+
+.selectorBtn:hover {
+  border-color: var(--border-control);
+}
+
+.selectorBtnReadonly {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.selectorBtnReadonly:hover {
+  border-color: var(--border-control);
+}
+
+.placeholderText {
+  color: var(--text-tertiary);
+  font-size: var(--settings-font-row-size);
+}
+
+.selectedValueInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  min-width: 0;
+  flex: 1;
+}
+
+.selectedProviderIcon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border-card, var(--border-muted));
+  color: var(--text-secondary);
+  overflow: hidden;
+}
+
+.selectedProviderIcon img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.selectedModelName {
+  min-width: 0;
+  word-break: break-word;
+  line-height: 1.4;
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.selectedEffort {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.selectorTrailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+.selectorFollowingBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-normal);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dropdownIcon {
+  font-size: var(--icon-fs-xs);
+  color: var(--text-tertiary);
+}
+
+.titleTooltip {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--spacing-xs-plus);
+  cursor: pointer;
+}
+
+.scopeBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+}
+
+.scopeBarTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.scopeHint {
+  margin: 0;
+  font-size: var(--ui-fs-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.routeStatusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+  min-height: 28px;
+}
+
+.statusBadgeOverridden {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.statusBadgeInherited {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-normal);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.embeddingLockedNote {
+  margin: 0;
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

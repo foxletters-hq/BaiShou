@@ -1,0 +1,215 @@
+.wrapper {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-family);
+}
+
+.triggerBtn {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: 0 var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  /* 原生 button 默认系统字体，须显式指定，否则与「写日记」等控件字面不一致 */
+  font-family: var(--font-family);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  box-shadow: none;
+}
+
+.triggerBtn:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.placeholderText {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  color: var(--text-primary);
+}
+
+.yearText,
+.monthText {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  color: inherit;
+}
+
+.icon {
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.flexBaseline {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  background-color: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modalContent {
+  width: 420px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-modal);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  padding: var(--spacing-lg);
+  overflow: hidden;
+}
+
+/* Two Pane Layout */
+.twoPaneContainer {
+  display: flex;
+  height: 260px;
+  gap: var(--spacing-lg);
+}
+
+.yearPane {
+  width: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  overflow-y: auto;
+  padding-right: var(--spacing-sm);
+  border-right: 1px solid var(--border-muted);
+}
+
+.yearPane::-webkit-scrollbar {
+  width: 10px;
+}
+.yearPane::-webkit-scrollbar-thumb {
+  background: var(--border-muted);
+  border-radius: var(--radius-xs);
+}
+
+.monthPane {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+  align-content: start;
+}
+
+.paneItem {
+  padding: var(--spacing-sm) 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+  text-align: center;
+}
+
+.paneItem:hover {
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-primary);
+}
+
+.paneItemActive {
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.paneItemSelected {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.monthBtn {
+  padding: var(--spacing-sm-plus) 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  border: none;
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+}
+
+.monthBtn:hover {
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-primary);
+}
+
+.monthBtnSelected {
+  background: var(--color-primary) !important;
+  color: var(--text-on-primary) !important;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.monthBtnCurrent {
+  color: var(--color-primary);
+  font-weight: 600;
+  border: 1px solid var(--color-primary);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border-muted);
+  margin: var(--spacing-md) 0;
+}
+
+/* Footer Actions */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+.actionBtnSecondary,
+.actionBtnPrimary {
+  flex: 1;
+  padding: var(--spacing-sm) 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.actionBtnSecondary:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.actionBtnPrimary:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}

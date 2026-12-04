@@ -1,0 +1,62 @@
+.section {
+  width: 100%;
+}
+
+.hint {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--ui-fs-md);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+}
+
+.kindCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 100%;
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.kindCard + .kindCard {
+  border-top: 1px solid var(--border-muted);
+}
+
+.kindCard:hover {
+  background: var(--bg-surface-high);
+}
+
+.kindCardActive {
+  background: var(--bg-surface-high);
+}
+
+.kindCardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+}
+
+.kindCardActive .kindCardTitle {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.kindCardHint {
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}

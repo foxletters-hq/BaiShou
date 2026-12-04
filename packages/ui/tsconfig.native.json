@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/native",
+    "rootDir": "src",
+    "composite": true,
+    "jsx": "react-native",
+    "lib": ["ES2022"],
+    "types": ["react-native"],
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "strictNullChecks": false
+  },
+  "include": ["src/native/**/*", "src/agent-gate/**/*", "src/theme/**/*", "src/shared/**/*"],
+  "exclude": ["src/desktop/**/*"]
+}
