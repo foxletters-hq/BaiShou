@@ -1,0 +1,53 @@
+.color-picker-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.color-presets {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.color-preset-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--duration-swift) ease;
+}
+
+.color-preset-btn:hover {
+  transform: scale(1.1);
+}
+
+.color-preset-btn.selected {
+  border-color: var(--text-primary);
+  transform: scale(1.1);
+}
+
+.color-custom {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: var(--bg-surface-highlight);
+  padding: var(--spacing-xs) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+}
+
+.color-input {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+}
+
+.color-hex {
+  font-size: var(--ui-fs-md);
+  font-family: var(--font-family-mono);
+  color: var(--text-primary);
+}

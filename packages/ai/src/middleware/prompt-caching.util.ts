@@ -1,0 +1,355 @@
+import type { ModelMessage, SystemModelMessage } from 'ai'
+import type { CachingStrategyResult, PromptCachingContext } from './prompt-caching.types'
+
+/** Anthropic / Bedrock 单请求最多 4 个 cache 断点 */
+export const ANTHROPIC_BREAKPOINT_CAP = 4
+
+/**
+ * 多厂商 inline cache 标记 — 同时注入各 SDK 命名空间，由实际 Provider 读取对应键。
+ */
+export const INLINE_CACHE_PROVIDER_OPTIONS: Record<string, Record<string, unknown>> = {
+  anthropic: { cacheControl: { type: 'ephemeral' } },
+  openrouter: { cacheControl: { type: 'ephemeral' } },
+  bedrock: { cachePoint: { type: 'default' } },
+  openaiCompatible: { cache_control: { type: 'ephemeral' } },
+  alibaba: { cacheControl: { type: 'ephemeral' } }
+}
+
+const CLAUDE_MODEL_RE = /claude|anthropic/i
+
+export function isClaudeModel(modelId?: string | null): boolean {
+  if (!modelId) return false
+  return CLAUDE_MODEL_RE.test(modelId)
+}
+
+export function normalizePromptCacheKey(sessionId: string): string {
+  const trimmed = sessionId.replace(/^ses_/, '').trim()
+  if (!trimmed) return sessionId
+  return trimmed.length > 64 ? trimmed.slice(0, 64) : trimmed
+}
+
+export function resolveCachingStrategy(ctx: PromptCachingContext): CachingStrategyResult {
+  if (ctx.cachePolicy === 'none') {
+    return { inlineMarkers: false, promptCacheKey: false }
+  }
+
+  const type = (ctx.providerType || 'openai').toLowerCase()
+  const model = ctx.modelId || ''
+
+  if (type === 'anthropic') {
+    return { inlineMarkers: true, promptCacheKey: false }
+  }
+
+  if (type === 'gemini') {
+    return { inlineMarkers: false, promptCacheKey: false }
+  }
+
+  if (type === 'vertexai') {
+    if (isClaudeModel(model)) {
+      return { inlineMarkers: true, promptCacheKey: false }
+    }
+    return { inlineMarkers: false, promptCacheKey: false }
+  }
+
+  if (isClaudeModel(model)) {
+    return { inlineMarkers: true, promptCacheKey: Boolean(ctx.sessionId) }
+  }
+
+  return { inlineMarkers: false, promptCacheKey: Boolean(ctx.sessionId) }
+}
+
+export function mergeProviderOptions(
+  existing: Record<string, unknown> | undefined,
+  patch: Record<string, unknown>
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...(existing ?? {}) }
+  for (const [key, value] of Object.entries(patch)) {
+    const prev = result[key]
+    if (prev && typeof prev === 'object' && !Array.isArray(prev) && typeof value === 'object') {
+      result[key] = { ...(prev as Record<string, unknown>), ...(value as Record<string, unknown>) }
+    } else {
+      result[key] = value
+    }
+  }
+  return result
+}
+
+function hasInlineCacheMarker(providerOptions: Record<string, unknown> | undefined): boolean {
+  if (!providerOptions) return false
+  return Object.keys(INLINE_CACHE_PROVIDER_OPTIONS).some((key) => key in providerOptions)
+}
+
+function messageHasInlineCache(msg: ModelMessage): boolean {
+  const existing = (msg as { providerOptions?: Record<string, unknown> }).providerOptions
+  if (hasInlineCacheMarker(existing)) return true
+  const content = (msg as { content?: unknown }).content
+  if (Array.isArray(content) && content.length > 0) {
+    const lastPart = content[content.length - 1] as
+      | { providerOptions?: Record<string, unknown> }
+      | undefined
+    if (hasInlineCacheMarker(lastPart?.providerOptions)) return true
+  }
+  return false
+}
+
+function shouldUseMessageLevelCacheOptions(ctx: PromptCachingContext): boolean {
+  const type = (ctx.providerType || '').toLowerCase()
+  return type === 'anthropic' || (type === 'vertexai' && isClaudeModel(ctx.modelId))
+}
+
+function markMessageWithCache(msg: ModelMessage, ctx: PromptCachingContext): ModelMessage {
+  const existing = (msg as { providerOptions?: Record<string, unknown> }).providerOptions
+  if (hasInlineCacheMarker(existing)) return msg
+
+  if (shouldUseMessageLevelCacheOptions(ctx)) {
+    return {
+      ...msg,
+      providerOptions: mergeProviderOptions(existing, INLINE_CACHE_PROVIDER_OPTIONS)
+    } as ModelMessage
+  }
+
+  const content = (msg as { content?: unknown }).content
+  if (!Array.isArray(content) || content.length === 0) {
+    return {
+      ...msg,
+      providerOptions: mergeProviderOptions(existing, INLINE_CACHE_PROVIDER_OPTIONS)
+    } as ModelMessage
+  }
+
+  const lastIdx = content.length - 1
+  let partChanged = false
+  const nextContent = content.map((part, i) => {
+    if (i !== lastIdx) return part
+    if (
+      typeof part === 'object' &&
+      part !== null &&
+      'type' in part &&
+      ((part as { type?: string }).type === 'tool-approval-request' ||
+        (part as { type?: string }).type === 'tool-approval-response')
+    ) {
+      return part
+    }
+    const partOpts = (part as { providerOptions?: Record<string, unknown> }).providerOptions
+    if (hasInlineCacheMarker(partOpts)) return part
+    partChanged = true
+    return {
+      ...part,
+      providerOptions: mergeProviderOptions(partOpts, INLINE_CACHE_PROVIDER_OPTIONS)
+    }
+  })
+
+  if (!partChanged) return msg
+  return { ...msg, content: nextContent } as ModelMessage
+}
+
+function lastIndexWhere(
+  messages: ModelMessage[],
+  predicate: (msg: ModelMessage) => boolean,
+  beforeIndex = messages.length
+): number {
+  for (let i = Math.min(messages.length - 1, beforeIndex - 1); i >= 0; i--) {
+    const msg = messages[i]
+    if (msg && predicate(msg)) return i
+  }
+  return -1
+}
+
+/** 单次请求中最多为多少条 system 消息打缓存断点（主 system + 压缩摘要 system），预留预算给 tools 与尾部消息 */
+const MAX_SYSTEM_MESSAGE_BREAKPOINTS = 2
+
+/**
+ * 按 agent 循环最优策略注入断点：
+ * 1. system（主 system 与压缩摘要，最多 2 个）；
+ * 2. 尾部消息（Step 1 为最新 user；多步工具循环 Step 2+ 为最新 tool 结果，避免后续步重复计费大段工具结果）；
+ * 3. 若尾部是 tool 且预算扣除后仍富余（> 1，为 tools 至少预留 1 个断点），同时为上一轮锚点（上一条 tool 或 user）补断点。
+ * tools 断点在 applyInlineCacheMarkersToTools 中处理。
+ */
+export function applyInlineCacheMarkersToMessages(
+  messages: ModelMessage[],
+  ctx: PromptCachingContext,
+  breakpointBudget: { remaining: number }
+): ModelMessage[] {
+  if (messages.length === 0 || breakpointBudget.remaining <= 0) return messages
+
+  let next = messages
+  let systemBreakpointsUsed = 0
+
+  const markAt = (idx: number): void => {
+    const target = next[idx]
+    if (!target || breakpointBudget.remaining <= 0) return
+    if (messageHasInlineCache(target)) {
+      breakpointBudget.remaining = Math.max(0, breakpointBudget.remaining - 1)
+      return
+    }
+    const marked = markMessageWithCache(target, ctx)
+    if (marked !== target) {
+      if (next === messages) next = messages.slice()
+      next[idx] = marked
+      breakpointBudget.remaining -= 1
+    }
+  }
+
+  for (let i = 0; i < next.length; i++) {
+    if (next[i]?.role !== 'system') continue
+    if (systemBreakpointsUsed >= MAX_SYSTEM_MESSAGE_BREAKPOINTS) break
+
+    if (messageHasInlineCache(next[i]!)) {
+      breakpointBudget.remaining = Math.max(0, breakpointBudget.remaining - 1)
+      systemBreakpointsUsed += 1
+      continue
+    }
+
+    if (breakpointBudget.remaining <= 0) break
+    const marked = markMessageWithCache(next[i]!, ctx)
+    if (marked !== next[i]) {
+      if (next === messages) next = messages.slice()
+      next[i] = marked
+      breakpointBudget.remaining -= 1
+      systemBreakpointsUsed += 1
+    }
+  }
+
+  const tailIdx = lastIndexWhere(next, (m) => m.role !== 'system')
+  if (tailIdx >= 0 && breakpointBudget.remaining > 0) {
+    markAt(tailIdx)
+
+    // 多步工具循环（尾部为 tool）：若仍有余量（保留至少 1 个预算给 tools），同步锚定上一个 user/tool 断点以稳命中上一步前缀
+    if (next[tailIdx]?.role === 'tool' && breakpointBudget.remaining > 1) {
+      const prevAnchorIdx = lastIndexWhere(
+        next,
+        (m) => m.role === 'tool' || m.role === 'user',
+        tailIdx
+      )
+      if (prevAnchorIdx >= 0) {
+        markAt(prevAnchorIdx)
+      }
+    }
+  }
+
+  return next
+}
+
+export function applyInlineCacheMarkersToSystem(
+  system: unknown,
+  _ctx: PromptCachingContext
+): unknown {
+  if (system == null) return system
+
+  if (typeof system === 'string') {
+    return {
+      role: 'system',
+      content: system,
+      providerOptions: { ...INLINE_CACHE_PROVIDER_OPTIONS }
+    }
+  }
+
+  if (Array.isArray(system)) {
+    if (system.length === 0) return system
+    const last = system.length - 1
+    return system.map((part, i) => {
+      if (i !== last) return part
+      if (typeof part === 'string') {
+        return { type: 'text', text: part, providerOptions: { ...INLINE_CACHE_PROVIDER_OPTIONS } }
+      }
+      if (typeof part === 'object' && part !== null) {
+        const p = part as { providerOptions?: Record<string, unknown> }
+        if (hasInlineCacheMarker(p.providerOptions)) return part
+        return {
+          ...p,
+          providerOptions: mergeProviderOptions(p.providerOptions, INLINE_CACHE_PROVIDER_OPTIONS)
+        }
+      }
+      return part
+    })
+  }
+
+  if (typeof system === 'object' && system !== null) {
+    const sys = system as { providerOptions?: Record<string, unknown>; content?: unknown }
+    if (hasInlineCacheMarker(sys.providerOptions)) return system
+    return {
+      ...sys,
+      providerOptions: mergeProviderOptions(sys.providerOptions, INLINE_CACHE_PROVIDER_OPTIONS)
+    }
+  }
+
+  return system
+}
+
+export function applyInlineCacheMarkersToTools(
+  tools: unknown,
+  _ctx: PromptCachingContext,
+  breakpointBudget: { remaining: number }
+): unknown {
+  if (!tools || breakpointBudget.remaining <= 0) return tools
+
+  if (Array.isArray(tools)) {
+    if (tools.length === 0) return tools
+    const last = tools.length - 1
+    return tools.map((tool, i) => {
+      if (i !== last) return tool
+      const t = tool as { providerOptions?: Record<string, unknown> }
+      if (hasInlineCacheMarker(t.providerOptions)) return tool
+      breakpointBudget.remaining -= 1
+      return {
+        ...tool,
+        providerOptions: mergeProviderOptions(t.providerOptions, INLINE_CACHE_PROVIDER_OPTIONS)
+      }
+    })
+  }
+
+  if (typeof tools === 'object') {
+    const entries = Object.entries(tools as Record<string, unknown>)
+    if (entries.length === 0) return tools
+    const lastKey = entries[entries.length - 1]![0]
+    const lastTool = entries[entries.length - 1]![1] as {
+      providerOptions?: Record<string, unknown>
+    }
+    if (hasInlineCacheMarker(lastTool?.providerOptions)) return tools
+    breakpointBudget.remaining -= 1
+    return {
+      ...(tools as Record<string, unknown>),
+      [lastKey]: {
+        ...lastTool,
+        providerOptions: mergeProviderOptions(
+          lastTool?.providerOptions,
+          INLINE_CACHE_PROVIDER_OPTIONS
+        )
+      }
+    }
+  }
+
+  return tools
+}
+
+/**
+ * 构造请求级 prompt cache 选项：
+ * 仅向官方 OpenAI（openai 命名空间）与 OpenRouter 注入 cache key；
+ * 严禁向通用 openaiCompatible 注入 prompt_cache_key（DeepSeek 等服务自动缓存，而第三方网关/Ollama/vLLM 遇未知字段会 400）。
+ */
+export function buildPromptCacheProviderOptions(
+  ctx: PromptCachingContext,
+  cacheKey: string
+): Record<string, Record<string, unknown>> {
+  const type = (ctx.providerType || '').toLowerCase()
+  const options: Record<string, Record<string, unknown>> = {
+    openai: {
+      promptCacheKey: cacheKey,
+      store: false
+    }
+  }
+
+  if (type === 'openrouter') {
+    options.openrouter = { prompt_cache_key: cacheKey }
+  }
+
+  return options
+}
+
+export function buildCachedSystemForStream(
+  systemPrompt: string,
+  ctx: PromptCachingContext
+): string | SystemModelMessage {
+  const strategy = resolveCachingStrategy(ctx)
+  if (!strategy.inlineMarkers) return systemPrompt
+  return applyInlineCacheMarkersToSystem(systemPrompt, ctx) as SystemModelMessage
+}

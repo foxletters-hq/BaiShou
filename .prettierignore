@@ -1,0 +1,28 @@
+node_modules
+out
+dist
+build
+pnpm-lock.yaml
+package-lock.json
+*.db
+.turbo
+.vscode
+**/.temp-*/**
+apps/desktop/default/**
+apps/mobile/android/**
+apps/mobile/.expo/**
+apps/mobile/expo-env.d.ts
+apps/mobile/uniwind-types.d.ts
+# CI / 本地构建产物（gitignored 但仍可能落在工作区）
+apps/mobile/assets/diary-editor/**
+release/**
+coverage/**
+**/*.bundle
+.lint-count-*.json
+# 图标元数据：438 KB 纯数据，重排会产生上万行无意义 diff
+packages/ui/src/desktop/DeveloperOptionsView/lucide-icon-meta.json
+# 思考强度快照：pnpm sync 生成，避免和 Prettier 互相覆盖
+packages/shared/src/data/reasoning-models.snapshot.generated.ts
+# 官网独立工程与构建配置（独立 workspace）
+website/**
+

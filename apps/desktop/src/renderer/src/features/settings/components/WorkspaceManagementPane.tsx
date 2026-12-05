@@ -1,0 +1,374 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Button,
+  Input,
+  Pagination,
+  useDialog,
+  useToast,
+  validateWorkspaceName,
+  type VaultInfo
+} from '@baishou/ui'
+import { formatIncrementalSyncPlanBytes } from '@baishou/shared'
+import './ManagementPane.css'
+import { useSettingsScopeNavigation } from '../hooks/useSettingsScopeNavigation'
+import { switchActiveVault } from '../../../lib/vault-runtime.util'
+import { ArrowLeft } from 'lucide-react'
+
+const PAGE_SIZE = 10
+
+function formatLastAccessed(value: Date | string | undefined, fallback: string): string {
+  if (!value) return fallback
+  try {
+    const d = typeof value === 'string' ? new Date(value) : value
+    return d.toLocaleString().split('.')[0].replace('T', ' ')
+  } catch {
+    return fallback
+  }
+}
+
+function toTimestamp(value: Date | string | undefined): number {
+  if (!value) return 0
+  try {
+    return (typeof value === 'string' ? new Date(value) : value).getTime()
+  } catch {
+    return 0
+  }
+}
+
+export const WorkspaceManagementPane: React.FC = () => {
+  const { t } = useTranslation()
+  const settingsNav = useSettingsScopeNavigation()
+  const dialog = useDialog()
+  const toast = useToast()
+
+  const [vaults, setVaults] = useState<VaultInfo[]>([])
+  const [activeVault, setActiveVault] = useState<VaultInfo | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const loadVaults = useCallback(async () => {
+    try {
+      const [vList, active] = await Promise.all([
+        (window as any).api?.vault?.list(),
+        (window as any).api?.vault?.getActive()
+      ])
+      if (vList) setVaults(vList)
+      setActiveVault(active ?? null)
+    } catch (e) {
+      console.warn('Load vaults failed', e)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadVaults()
+    const unsubRegistry = (window as any).api?.vault?.onRegistryUpdated?.(() => {
+      void loadVaults()
+    })
+    const unsubMutation = (window as any).api?.cache?.onDomainMutation?.(
+      (event: { domain?: string; action?: string }) => {
+        if (event.domain === 'vault' && event.action === 'switch') {
+          void loadVaults()
+        }
+      }
+    )
+    return () => {
+      unsubRegistry?.()
+      unsubMutation?.()
+    }
+  }, [loadVaults])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery])
+
+  const filteredVaults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const sorted = [...vaults].sort(
+      (a, b) => toTimestamp(b.lastAccessedAt) - toTimestamp(a.lastAccessedAt)
+    )
+    if (!q) return sorted
+    return sorted.filter((v) => v.name.toLowerCase().includes(q))
+  }, [vaults, searchQuery])
+
+  const totalPages = Math.max(1, Math.ceil(filteredVaults.length / PAGE_SIZE))
+  const safePage = Math.min(currentPage, totalPages)
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages)
+  }, [currentPage, totalPages])
+
+  const pagedVaults = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE
+    return filteredVaults.slice(start, start + PAGE_SIZE)
+  }, [filteredVaults, safePage])
+
+  const showPagination = filteredVaults.length > 0
+
+  const handleCreate = async () => {
+    const name = await dialog.prompt(t('workspace.new_name', '小窝名称'), '')
+    if (name === null) return
+    const validation = validateWorkspaceName(
+      name,
+      vaults.map((vault) => vault.name)
+    )
+    if (!validation.ok) {
+      const message =
+        validation.reason === 'duplicate'
+          ? t('workspace.name_exists', '已经有同名小窝啦，换一个名字试试。')
+          : t('workspace.name_invalid', '小窝名称不能包含特殊字符，且不能以点号结尾。')
+      toast.showWarning(message)
+      return
+    }
+    try {
+      await (window as any).api?.vault?.createDialog(validation.name)
+      await loadVaults()
+      toast.showSuccess(t('common.save_success'))
+    } catch {
+      toast.showError(t('workspace.create_failed', '创建失败'))
+    }
+  }
+
+  const handleSwitch = async (name: string) => {
+    if (activeVault?.name === name) return
+    try {
+      await switchActiveVault(name)
+      await loadVaults()
+    } catch {
+      toast.showError(t('common.errors.save_failed'))
+    }
+  }
+
+  const handleRename = async (vault: VaultInfo) => {
+    const name = await dialog.prompt(
+      t('workspace.rename_prompt', '将「{{name}}」重命名为：', { name: vault.name }),
+      vault.name
+    )
+    if (name === null) return
+    const validation = validateWorkspaceName(
+      name,
+      vaults.map((v) => v.name).filter((n) => n !== vault.name)
+    )
+    if (!validation.ok) {
+      const message =
+        validation.reason === 'duplicate'
+          ? t('workspace.name_exists', '已经有同名小窝啦，换一个名字试试。')
+          : t('workspace.name_invalid', '小窝名称不能包含特殊字符，且不能以点号结尾。')
+      toast.showWarning(message)
+      return
+    }
+    if (validation.name === vault.name) return
+
+    let bytesLabel = t('workspace.rename_bytes_unknown', '该小窝的全部文件')
+    try {
+      const bytes = await (window as any).api?.vault?.estimateRenameBytes(vault.id || vault.name)
+      if (typeof bytes === 'number' && bytes > 0) {
+        bytesLabel = formatIncrementalSyncPlanBytes(bytes)
+      }
+    } catch {
+      // keep fallback label
+    }
+
+    const confirmed = await dialog.confirm(
+      t(
+        'workspace.rename_confirm',
+        '确定将「{{oldName}}」重命名为「{{newName}}」吗？\n\n下次同步将按朴素路径重新上传约 {{bytes}}（旧路径删除 + 新路径上传）。其它设备同步前请先完成本机同步。',
+        { oldName: vault.name, newName: validation.name, bytes: bytesLabel }
+      )
+    )
+    if (!confirmed) return
+
+    try {
+      await (window as any).api?.vault?.rename(vault.id || vault.name, validation.name)
+      await loadVaults()
+      toast.showSuccess(t('workspace.rename_success', '已重命名'))
+    } catch (e: any) {
+      const code = e?.code || e?.message
+      if (code === 'VAULT_NAME_EXISTS' || String(e?.message || '').includes('VAULT_NAME_EXISTS')) {
+        toast.showWarning(t('workspace.name_exists', '已经有同名小窝啦，换一个名字试试。'))
+        return
+      }
+      toast.showError(t('workspace.rename_failed', '重命名失败'))
+    }
+  }
+
+  const handleDelete = async (vaultName: string) => {
+    const input = await dialog.prompt(
+      t('workspace.delete_confirm_input', '请输入小窝名称 "{{name}}" 以确认删除：', {
+        name: vaultName
+      })
+    )
+    if (input === vaultName) {
+      try {
+        await (window as any).api?.vault?.delete(vaultName)
+        await loadVaults()
+        toast.showSuccess(t('common.save_success'))
+      } catch {
+        toast.showError(t('common.errors.save_failed'))
+      }
+    } else if (input !== null) {
+      toast.showError(t('workspace.delete_name_mismatch', '名称不匹配，删除已取消。'))
+    }
+  }
+
+  const handleImportExisting = async () => {
+    try {
+      const candidates: Array<{
+        name: string
+        hasVaultMeta: boolean
+        hasLegacyContent: boolean
+      }> = (await (window as any).api?.vault?.discoverUnregistered?.()) ?? []
+      if (candidates.length === 0) {
+        toast.showInfo(t('workspace.import_none_found', '当前存储目录下没有待导入的未登记文件夹'))
+        return
+      }
+      const listText = candidates
+        .map((c) =>
+          c.hasVaultMeta || c.hasLegacyContent
+            ? `• ${c.name} (${t('workspace.import_recognized_tag', '含小窝数据')})`
+            : `• ${c.name}`
+        )
+        .join('\n')
+      const confirmed = await dialog.confirm(
+        t(
+          'workspace.import_confirm',
+          '检测到以下未登记在注册表中的文件夹：\n\n{{list}}\n\n确定将它们导入为小窝并纳入云同步吗？',
+          { list: listText }
+        ),
+        t('workspace.import_title', '导入已有小窝文件夹')
+      )
+      if (!confirmed) return
+      const imported: string[] =
+        (await (window as any).api?.vault?.importFolders?.(candidates.map((c) => c.name))) ?? []
+      await loadVaults()
+      if (imported.length > 0) {
+        toast.showSuccess(
+          t('workspace.import_success', '已导入 {{count}} 个小窝', { count: imported.length })
+        )
+      }
+    } catch {
+      toast.showError(t('workspace.import_failed', '导入已有文件夹失败'))
+    }
+  }
+
+  return (
+    <div className="settings-management-pane">
+      <div className="settings-management-header">
+        <button
+          type="button"
+          className="settings-management-back"
+          onClick={() => settingsNav.goGeneral()}
+          title={t('common.back', '返回')}
+        >
+          <ArrowLeft size={22} />
+        </button>
+        <h2 className="settings-management-title">{t('workspace.manage', '管理小窝')}</h2>
+        <Button
+          type="button"
+          variant="outlined"
+          size="small"
+          onClick={() => void handleImportExisting()}
+        >
+          {t('workspace.import_existing', '导入已有文件夹')}
+        </Button>
+        <Button type="button" variant="outlined" size="small" onClick={() => void handleCreate()}>
+          {t('workspace.create_new', '创建新小窝')}
+        </Button>
+      </div>
+
+      <div className="settings-management-scroll">
+        <div className="settings-management-card">
+          <Input
+            fieldSize="small"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('workspace.search_placeholder', '搜索小窝…')}
+          />
+        </div>
+
+        {filteredVaults.length === 0 ? (
+          <div className="settings-management-card settings-management-empty">
+            {t('workspace.search_empty', '没有匹配的小窝')}
+          </div>
+        ) : null}
+
+        {pagedVaults.map((vault) => {
+          const isActive = activeVault?.name === vault.name
+          return (
+            <div
+              key={vault.id || vault.name}
+              className="settings-management-card settings-management-row"
+            >
+              <div className="settings-management-row-main">
+                <span className="settings-management-row-title">{vault.name}</span>
+                <span className="settings-management-row-sub">
+                  {t('workspace.last_accessed', '上次访问: {{time}}', {
+                    time: formatLastAccessed(
+                      vault.lastAccessedAt,
+                      t('common.unknown_time', '未知时间')
+                    )
+                  })}
+                </span>
+              </div>
+              <div className="settings-management-row-actions">
+                <div className="settings-management-status-slot">
+                  {isActive ? (
+                    <span className="settings-management-status-current">
+                      {t('workspace.current_short', '当前')}
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="small"
+                      onClick={() => void handleSwitch(vault.name)}
+                    >
+                      {t('workspace.switch', '切换')}
+                    </Button>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="small"
+                  onClick={() => void handleRename(vault)}
+                >
+                  {t('workspace.rename', '重命名')}
+                </Button>
+                {!isActive ? (
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    size="small"
+                    onClick={() => void handleDelete(vault.name)}
+                  >
+                    {t('workspace.delete', '删除')}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
+
+        {showPagination ? (
+          <div className="settings-management-pagination">
+            <span className="settings-management-page-info">
+              {t('workspace.page_info', '共 {{total}} 个 · 第 {{page}} / {{pages}} 页', {
+                total: filteredVaults.length,
+                page: safePage,
+                pages: totalPages
+              })}
+            </span>
+            <Pagination
+              current={safePage}
+              total={totalPages}
+              onChange={setCurrentPage}
+              siblingCount={1}
+              showFirstLast
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}

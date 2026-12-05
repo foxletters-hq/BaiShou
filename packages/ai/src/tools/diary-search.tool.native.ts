@@ -1,0 +1,40 @@
+import { z } from 'zod'
+import { AgentTool } from './agent.tool'
+import type { ToolContext } from './agent.tool'
+import { runDiarySearchViaFts } from './diary-search-fts.util'
+
+const diarySearchParams = z.object({
+  query: z
+    .string()
+    .describe(
+      'The search keyword(s). Provide multiple synonyms separated by spaces to find ANY of these words.'
+    ),
+  start_date: z
+    .string()
+    .optional()
+    .describe('Optional. Only search entries on or after this date (YYYY-MM-DD).'),
+  end_date: z
+    .string()
+    .optional()
+    .describe('Optional. Only search entries on or before this date (YYYY-MM-DD).'),
+  limit: z.number().optional().describe('Maximum number of results to return. Defaults to 10.')
+})
+
+export class DiarySearchTool extends AgentTool<typeof diarySearchParams> {
+  readonly name = 'diary_search'
+
+  readonly description =
+    "Search the user's PERSONAL DIARY/JOURNAL entries by exact keyword (SQLite FTS5). " +
+    'Returns matching diary dates and content snippets. ' +
+    'Use this for exact keyword/name matching; for semantic or synonym recall over diaries when exact words may differ, also use vector_search if available.\n\n' +
+    'REQUIRED when specific names, people, places, events, or dates are not clearly established in the ' +
+    'current conversation: search before answering; do not guess or fabricate.\n\n' +
+    "IMPORTANT: This tool ONLY searches the user's personal diary entries stored locally, " +
+    'NOT the internet. To search the internet, use the web_search tool instead.'
+
+  readonly parameters = diarySearchParams
+
+  async execute(args: z.infer<typeof diarySearchParams>, context: ToolContext): Promise<string> {
+    return runDiarySearchViaFts(args, context)
+  }
+}

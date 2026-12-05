@@ -1,0 +1,215 @@
+/* ========================================
+   章节通用编辑件：导语头部、线框图标、徽标、要点列表与毛玻璃舞台窗口
+   ======================================== */
+
+/* ---------- 章节导语头部 ---------- */
+.section-intro,
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.section-intro--center {
+  align-items: center;
+  text-align: center;
+  margin-inline: auto;
+  max-width: 46rem;
+}
+
+.section-intro-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.section-eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.section-title,
+.section-heading h2 {
+  font-size: clamp(1.7rem, 2.8vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -0.012em;
+  color: var(--text-heading);
+}
+
+.section-lead {
+  max-width: 40rem;
+  font-size: clamp(0.96rem, 1.2vw, 1.04rem);
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.section-intro--center .section-lead {
+  margin-inline: auto;
+}
+
+/* ---------- 线框图标：无实心底色，仅描边 + 柔光 ---------- */
+.section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent-border-hover);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 18px -6px var(--accent);
+}
+
+/* ---------- 徽标 ---------- */
+.feature-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  white-space: nowrap;
+}
+
+/* ---------- 要点列表 ---------- */
+.point-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.point-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.point-item::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 9px 0 0 4px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.point-item strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-heading);
+}
+
+.point-item span,
+.point-item p {
+  display: block;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ---------- 毛玻璃舞台窗口：承载核心交互的唯一卡片层 ---------- */
+.stage-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-bg);
+  border: 1px solid var(--accent-border);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.stage-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--accent-border);
+}
+
+.stage-window-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-window-dots {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stage-window-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--accent-border-hover);
+}
+
+.stage-window-dots i:first-child {
+  background: var(--accent);
+}
+
+.stage-window-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stage-window-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #34c77b;
+  box-shadow: 0 0 8px rgba(52, 199, 123, 0.6);
+}
+
+.stage-window-body {
+  position: relative;
+  padding: clamp(16px, 1.8vw, 24px);
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .stage-window-bar {
+    padding: 0 14px;
+  }
+  .stage-window-status {
+    display: none;
+  }
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 反馈与治理政策（请先阅读）
+    url: https://github.com/foxletters-hq/BaiShou/blob/main/CONTRIBUTING.md
+    about: 开放源码、单一作者维护：欢迎提交 Issue 反馈与建议，不接收外部 PR
+  - name: 查看已有 Issue
+    url: https://github.com/foxletters-hq/BaiShou/issues
+    about: 提交前先搜索，避免重复反馈

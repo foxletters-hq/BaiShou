@@ -1,0 +1,164 @@
+/* ========================================
+   BaiShou — 清澈无倒角水晶毛玻璃双主题变量
+   ======================================== */
+
+/* ---------- Dark theme (default) ---------- */
+:root,
+[data-theme='dark'] {
+  --void: #080d1a;
+  --void-light: #101728;
+  --void-lighter: #182136;
+
+  --accent: #9ad4ea;
+  --accent-deep: #6fb4d0;
+  --accent-soft: rgba(154, 212, 234, 0.12);
+  --accent-border: rgba(154, 212, 234, 0.16);
+  --accent-border-hover: rgba(154, 212, 234, 0.28);
+
+  --surface-bg: rgba(12, 20, 38, 0.5);
+  --surface-bg-hover: rgba(16, 26, 48, 0.6);
+  --surface-elevated: rgba(255, 255, 255, 0.045);
+  --surface-elevated-strong: rgba(154, 212, 234, 0.095);
+
+  --hairline-fade: linear-gradient(
+    90deg,
+    transparent,
+    rgba(154, 212, 234, 0.22),
+    transparent
+  );
+  --hairline-vertical: linear-gradient(
+    180deg,
+    rgba(154, 212, 234, 0.36),
+    rgba(154, 212, 234, 0.06)
+  );
+
+  --card-shadow: 0 20px 46px -18px rgba(2, 6, 18, 0.44);
+  --card-shadow-hover: 0 24px 54px -18px rgba(2, 6, 18, 0.54);
+
+  --graph-canvas-bg: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(22, 38, 70, 0.44),
+    rgba(8, 13, 26, 0.56) 80%
+  );
+  --graph-pill-bg: rgba(10, 18, 36, 0.72);
+  --graph-node-fill: rgba(13, 22, 42, 0.88);
+
+  --wallpaper-veil: rgba(10, 15, 30, 0.42);
+  --grid-dot: rgba(154, 212, 234, 0.08);
+
+  --text-primary: #edf1f7;
+  --text-secondary: #b8c2d4;
+  --text-muted: #8290a8;
+  --text-heading: #ffffff;
+
+  --header-bg: rgba(8, 13, 26, 0.58);
+  --hero-glow: rgba(0, 0, 0, 0.22);
+  --overlay: rgba(8, 13, 26, 0.18);
+  --btn-primary-text: #0a1620;
+  --btn-primary-hover: #b3e2f2;
+  --btn-outline-hover-bg: rgba(154, 212, 234, 0.11);
+  --btn-outline-hover-text: #bfe6f5;
+  --link-hover: #bfe6f5;
+  --selection-bg: rgba(154, 212, 234, 0.28);
+  --selection-text: #fff;
+  --scrollbar-thumb: rgba(154, 212, 234, 0.18);
+  --scrollbar-thumb-hover: rgba(154, 212, 234, 0.32);
+  --icon-frame-bg: rgba(14, 22, 42, 0.46);
+  --icon-shadow: 0 22px 50px -16px rgba(0, 0, 0, 0.42);
+}
+
+/* ---------- Light theme ---------- */
+[data-theme='light'] {
+  --void: #edf4fb;
+  --void-light: #ffffff;
+  --void-lighter: #e4eef9;
+
+  --accent: #2174a6;
+  --accent-deep: #185e89;
+  --accent-soft: rgba(33, 116, 166, 0.09);
+  --accent-border: rgba(33, 116, 166, 0.16);
+  --accent-border-hover: rgba(33, 116, 166, 0.3);
+
+  --surface-bg: rgba(255, 255, 255, 0.86);
+  --surface-bg-hover: rgba(255, 255, 255, 0.94);
+  --surface-elevated: rgba(255, 255, 255, 0.86);
+  --surface-elevated-strong: rgba(33, 116, 166, 0.08);
+
+  --hairline-fade: linear-gradient(
+    90deg,
+    transparent,
+    rgba(33, 116, 166, 0.2),
+    transparent
+  );
+  --hairline-vertical: linear-gradient(
+    180deg,
+    rgba(33, 116, 166, 0.34),
+    rgba(33, 116, 166, 0.06)
+  );
+
+  --card-shadow: 0 20px 48px -18px rgba(15, 42, 74, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --card-shadow-hover: 0 24px 56px -18px rgba(15, 42, 74, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+
+  --graph-canvas-bg: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(255, 255, 255, 0.86),
+    rgba(235, 244, 253, 0.72) 82%
+  );
+  --graph-pill-bg: rgba(255, 255, 255, 0.92);
+  --graph-node-fill: rgba(255, 255, 255, 0.96);
+
+  --wallpaper-veil: rgba(246, 250, 255, 0.48);
+  --grid-dot: rgba(33, 116, 166, 0.07);
+
+  --text-primary: #142233;
+  --text-secondary: #2b3f56;
+  --text-muted: #52677f;
+  --text-heading: #09121e;
+
+  --header-bg: rgba(248, 251, 255, 0.82);
+  --hero-glow: rgba(15, 23, 42, 0.07);
+  --overlay: rgba(237, 244, 251, 0.15);
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover: #2b86bd;
+  --btn-outline-hover-bg: rgba(33, 116, 166, 0.08);
+  --btn-outline-hover-text: #16557d;
+  --link-hover: #16557d;
+  --selection-bg: rgba(33, 116, 166, 0.2);
+  --selection-text: #0d1520;
+  --scrollbar-thumb: rgba(33, 116, 166, 0.22);
+  --scrollbar-thumb-hover: rgba(33, 116, 166, 0.36);
+  --icon-frame-bg: rgba(255, 255, 255, 0.56);
+  --icon-shadow: 0 20px 46px -16px rgba(20, 50, 84, 0.11);
+}
+
+:root {
+  --cinema-veil: linear-gradient(
+    180deg,
+    rgba(6, 11, 22, 0) 32%,
+    rgba(6, 11, 22, 0.48) 68%,
+    rgba(6, 11, 22, 0.84) 100%
+  );
+  --cinema-glass-bg: rgba(8, 14, 28, 0.64);
+  --cinema-glass-border: rgba(255, 255, 255, 0.16);
+  --cinema-glass-fg: #ffffff;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --font-sans: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC',
+    'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    sans-serif;
+  --font-display: var(--font-sans);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 260ms;
+  --duration-slow: 600ms;
+  --max-width: 1280px;
+  --page-gutter: 24px;
+  --nav-bar-height: 62px;
+  --nav-height: var(--nav-bar-height);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --footer-height: 60px;
+}

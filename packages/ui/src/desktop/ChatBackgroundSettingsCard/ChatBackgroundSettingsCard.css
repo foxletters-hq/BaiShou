@@ -1,0 +1,175 @@
+.bs-wallpaper-entry {
+  width: 100%;
+}
+
+.bs-wallpaper-dialog.modal-content {
+  width: min(440px, 92vw);
+  max-width: 92vw;
+}
+
+.bs-wallpaper-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.bs-wallpaper-stage {
+  position: relative;
+  width: 100%;
+  height: 184px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-muted);
+  background-color: var(--bg-app);
+  cursor: pointer;
+  display: block;
+  text-align: center;
+  transition: border-color var(--duration-swift) ease;
+}
+
+.bs-wallpaper-stage:hover,
+.bs-wallpaper-stage:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.bs-wallpaper-stage-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition:
+    filter var(--duration-swift) ease,
+    transform var(--duration-swift) ease;
+}
+
+.bs-wallpaper-stage-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--bg-overlay);
+}
+
+.bs-wallpaper-stage-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-label-size);
+}
+
+.bs-wallpaper-stage-hover {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs-plus);
+  color: var(--text-on-primary);
+  font-size: var(--settings-font-label-size);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity var(--duration-swift) ease;
+}
+
+.bs-wallpaper-stage:hover .bs-wallpaper-stage-hover,
+.bs-wallpaper-stage:focus-visible .bs-wallpaper-stage-hover {
+  opacity: 1;
+}
+
+.bs-wallpaper-tuning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+}
+
+.bs-wallpaper-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.bs-wallpaper-control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bs-wallpaper-control-title {
+  font-size: var(--settings-font-label-size);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.bs-wallpaper-control-readout {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-wallpaper-slider {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-control);
+  background-image: linear-gradient(var(--color-primary), var(--color-primary));
+  background-repeat: no-repeat;
+  outline: none;
+  cursor: pointer;
+}
+
+.bs-wallpaper-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  border: 2px solid var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--duration-swift) ease;
+}
+
+.bs-wallpaper-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.bs-wallpaper-clear-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bs-wallpaper-clear-btn {
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(var(--color-error-rgb), 0.28);
+  background-color: transparent;
+  color: var(--color-error);
+  font-size: var(--settings-font-label-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-swift) ease,
+    border-color var(--duration-swift) ease;
+}
+
+.bs-wallpaper-clear-btn:hover {
+  background-color: rgba(var(--color-error-rgb), 0.08);
+  border-color: var(--color-error);
+}
+
+.bs-wallpaper-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+}
