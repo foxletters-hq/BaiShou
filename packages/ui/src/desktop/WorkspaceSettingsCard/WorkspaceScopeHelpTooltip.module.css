@@ -1,0 +1,44 @@
+.helpModal {
+  min-width: min(440px, 92vw);
+  max-width: 520px;
+}
+
+.helpContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--settings-font-section-size);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.section {
+  margin: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.list {
+  margin: 0;
+  padding-left: var(--spacing-md-plus);
+  font-size: var(--settings-font-section-size);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.list li {
+  margin-bottom: var(--spacing-xs-plus);
+}
+
+.list li:last-child {
+  margin-bottom: 0;
+}

@@ -1,0 +1,369 @@
+/* =========================================================
+   SESSION MANAGEMENT PAGE - NEURAL HUB VIBE
+   ========================================================= */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--bg-app);
+  overflow: hidden;
+  font-family: var(--font-family);
+}
+
+/* --- App Bar --- */
+.appBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-xl);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-muted);
+  z-index: 10;
+}
+
+.appBarTitle {
+  font-size: var(--icon-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  letter-spacing: -0.5px;
+}
+
+.appBarActions {
+  display: flex;
+  gap: var(--spacing-md-tight);
+  align-items: center;
+}
+
+/* --- Search & Filter Bar --- */
+.filterBar {
+  padding: var(--spacing-md) var(--spacing-xl);
+  display: flex;
+  gap: var(--spacing-md);
+  align-items: center;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-muted);
+}
+
+.searchBox {
+  flex: 1;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border: 1px solid var(--border-control);
+  transition: all var(--duration-swift);
+}
+
+.searchBox:focus-within {
+  background: var(--bg-surface);
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.searchInput {
+  border: none;
+  background: transparent;
+  outline: none;
+  flex: 1;
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.filterTag {
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  background: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.2);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+}
+
+.filterTag:hover {
+  background: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.4);
+  color: var(--text-primary);
+}
+
+.filterTagActive {
+  background: var(--color-primary);
+  color: var(--text-on-primary);
+}
+
+/* --- Dashboard Stats Panel --- */
+.statsPanel {
+  padding: var(--spacing-lg) var(--spacing-xl) var(--spacing-md);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--spacing-md-plus);
+}
+
+.statCard {
+  background: linear-gradient(
+    145deg,
+    var(--bg-surface),
+    rgba(var(--bg-surface-lowest-rgb, 248, 250, 252), 0.5)
+  );
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md-plus);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+  transition: transform var(--duration-swift) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.statCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.statLabel {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.statValue {
+  font-size: var(--icon-fs-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+}
+
+.statTrend {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+/* --- List Area --- */
+.sessionListContainer {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+}
+
+.sessionListContainer::-webkit-scrollbar {
+  width: 10px;
+}
+.sessionListContainer::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.6);
+  border-radius: var(--radius-xs);
+}
+
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.sessionCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md) var(--spacing-md-plus);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  cursor: pointer;
+  transition: all var(--duration-swift) cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.sessionCard:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+  border-color: rgba(var(--color-primary-rgb), 0.4);
+}
+
+.sessionCardSelected {
+  background: rgba(var(--color-primary-rgb), 0.08) !important;
+  border-color: rgba(var(--color-primary-rgb), 0.6) !important;
+  box-shadow: 0 4px 16px rgba(var(--color-primary-rgb), 0.15) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.sessionInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.sessionTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  margin-bottom: var(--spacing-xs-plus);
+}
+
+.sessionTitle {
+  font-size: var(--ui-fs-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sessionPinBadge {
+  font-size: var(--ui-fs-lg);
+  background: rgba(var(--color-success-rgb), 0.15);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-md);
+}
+
+.sessionMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  font-size: var(--ui-fs-md);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sessionMetaDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.8);
+}
+
+.sessionActions {
+  display: flex;
+  gap: var(--spacing-sm);
+  opacity: 0;
+  transform: translateX(10px);
+  transition: all var(--duration-swift) ease;
+}
+
+.sessionCard:hover .sessionActions {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.sessionActionBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.2);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ui-fs-xl);
+  transition: all var(--duration-swift);
+}
+
+.sessionActionBtn:hover {
+  background: var(--bg-surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: scale(1.05);
+}
+
+.sessionActionBtnDanger:hover {
+  color: var(--color-error);
+  background: rgba(var(--color-error-rgb), 0.1);
+}
+
+/* --- Empty State --- */
+.emptyState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  color: var(--text-secondary);
+}
+
+.emptyIcon {
+  font-size: var(--icon-fs-2xl);
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.emptyText {
+  font-size: var(--ui-fs-xl);
+  font-weight: 600;
+}
+
+/* --- Dialog --- */
+.dialogOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: none;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn var(--duration-moderate) ease;
+}
+
+.dialogBox {
+  background: var(--bg-surface);
+  border-radius: var(--radius-modal);
+  padding: var(--spacing-xl);
+  width: 90%;
+  max-width: 440px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  animation: slideUp var(--duration-slow) cubic-bezier(0.175, 0.885, 0.32, 1.1);
+}
+
+.dialogTitle {
+  font-size: var(--icon-fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dialogText {
+  font-size: var(--content-font-size-md);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-md-tight);
+  margin-top: var(--spacing-md);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

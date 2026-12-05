@@ -1,0 +1,528 @@
+@import './DiaryEditorOverlays.css';
+
+.diary-editor-scaffold {
+  --diary-editor-content-max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-surface);
+  position: relative;
+}
+
+/* 单层克制顶栏（52px）：始终保持单行水平对齐，通过 @container 渐进折叠次要文字，不掉行、不挤压重叠 */
+.de-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: var(--spacing-sm);
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+  padding: 0 max(var(--spacing-md), var(--app-window-controls-safe-inset, 0px)) 0 var(--spacing-md);
+  box-sizing: border-box;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-muted);
+  flex-shrink: 0;
+  z-index: 10;
+  container-type: inline-size;
+  container-name: de-header;
+}
+
+.de-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.de-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  height: 32px;
+  padding: 0 var(--spacing-sm) 0 var(--spacing-xs);
+  margin-left: calc(-1 * var(--spacing-xs));
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.de-back-btn:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.de-header .diary-editor-app-bar-title {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.de-header .diary-editor-app-bar-title .title-content {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.de-header .diary-editor-app-bar-title .title-text {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.de-header .diary-editor-app-bar-title .date-picker-dropdown {
+  left: 0;
+  transform: none;
+}
+
+.de-header-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--spacing-2xs);
+  background: var(--border-muted);
+  flex-shrink: 0;
+}
+
+.de-header-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.de-header-meta .wp-container {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.de-header-meta .wp-trigger {
+  width: auto;
+  min-width: 88px;
+  max-width: 136px;
+}
+
+.de-meta-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.de-meta-icon-btn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.de-meta-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 收藏爱心：悬停与激活均使用主题柔和浅粉语义色，高于 .de-meta-icon-btn:hover:not(:disabled) 特异性，拒绝黑心 */
+.de-meta-icon-btn.de-meta-fav-btn {
+  --de-fav-fg: var(--color-favorite);
+  --de-fav-fg-strong: var(--color-favorite-hover);
+}
+
+.de-meta-icon-btn.de-meta-fav-btn:hover:not(:disabled) {
+  color: var(--de-fav-fg);
+  background: var(--color-favorite-container);
+  border-color: var(--color-favorite-border);
+}
+
+.de-meta-icon-btn.de-meta-fav-btn:not(.active):hover:not(:disabled) svg {
+  fill: color-mix(in srgb, var(--de-fav-fg) 22%, transparent);
+}
+
+.de-meta-icon-btn.de-meta-fav-btn.active {
+  color: var(--de-fav-fg);
+  background: var(--color-favorite-container);
+  border-color: var(--color-favorite-border);
+}
+
+.de-meta-icon-btn.de-meta-fav-btn.active:hover:not(:disabled) {
+  color: var(--de-fav-fg-strong);
+  background: color-mix(in srgb, var(--de-fav-fg) 20%, transparent);
+  border-color: color-mix(in srgb, var(--de-fav-fg) 52%, transparent);
+}
+
+.de-meta-icon-btn.de-meta-tts-btn.active,
+.de-meta-icon-btn.de-meta-tts-btn.active:hover:not(:disabled) {
+  color: var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.de-meta-tts-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.de-meta-tts-spinner {
+  animation: de-spin 0.8s linear infinite;
+}
+
+.de-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--spacing-sm-plus);
+  margin-left: auto;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.de-header-status-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--spacing-sm-plus);
+  min-width: 0;
+}
+
+.de-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  flex-shrink: 0;
+}
+
+.de-meta-word-count {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  white-space: nowrap;
+  transition: color var(--duration-fast);
+}
+
+.de-meta-word-count.has-selection {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.de-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--ui-fs-sm);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.de-save-status.is-dirty {
+  color: var(--text-secondary);
+}
+
+.de-save-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.de-history-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs-plus);
+  height: 32px;
+  padding: 0 var(--spacing-sm-plus);
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-size: var(--ui-fs-md);
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.de-history-btn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.de-history-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.de-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 var(--spacing-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: var(--ui-fs-md);
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.de-save-btn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.de-save-btn.is-dirty {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--border-control));
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
+}
+
+.de-save-btn.is-dirty:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+}
+
+.de-save-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.de-save-loading,
+.de-save-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.de-save-spinner {
+  flex-shrink: 0;
+  color: currentColor;
+  animation: de-spin 0.6s linear infinite;
+}
+
+.de-content-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  background: var(--bg-surface);
+  overflow: hidden;
+  --de-accent: var(--color-primary);
+  --diary-tag-fg: color-mix(in srgb, var(--text-primary) 48%, var(--text-secondary));
+  --diary-tag-bg: color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  --diary-tag-border: var(--border-muted);
+  --diary-tag-hover-fg: var(--text-primary);
+  --diary-tag-hover-bg: color-mix(in srgb, var(--border-muted) 85%, transparent);
+  --diary-tag-hover-border: color-mix(in srgb, var(--color-primary) 38%, var(--border-control));
+  --tag-0-fg: var(--diary-tag-fg);
+  --tag-1-fg: var(--diary-tag-fg);
+  --tag-2-fg: var(--diary-tag-fg);
+  --tag-3-fg: var(--diary-tag-fg);
+}
+
+.de-editor-stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, var(--diary-editor-content-max-width, 980px))
+    minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.diary-editor-scaffold .de-editor-stage > .codemirror-editor-wrapper {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.diary-editor-scaffold
+  .codemirror-editor-wrapper
+  > .codemirror-editor-mount
+  > .cm-editor
+  > .cm-scroller {
+  width: 100%;
+  justify-content: center;
+}
+
+/* 桌面端对称居中宽幅正文栏（980px 容器，两侧 32px 内边距 → 净正文 916px），保持 .cm-scroller 全宽使滚轮与右缘滚动条全视口可用 */
+.diary-editor-scaffold
+  .codemirror-editor-wrapper
+  > .codemirror-editor-mount
+  > .cm-editor
+  > .cm-scroller
+  > .cm-content {
+  flex: 0 1 var(--diary-editor-content-max-width, 980px);
+  width: min(100%, var(--diary-editor-content-max-width, 980px));
+  max-width: var(--diary-editor-content-max-width, 980px);
+  margin-inline: auto;
+  padding: calc(var(--spacing-lg) + var(--spacing-xs)) var(--spacing-xl) 35vh;
+  box-sizing: border-box;
+}
+
+/* 顶栏按实际编辑区容器宽度（扣除左侧导航栏后）单行渐进折叠：永远保持 52px 单行水平对齐，拒绝掉到第二行 */
+@container de-header (max-width: 920px) {
+  .de-history-btn {
+    width: 32px;
+    padding: 0;
+  }
+
+  .de-history-btn-label {
+    display: none;
+  }
+}
+
+@container de-header (max-width: 820px) {
+  .de-back-btn {
+    width: 32px;
+    padding: 0;
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .de-back-label {
+    display: none;
+  }
+
+  .de-save-status:not(.is-dirty) {
+    display: none;
+  }
+
+  .de-save-status.is-dirty .de-save-status-label {
+    display: none;
+  }
+
+  .de-header-right,
+  .de-header-status-group,
+  .de-header-actions {
+    gap: var(--spacing-xs-plus);
+  }
+}
+
+@container de-header (max-width: 680px) {
+  .de-header-divider {
+    display: none;
+  }
+
+  .de-header-meta .wp-container {
+    min-width: 0;
+  }
+
+  .de-header-meta .wp-trigger {
+    min-width: 0;
+    padding: 0 var(--spacing-xs-plus);
+  }
+
+  .de-meta-word-count:not(.has-selection) {
+    display: none;
+  }
+}
+
+@container de-header (max-width: 540px) {
+  .de-header-meta .wp-trigger {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .de-header-meta .wp-trigger-content {
+    flex: 0 0 auto;
+    justify-content: center;
+  }
+
+  .de-header-meta .wp-trigger-label,
+  .de-header-meta .wp-chevron {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .diary-editor-scaffold
+    .codemirror-editor-wrapper
+    > .codemirror-editor-mount
+    > .cm-editor
+    > .cm-scroller
+    > .cm-content {
+    flex-basis: 100%;
+    width: 100%;
+    max-width: 100%;
+    padding: var(--spacing-md) var(--spacing-md-plus) 28vh;
+  }
+}
+
+.de-attachment-section {
+  margin-top: var(--spacing-md);
+  flex-shrink: 0;
+}
+
+.de-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: de-spin 0.6s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes de-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

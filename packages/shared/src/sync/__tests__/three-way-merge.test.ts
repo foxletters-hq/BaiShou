@@ -1,0 +1,506 @@
+import { describe, it, expect } from 'vitest'
+import type { SyncManifest, ManifestEntry } from '../../types/version-control.types'
+import { SYNC_MANIFEST_VERSION } from '../../constants/incremental-sync.constants'
+import { threeWayMerge } from '../three-way-merge'
+
+const makeEntry = (overrides: Partial<ManifestEntry> = {}): ManifestEntry => ({
+  hash: overrides.hash ?? 'abc123',
+  size: overrides.size ?? 1024,
+  lastModified: overrides.lastModified ?? 1715587200000
+})
+
+const makeManifest = (files: Record<string, ManifestEntry> = {}): SyncManifest => ({
+  version: SYNC_MANIFEST_VERSION,
+  updatedAt: Date.now(),
+  deviceId: 'test',
+  files
+})
+
+describe('threeWayMerge', () => {
+  const filePath = 'Journals/2026/05/test.md'
+
+  it('should return upload for new local file (local-only, no ancestor)', () => {
+    const local = makeManifest({ [filePath]: makeEntry() })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should return download for new remote file (remote-only, no ancestor)', () => {
+    const local = makeManifest({})
+    const remote = makeManifest({ [filePath]: makeEntry() })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('download')
+  })
+
+  it('should return delete-local when remote deleted (ancestor has it, remote missing, local unchanged)', () => {
+    const entry = makeEntry()
+    const local = makeManifest({ [filePath]: entry })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({ [filePath]: entry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('delete-local')
+  })
+
+  it('should preserve local modifications as conflict-resolved (upload) instead of delete-local when remote deleted or renamed away', () => {
+    const ancestorEntry = makeEntry({ hash: 'ancestor-v1', lastModified: 1000 })
+    const localModifiedEntry = makeEntry({
+      hash: 'local-offline-edit-v2',
+      size: 2048,
+      lastModified: 3000
+    })
+    const local = makeManifest({ [filePath]: localModifiedEntry })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({ [filePath]: ancestorEntry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('upload')
+    expect(decision?.hash).toBe('local-offline-edit-v2')
+    expect(decision?.remoteEntry).toBeNull()
+  })
+
+  it('should return delete-remote when local deleted (ancestor has it, local missing)', () => {
+    const entry = makeEntry()
+    const local = makeManifest({})
+    const remote = makeManifest({ [filePath]: entry })
+    const ancestor = makeManifest({ [filePath]: entry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('delete-remote')
+  })
+
+  it('should skip when all three have same hash', () => {
+    const entry = makeEntry()
+    const local = makeManifest({ [filePath]: entry })
+    const remote = makeManifest({ [filePath]: entry })
+    const ancestor = makeManifest({ [filePath]: entry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('skip')
+  })
+
+  it('should download when local equals ancestor but remote differs', () => {
+    const ancestorEntry = makeEntry({ hash: 'aaa' })
+    const remoteEntry = makeEntry({ hash: 'bbb' })
+    const local = makeManifest({ [filePath]: ancestorEntry })
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    const ancestor = makeManifest({ [filePath]: ancestorEntry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('download')
+  })
+
+  it('should upload when remote equals ancestor but local differs', () => {
+    const ancestorEntry = makeEntry({ hash: 'aaa' })
+    const localEntry = makeEntry({ hash: 'bbb' })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ [filePath]: ancestorEntry })
+    const ancestor = makeManifest({ [filePath]: ancestorEntry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should resolve conflict when all three hashes differ (newer mtime wins)', () => {
+    const ancestorEntry = makeEntry({ hash: 'aaa' })
+    const localEntry = makeEntry({ hash: 'bbb', lastModified: 2000 })
+    const remoteEntry = makeEntry({ hash: 'ccc', lastModified: 1000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    const ancestor = makeManifest({ [filePath]: ancestorEntry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('upload')
+  })
+
+  it('should resolve conflict in favor of remote when remote mtime is newer', () => {
+    const ancestorEntry = makeEntry({ hash: 'aaa' })
+    const localEntry = makeEntry({ hash: 'bbb', lastModified: 1000 })
+    const remoteEntry = makeEntry({ hash: 'ccc', lastModified: 2000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    const ancestor = makeManifest({ [filePath]: ancestorEntry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('download')
+  })
+
+  it('should prefer remote data when both local and remote are new with different content (empty ancestor)', () => {
+    const localEntry = makeEntry({ hash: 'local-hash', lastModified: 1000 })
+    const remoteEntry = makeEntry({ hash: 'remote-hash', lastModified: 2000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('download')
+    expect(decision?.hash).toBe('remote-hash')
+  })
+
+  it('prefers remote protected paths on first sync even when local mtime is newer', () => {
+    const protectedPath = 'Personal/.baishou/vault.json'
+    const localEntry = makeEntry({ hash: 'legacy-id', lastModified: 9000 })
+    const remoteEntry = makeEntry({ hash: 'stable-id', lastModified: 1000 })
+    const local = makeManifest({ [protectedPath]: localEntry })
+    const remote = makeManifest({ [protectedPath]: remoteEntry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === protectedPath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('download')
+    expect(decision?.hash).toBe('stable-id')
+  })
+
+  it('keeps legacy vault settings remote entry when local was migrated', () => {
+    const legacyPath = 'Personal/.baishou/settings/user_profile.json'
+    const entry = makeEntry({ hash: 'legacy-settings' })
+    const local = makeManifest({})
+    const remote = makeManifest({ [legacyPath]: entry })
+    const ancestor = makeManifest({ [legacyPath]: entry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+
+    expect(decisions.some((d) => d.filePath === legacyPath)).toBe(false)
+  })
+
+  it('should skip when both local and remote have same content (empty ancestor)', () => {
+    const entry = makeEntry({ hash: 'same-hash' })
+    const local = makeManifest({ [filePath]: entry })
+    const remote = makeManifest({ [filePath]: entry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('skip')
+  })
+
+  it('should handle first-sync scenario: local has files, remote empty, ancestor empty', () => {
+    const entry = makeEntry({ hash: 'local-only' })
+    const local = makeManifest({ [filePath]: entry })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should handle post-upload scenario: local and remote both have file, ancestor empty', () => {
+    const localEntry = makeEntry({ hash: 'same-hash', lastModified: 1000 })
+    const remoteEntry = makeEntry({ hash: 'same-hash', lastModified: 2000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('skip')
+  })
+
+  it('should skip when neither local nor remote nor ancestor has the file', () => {
+    const local = makeManifest({})
+    const remote = makeManifest({})
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    expect(decisions).toHaveLength(0)
+  })
+
+  it('should skip when both local and remote deleted (ancestor has it, both missing)', () => {
+    const entry = makeEntry()
+    const local = makeManifest({})
+    const remote = makeManifest({})
+    const ancestor = makeManifest({ [filePath]: entry })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('skip')
+  })
+
+  it('does not download or upload jsonl shards.manifest.json, nodes.idmap.json, or *.tmp files', () => {
+    const manifestPath = 'Personal/Graph/nodes/shards.manifest.json'
+    const idmapPath = 'Personal/Graph/nodes.idmap.json'
+    const tmpPath = 'Personal/Graph/nodes/2026-11.jsonl.tmp'
+    const entry = makeEntry({ hash: 'idx-hash' })
+    const local = makeManifest({ [tmpPath]: entry })
+    const remote = makeManifest({ [manifestPath]: entry, [idmapPath]: entry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    expect(decisions.find((d) => d.filePath === manifestPath)).toBeUndefined()
+    expect(decisions.find((d) => d.filePath === idmapPath)).toBeUndefined()
+    expect(decisions.find((d) => d.filePath === tmpPath)).toBeUndefined()
+  })
+
+  it('skips when local and remote converged to identical hash even if ancestor lags behind', () => {
+    const jsonPath = '.baishou/settings/app_preferences.json'
+    const ancestor = makeManifest({
+      [jsonPath]: makeEntry({ hash: 'old-hash', lastModified: 1000 })
+    })
+    const local = makeManifest({
+      [jsonPath]: makeEntry({ hash: 'same-new-hash', lastModified: 3000 })
+    })
+    const remote = makeManifest({
+      [jsonPath]: makeEntry({ hash: 'same-new-hash', lastModified: 2500 })
+    })
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === jsonPath)
+    expect(decision?.type).toBe('skip')
+  })
+
+  it('should schedule delete-remote for sqlite runtime files present on remote', () => {
+    const dbShm = 'baishou_agent.db-shm'
+    const entry = makeEntry({ hash: 'shm-hash' })
+    const local = makeManifest({})
+    const remote = makeManifest({ [dbShm]: entry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === dbShm)
+
+    expect(decision?.type).toBe('delete-remote')
+    expect(decisions.find((d) => d.filePath === dbShm && d.type === 'download')).toBeUndefined()
+  })
+
+  it('should delete remote chat background files instead of downloading them', () => {
+    const bgPath = 'Personal/Attachments/backgrounds/bg_1.jpg'
+    const bgEntry = makeEntry({ hash: 'bg-hash', size: 2048 })
+    const local = makeManifest({})
+    const remote = makeManifest({ [bgPath]: bgEntry })
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === bgPath)
+
+    expect(decision?.type).toBe('delete-remote')
+    expect(decisions.find((d) => d.filePath === bgPath && d.type === 'download')).toBeUndefined()
+  })
+
+  it('should upload without ancestor when local-only and no remote removed record', () => {
+    const filePath = 'Personal/Attachments/diary/photo.jpg'
+    const localEntry = makeEntry({ hash: 'old', lastModified: 1000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ 'Personal/Journals/other.md': makeEntry() })
+    remote.updatedAt = 5000
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should delete-local without ancestor when remote removed record matches local hash', () => {
+    const filePath = 'Personal/Attachments/diary/photo.jpg'
+    const localEntry = makeEntry({ hash: 'old', lastModified: 1000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({ 'Personal/Journals/other.md': makeEntry() })
+    remote.removed = {
+      [filePath]: {
+        hash: 'old',
+        size: localEntry.size,
+        removedAt: 5000,
+        deviceId: 'peer-device'
+      }
+    }
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('delete-local')
+  })
+
+  it('should delete-local without ancestor when remote removed record is not older than local', () => {
+    const filePath = 'Personal/Attachments/diary/photo.jpg'
+    const localEntry = makeEntry({ hash: 'local-new', lastModified: 1000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({})
+    remote.removed = {
+      [filePath]: {
+        hash: 'old-remote',
+        size: 1,
+        // 需明显晚于 local + 时钟偏差缓冲
+        removedAt: 1000 + 2 * 60 * 1000 + 1,
+        deviceId: 'peer-device'
+      }
+    }
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('delete-local')
+  })
+
+  it('should upload without ancestor when local is newer than remote removed record', () => {
+    const filePath = 'Personal/Attachments/diary/photo.jpg'
+    const localEntry = makeEntry({ hash: 'local-new', lastModified: 9000 })
+    const local = makeManifest({ [filePath]: localEntry })
+    const remote = makeManifest({})
+    remote.removed = {
+      [filePath]: {
+        hash: 'old-remote',
+        size: 1,
+        removedAt: 5000,
+        deviceId: 'peer-device'
+      }
+    }
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should delete-remote without ancestor when remote file is not newer than removed tombstone', () => {
+    const filePath = 'Personal/Sessions/s1.json'
+    const remoteEntry = makeEntry({ hash: 'resurrected', lastModified: 2000 })
+    const local = makeManifest({})
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    remote.removed = {
+      [filePath]: {
+        hash: 'old',
+        size: 1,
+        removedAt: 5000,
+        deviceId: 'desktop'
+      }
+    }
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('delete-remote')
+  })
+
+  it('should download without ancestor when remote file is clearly newer than removed tombstone', () => {
+    const filePath = 'Personal/Sessions/s1.json'
+    const remoteEntry = makeEntry({
+      hash: 'recreated',
+      lastModified: 5000 + 2 * 60 * 1000 + 1
+    })
+    const local = makeManifest({})
+    const remote = makeManifest({ [filePath]: remoteEntry })
+    remote.removed = {
+      [filePath]: {
+        hash: 'old',
+        size: 1,
+        removedAt: 5000,
+        deviceId: 'desktop'
+      }
+    }
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('download')
+  })
+
+  it('should not iterate removed-only paths that are absent from local, remote, and ancestor', () => {
+    const localPath = 'Personal/Journals/keep.md'
+    const local = makeManifest({ [localPath]: makeEntry({ hash: 'keep' }) })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({})
+    remote.removed = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [
+        `Personal/Journals/removed-only-${i}.md`,
+        {
+          hash: `h-${i}`,
+          size: 1,
+          removedAt: 1000 + i,
+          deviceId: 'peer'
+        }
+      ])
+    )
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+
+    expect(decisions).toHaveLength(1)
+    expect(decisions[0]?.filePath).toBe(localPath)
+    expect(decisions[0]?.type).toBe('upload')
+  })
+
+  it('should upload without ancestor when local file is newer than remote manifest', () => {
+    const newPhotoPath = 'Personal/Attachments/diary/new-photo.jpg'
+    const localEntry = makeEntry({ hash: 'new', lastModified: 9000 })
+    const local = makeManifest({ [newPhotoPath]: localEntry })
+    const remote = makeManifest({ 'Personal/Journals/other.md': makeEntry() })
+    remote.updatedAt = 5000
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === newPhotoPath)
+
+    expect(decision?.type).toBe('upload')
+  })
+
+  it('should include file hash and size in decision', () => {
+    const entry = makeEntry({ hash: 'abc', size: 999 })
+    const local = makeManifest({ [filePath]: entry })
+    const remote = makeManifest({})
+    const ancestor = makeManifest({})
+
+    const decisions = threeWayMerge(local, remote, ancestor)
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.hash).toBe('abc')
+    expect(decision?.size).toBe(999)
+  })
+
+  it('keeps hash and size aligned with local upload when first-sync timestamps tie', () => {
+    const localEntry = makeEntry({ hash: 'local-h', size: 111, lastModified: 1700000000000 })
+    const remoteEntry = makeEntry({ hash: 'remote-h', size: 222, lastModified: 1700000000000 })
+    const decisions = threeWayMerge(
+      makeManifest({ [filePath]: localEntry }),
+      makeManifest({ [filePath]: remoteEntry }),
+      makeManifest({})
+    )
+    const decision = decisions.find((d) => d.filePath === filePath)
+
+    expect(decision?.type).toBe('conflict-resolved')
+    expect(decision?.direction).toBe('upload')
+    expect(decision?.hash).toBe('local-h')
+    expect(decision?.size).toBe(111)
+  })
+})

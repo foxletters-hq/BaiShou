@@ -1,0 +1,127 @@
+.summary-card-v2 {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md-plus);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); /* mock elevation 2 */
+  margin: var(--spacing-sm) var(--spacing-md-plus);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: all var(--duration-moderate) cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.summary-card-v2:hover {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08); /* 悬浮提升模拟原版反馈 */
+  transform: translateY(-2px);
+}
+
+.summary-card-v2-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md-tight);
+}
+
+.summary-card-v2-type-badge {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+}
+
+.summary-card-v2-date {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+
+.summary-card-v2-title {
+  font-size: var(--settings-font-page-title-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 var(--spacing-sm) 0;
+}
+
+.summary-card-v2-content {
+  height: 150px;
+  width: 100%;
+}
+
+.summary-card-mask {
+  height: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+}
+
+.summary-card-mask p {
+  font-size: var(--ui-fs-lg);
+  line-height: 1.5;
+  color: var(--text-primary);
+  opacity: 0.8;
+  margin: 0;
+}
+
+.summary-card-v2-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--spacing-md);
+}
+
+.summary-action-icon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  opacity: 0.5;
+  font-size: var(--ui-fs-xl);
+}
+
+.summary-action-icon:hover {
+  opacity: 1;
+}
+.diary-card-v2-actions {
+  opacity: 0;
+  visibility: hidden;
+  transition: all var(--duration-slow) cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  margin-top: var(--spacing-md-plus);
+  transform: translateY(10px);
+}
+
+.diary-card-v2-actions.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.actions-divider {
+  height: 1px;
+  background-color: var(--bg-surface-normal);
+  margin-bottom: var(--spacing-md-tight);
+}
+
+.actions-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+.action-btn {
+  background: transparent;
+  border: none;
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.edit-btn {
+  color: var(--text-secondary);
+}
+.delete-btn {
+  color: var(--color-error);
+} /* Red for delete */

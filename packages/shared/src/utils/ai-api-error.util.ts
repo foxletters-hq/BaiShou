@@ -1,0 +1,286 @@
+/**
+ * Normalize Vercel AI SDK / provider HTTP errors into user-facing text.
+ * Used by desktop IPC (main) and settings UI (renderer).
+ */
+import {
+  PROVIDER_CONTENT_FILTER_I18N_KEY,
+  PROVIDER_CONTENT_FILTER_MESSAGE,
+  isProviderContentFilterError
+} from './provider-content-filter.util'
+
+export type AiApiErrorKind =
+  | 'content_filter'
+  | 'balance'
+  | 'auth'
+  | 'rate_limit'
+  | 'network'
+  | 'unknown'
+
+function readProviderErrorMessage(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim()) return value.trim()
+  if (!value || typeof value !== 'object') return undefined
+  const rec = value as Record<string, unknown>
+  if (typeof rec.message === 'string' && rec.message.trim()) return rec.message.trim()
+  if (typeof rec.msg === 'string' && rec.msg.trim()) return rec.msg.trim()
+  if (typeof rec.err_msg === 'string' && rec.err_msg.trim()) return rec.err_msg.trim()
+  const nested = rec.error
+  if (nested && typeof nested === 'object') {
+    const nestedRec = nested as Record<string, unknown>
+    const msg = nestedRec.message ?? nestedRec.msg
+    if (typeof msg === 'string' && msg.trim()) return msg.trim()
+  }
+  if (typeof nested === 'string' && nested.trim()) return nested.trim()
+  return undefined
+}
+
+function readResponseBody(error: Record<string, unknown>): string | undefined {
+  const body =
+    error.responseBody ?? (error.cause as Record<string, unknown> | undefined)?.responseBody
+  if (typeof body !== 'string' || !body.trim()) return undefined
+  try {
+    return readProviderErrorMessage(JSON.parse(body))
+  } catch {
+    // ignore invalid JSON
+  }
+  return undefined
+}
+
+/** Extract the most specific message from an AI HTTP / SDK error. */
+export function formatAiApiCallError(error: unknown): string {
+  if (!error) return 'Unknown error'
+  if (typeof error === 'string') return error
+
+  const e = error as Record<string, unknown>
+  const fromBody = readResponseBody(e)
+  if (fromBody) return fromBody
+
+  const fromData = readProviderErrorMessage(e.data)
+  if (fromData) return fromData
+
+  const message = typeof e.message === 'string' ? e.message : String(error)
+  if (message && message !== '[object Object]') return message
+
+  return 'Unknown error'
+}
+
+export function classifyAiApiCallError(error: unknown): AiApiErrorKind {
+  if (isProviderContentFilterError(error)) {
+    return 'content_filter'
+  }
+  const e = error as Record<string, unknown>
+  const text = `${formatAiApiCallError(error)} ${readResponseBody(e) ?? ''}`.toLowerCase()
+  const status = typeof e.statusCode === 'number' ? e.statusCode : 0
+
+  if (
+    text.includes('insufficient') ||
+    text.includes('balance') ||
+    text.includes('quota') ||
+    text.includes('payment required') ||
+    status === 402
+  ) {
+    return 'balance'
+  }
+  if (
+    status === 401 ||
+    status === 403 ||
+    text.includes('api key') ||
+    text.includes('invalid_api_key') ||
+    text.includes('unauthorized') ||
+    text.includes('forbidden')
+  ) {
+    return 'auth'
+  }
+  if (status === 429 || text.includes('rate limit') || text.includes('too many requests')) {
+    return 'rate_limit'
+  }
+  if (
+    text.includes('network') ||
+    text.includes('fetch failed') ||
+    text.includes('econnrefused') ||
+    text.includes('econnreset') ||
+    text.includes('timeout')
+  ) {
+    return 'network'
+  }
+  return 'unknown'
+}
+
+/** Build a plain Error safe to send over Electron IPC. */
+export function toSerializableAiError(error: unknown, prefix?: string): Error {
+  const detail = formatAiApiCallError(error)
+  const message = prefix ? `${prefix}: ${detail}` : detail
+  return new Error(message)
+}
+
+export interface SafeAiErrorLogMeta {
+  message: string
+  name?: string
+  statusCode?: number
+  isRetryable?: boolean
+  contentType?: string
+  urlPath?: string
+  causeName?: string
+  causeSummary?: string
+}
+
+function readHeaderCaseInsensitive(headers: unknown, target: string): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined
+  if (typeof (headers as { get?: unknown }).get === 'function') {
+    const val = (headers as { get: (name: string) => string | null }).get(target)
+    return typeof val === 'string' && val.trim() ? val.trim().slice(0, 80) : undefined
+  }
+  const lowerTarget = target.toLowerCase()
+  for (const [k, v] of Object.entries(headers as Record<string, unknown>)) {
+    if (k.toLowerCase() === lowerTarget && typeof v === 'string' && v.trim()) {
+      return v.trim().slice(0, 80)
+    }
+  }
+  return undefined
+}
+
+function extractSafeUrlPathForLog(rawUrl: unknown): string | undefined {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return undefined
+  try {
+    return new URL(rawUrl.trim()).pathname.slice(0, 120) || undefined
+  } catch {
+    const pathOnly = rawUrl.trim().split(/[?#]/)[0]
+    return pathOnly && pathOnly.startsWith('/') ? pathOnly.slice(0, 120) : undefined
+  }
+}
+
+function summarizeSafeErrorCause(cause: unknown): {
+  causeName?: string
+  causeSummary?: string
+} {
+  if (!cause || typeof cause !== 'object') return {}
+  const c = cause as Record<string, unknown>
+  const causeName =
+    typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 64) : undefined
+  // 仅提取 schema 校验路径或简短解析错误，严禁把原始 responseBody / 向量值刷进日志
+  const nestedCause = c.cause as Record<string, unknown> | undefined
+  const issues = Array.isArray(c.issues)
+    ? c.issues
+    : Array.isArray(nestedCause?.issues)
+      ? nestedCause.issues
+      : null
+  if (issues && issues.length > 0) {
+    const first = issues[0] as { path?: unknown[]; message?: unknown } | undefined
+    const pathStr = Array.isArray(first?.path) && first.path.length > 0 ? first.path.join('.') : ''
+    const issueMsg = typeof first?.message === 'string' ? first.message.trim() : ''
+    const summary = [pathStr, issueMsg].filter(Boolean).join(': ').slice(0, 160)
+    return {
+      ...(causeName ? { causeName } : {}),
+      ...(summary ? { causeSummary: summary } : {})
+    }
+  }
+  const rawCauseMsg =
+    typeof nestedCause?.message === 'string' && nestedCause.message.trim()
+      ? nestedCause.message.trim()
+      : typeof c.message === 'string' && c.message.trim()
+        ? c.message.trim()
+        : undefined
+  // 去掉可能包含长响应预览的 `Type validation failed: Value: ...` 尾部，避免泄露响应正文
+  const safeSummary = rawCauseMsg
+    ? rawCauseMsg
+        .replace(/Value:\s*[\s\S]*$/i, '')
+        .replace(/JSON parsing failed:\s*Text:\s*[\s\S]*?(Error message:|$)/i, '$1')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 160)
+    : undefined
+  return {
+    ...(causeName ? { causeName } : {}),
+    ...(safeSummary ? { causeSummary: safeSummary } : {})
+  }
+}
+
+/**
+ * 提取可安全写入诊断日志的 AI 错误摘要。
+ * 刻意剥离 Vercel AI SDK 错误对象上挂载的 responseBody / requestBodyValues / data，
+ * 避免 4096 维原始 embedding 浮点数组或明文请求体被 JSON.stringify 刷进诊断日志。
+ */
+export function toSafeAiErrorLogMeta(error: unknown): SafeAiErrorLogMeta {
+  const message = formatAiApiCallError(error)
+  if (!error || typeof error !== 'object') {
+    return { message }
+  }
+  const rec = error as Record<string, unknown>
+  const name = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : undefined
+  const rawStatus = rec.statusCode ?? rec.status
+  const statusCode =
+    typeof rawStatus === 'number' && Number.isFinite(rawStatus) ? rawStatus : undefined
+  const isRetryable = typeof rec.isRetryable === 'boolean' ? rec.isRetryable : undefined
+  const contentType =
+    (typeof rec.contentType === 'string' && rec.contentType.trim()
+      ? rec.contentType.trim().slice(0, 80)
+      : undefined) ?? readHeaderCaseInsensitive(rec.responseHeaders, 'content-type')
+  const urlPath =
+    (typeof rec.urlPath === 'string' && rec.urlPath.trim()
+      ? rec.urlPath.trim().slice(0, 120)
+      : undefined) ?? extractSafeUrlPathForLog(rec.url)
+  const { causeName, causeSummary } = summarizeSafeErrorCause(rec.cause)
+  return {
+    message,
+    ...(name ? { name } : {}),
+    ...(statusCode !== undefined ? { statusCode } : {}),
+    ...(isRetryable !== undefined ? { isRetryable } : {}),
+    ...(contentType ? { contentType } : {}),
+    ...(urlPath ? { urlPath } : {}),
+    ...(causeName ? { causeName } : {}),
+    ...(causeSummary ? { causeSummary } : {})
+  }
+}
+
+type LocalizeFn = (key: string, fallback: string) => string
+
+function stripIpcErrorPrefixes(message: string): string {
+  return message
+    .replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/i, '')
+    .replace(/^(Batch embed failed|Migration failed|Migration resume failed):\s*/i, '')
+    .trim()
+}
+
+/** 把服务商 HTTP 错误收成界面文案；余额不足不再说成「没配置模型」。 */
+export function localizeAiApiErrorMessage(error: unknown, t: LocalizeFn): string {
+  const rawMessage = stripIpcErrorPrefixes(
+    typeof error === 'string' ? error : formatAiApiCallError(error)
+  )
+  switch (rawMessage) {
+    case 'GRAPH_EXTRACT_EMPTY_RESPONSE':
+    case 'LLM returned empty response':
+      return t('graph.extract_empty_response', '模型没有返回正文')
+    case 'GRAPH_EXTRACT_PARSE_JSON':
+    case 'Failed to parse LLM JSON':
+      return t('graph.extract_parse_failed', '模型返回的内容无法解析为抽取结果')
+    case 'GRAPH_EXTRACT_EMBEDDING_REQUIRED':
+      return t(
+        'graph.extract_embedding_required',
+        '请先配置嵌入模型，并完成本篇日记的向量化后再抽取'
+      )
+    case 'GRAPH_EXTRACT_DIARY_NOT_EMBEDDED':
+      return t('graph.extract_diary_not_embedded', '这篇日记还没有向量，请先嵌入后再抽取')
+    case 'GRAPH_SELF_NAME_REQUIRED':
+      return t('graph.self_name_required', '请先在关系图谱页完成唤醒后再抽取')
+    case 'graph-extract-not-configured':
+      return t('memory.need_extract_to_organize', '请先配置图抽取模型，才能开始整理记忆')
+  }
+  const classified = typeof error === 'string' ? { message: error, responseBody: error } : error
+  const kind = classifyAiApiCallError(classified)
+  switch (kind) {
+    case 'content_filter':
+      return t(PROVIDER_CONTENT_FILTER_I18N_KEY, PROVIDER_CONTENT_FILTER_MESSAGE)
+    case 'balance':
+      return t('agent.error.quota', '模型服务商提示账号额度不足。')
+    case 'auth':
+      return t(
+        'ai_config.error_no_model',
+        '检测失败：可能是未配置有效的 Embedding 模型或服务未连通。'
+      )
+    case 'rate_limit':
+      return t('agent.error.rate_limit', '请求过于频繁或超出并发限制，请稍后再试。')
+    case 'network':
+      return t('agent.error.network', '网络连接失败，请检查您的网络连接或代理设置。')
+    default:
+      return rawMessage
+  }
+}

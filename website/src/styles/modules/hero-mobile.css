@@ -1,0 +1,288 @@
+/* ========================================
+   移动端 / 竖屏首屏（<= 980px）：顶部主视觉横幅 + 疏朗叙事 + 独占第一屏 + 舒展记忆库过渡
+   严禁影响桌面端 >= 981px 双栏整屏吸附布局
+   ======================================== */
+
+.hero-mobile-banner {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  #hero.section {
+    min-height: 0;
+    padding-top: calc(var(--nav-height) + var(--safe-top));
+    padding-bottom: 84px;
+    overflow-anchor: none;
+  }
+
+  .hero-grid {
+    gap: 0;
+  }
+
+  /* 第一屏完整承载：顶栏 + Banner + 标题文案 + 立即下载，把记忆库预览卡 cleanly 推至首屏以下 */
+  .hero-copy {
+    min-height: calc(100svh - var(--nav-height) - var(--safe-top));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: clamp(20px, 3.2svh, 32px);
+    padding-bottom: clamp(80px, 9.5svh, 96px);
+  }
+
+  /* ---------- 顶部高清圆角品牌主视觉 Banner ---------- */
+  .hero-mobile-banner {
+    display: block;
+    width: 100%;
+    margin-bottom: clamp(22px, 3.4svh, 32px);
+  }
+
+  .hero-mobile-banner-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--surface-elevated);
+    box-shadow: var(--card-shadow);
+    cursor: zoom-in;
+    transition:
+      border-color var(--duration-normal) var(--ease-out),
+      box-shadow var(--duration-normal) var(--ease-out);
+  }
+
+  .hero-mobile-banner-trigger:hover {
+    border-color: var(--accent-border-hover);
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  .hero-mobile-banner-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .hero-mobile-banner-media {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+
+  .hero-mobile-banner-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    transition: opacity 0.45s var(--ease-out);
+  }
+
+  .hero-mobile-banner-img--light {
+    opacity: 1;
+  }
+
+  .hero-mobile-banner-img--dark {
+    opacity: 0;
+  }
+
+  [data-theme='dark'] .hero-mobile-banner-img--light {
+    opacity: 0;
+  }
+
+  [data-theme='dark'] .hero-mobile-banner-img--dark {
+    opacity: 1;
+  }
+
+  .hero-mobile-banner-zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cinema-glass-fg);
+    background: var(--cinema-glass-bg);
+    border: 1px solid var(--cinema-glass-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0.82;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .hero-mobile-banner-trigger:hover .hero-mobile-banner-zoom,
+  .hero-mobile-banner-trigger:focus-visible .hero-mobile-banner-zoom {
+    opacity: 1;
+  }
+
+  /* ---------- 标题与层次文案：清晰呼吸感 ---------- */
+  .hero-title {
+    font-size: clamp(2.15rem, 8.6vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-tagline {
+    margin-top: 10px;
+    font-size: clamp(1.08rem, 4.4vw, 1.24rem);
+    line-height: 1.46;
+  }
+
+  .hero-positioning {
+    margin-top: 14px;
+    font-size: clamp(0.93rem, 3.8vw, 1.02rem);
+    line-height: 1.58;
+  }
+
+  .hero-desc {
+    margin-top: 12px;
+    max-width: none;
+    font-size: 14.5px;
+    line-height: 1.78;
+  }
+
+  /* ---------- 行动区：全宽主胶囊「立即下载」+ 单行轻盈无框次要入口条 ---------- */
+  .hero-cta-group {
+    margin-top: clamp(26px, 4svh, 38px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px clamp(6px, 2.2vw, 16px);
+  }
+
+  .hero-primary-actions,
+  .hero-actions {
+    display: contents;
+  }
+
+  .hero-primary-actions .btn-primary {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 48px;
+    padding: 0 24px;
+    font-size: 15.5px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .hero-primary-actions .btn-glass,
+  .hero-actions .btn {
+    flex: 0 0 auto;
+    width: auto;
+    height: 32px;
+    padding: 0 3px;
+    font-size: 12.5px;
+    font-weight: 500;
+    gap: 4px;
+    white-space: nowrap;
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--text-secondary);
+    box-shadow: none;
+  }
+
+  .hero-primary-actions .btn-glass svg,
+  .hero-actions .btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .hero-primary-actions .btn-glass:hover,
+  .hero-actions .btn:hover {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent);
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-mobile-banner-trigger {
+    border-radius: 18px;
+  }
+
+  .hero-mobile-banner-zoom {
+    width: 28px;
+    height: 28px;
+    right: 9px;
+    bottom: 9px;
+  }
+
+  .hero-wb-header {
+    padding: 13px 16px 12px;
+  }
+
+  .hero-wb-stream {
+    padding: 16px;
+    gap: 13px;
+  }
+
+  .hero-wb-trace-rail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-left: 2px;
+    font-size: 12.5px;
+  }
+
+  .hero-wb-trace-beacon,
+  .hero-wb-trace-sep {
+    display: none;
+  }
+
+  .hero-wb-reply {
+    gap: 10px;
+    padding: 13px 14px;
+  }
+
+  .hero-wb-avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero-wb-ring-step {
+    padding: 9px 11px 10px;
+    border-color: var(--accent-border);
+    background: var(--surface-elevated);
+  }
+
+  .hero-wb-ring-step.is-active {
+    border-color: var(--accent-border-hover);
+    background: var(--surface-elevated-strong);
+  }
+}
+
+@media (max-width: 390px) {
+  .hero-copy {
+    padding-top: 18px;
+  }
+
+  .hero-mobile-banner {
+    margin-bottom: 18px;
+  }
+
+  .hero-desc {
+    font-size: 14px;
+    line-height: 1.74;
+  }
+
+  .hero-cta-group {
+    margin-top: 22px;
+    gap: 12px 6px;
+  }
+
+  .hero-primary-actions .btn-glass,
+  .hero-actions .btn {
+    font-size: 12.2px;
+    padding: 0 2px;
+  }
+}

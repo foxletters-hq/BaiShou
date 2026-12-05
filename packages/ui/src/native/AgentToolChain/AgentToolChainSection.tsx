@@ -1,0 +1,63 @@
+import React, { useMemo } from 'react'
+import { StyleSheet, View } from 'react-native'
+import {
+  buildAgentToolChainItems,
+  type AgentToolChainStreamingTool
+} from '../../shared/agent-tool-chain'
+import { isToolResultError, type ToolInvocationLike } from '../../shared/tool-result.util'
+import { AgentToolThinkItem } from './AgentToolThinkItem'
+import { sharedTokens } from '../../theme/tokens'
+
+export interface AgentToolChainSectionProps {
+  invocations?: ToolInvocationLike[]
+  completedTools?: AgentToolChainStreamingTool[]
+  activeToolName?: string | null
+  activeToolArgs?: unknown
+  isStreaming?: boolean
+  /** 流式场景：自动展开已有内容的工具节点 */
+  defaultExpanded?: boolean
+}
+
+export const AgentToolChainSection: React.FC<AgentToolChainSectionProps> = React.memo(
+  function AgentToolChainSection({
+    invocations = [],
+    completedTools = [],
+    activeToolName = null,
+    activeToolArgs,
+    isStreaming: _isStreaming = false,
+    defaultExpanded = false
+  }) {
+    const models = useMemo(
+      () =>
+        buildAgentToolChainItems({
+          invocations,
+          completedTools,
+          activeToolName,
+          activeToolArgs,
+          isToolError: isToolResultError
+        }),
+      [invocations, completedTools, activeToolName, activeToolArgs]
+    )
+
+    if (models.length === 0) return null
+
+    return (
+      <View style={styles.root}>
+        {models.map((model) => (
+          <AgentToolThinkItem
+            key={model.key}
+            model={model}
+            autoExpand={defaultExpanded && model.hasContent}
+          />
+        ))}
+      </View>
+    )
+  }
+)
+
+const styles = StyleSheet.create({
+  root: {
+    width: '100%',
+    gap: sharedTokens.spacing.xxs
+  }
+})

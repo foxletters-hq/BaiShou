@@ -1,0 +1,102 @@
+import { describe, it, expect, vi } from 'vitest'
+import { deriveLegacyVaultId } from '@baishou/shared'
+import { AgentGateEffect, AgentGateProfileId } from '@baishou/shared'
+import { ToolRegistry } from '../tools/tool-registry'
+import { AgentTool, ToolContext } from '../tools/agent.tool'
+import type { IBaishouAgentGate } from '../baishou-agent-gate/baishou-agent-gate.service'
+import { z } from 'zod'
+
+class ToolA extends AgentTool<z.ZodObject<{ msg: z.ZodString }>> {
+  readonly name = 'tool_a'
+  readonly description = 'Tool A for testing purpose only'
+  readonly parameters = z.object({ msg: z.string() })
+  async execute(args: { msg: string }, _context: ToolContext) {
+    return 'A' + args.msg
+  }
+}
+
+describe('ToolRegistry', () => {
+  it('should register and retrieve tools correctly', () => {
+    const registry = new ToolRegistry()
+    const toolA = new ToolA()
+    registry.register(toolA)
+
+    expect(registry.get('tool_a')).toBe(toolA)
+    // 应该在 getAllRaw 中也能找到
+    const allNames = registry.getAllRaw().map((t) => t.name)
+    expect(allNames).toContain('tool_a')
+  })
+
+  it('should generate a Vercel Tools map based on a session context', () => {
+    const registry = new ToolRegistry()
+    const toolA = new ToolA()
+    registry.register(toolA)
+
+    const mockCtx: ToolContext = {
+      sessionId: 'test-session',
+      vaultId: deriveLegacyVaultId('default'),
+      vaultName: 'default'
+    }
+    const toolMap = registry.getEnabledToolsAsVercel(mockCtx)
+
+    expect(toolMap).toHaveProperty('tool_a')
+  })
+
+  it('should return undefined for non-existent tool', () => {
+    const registry = new ToolRegistry()
+    expect(registry.get('nonexistent')).toBeUndefined()
+  })
+
+  it('registers graph_upsert and recall_relations tools', () => {
+    const registry = new ToolRegistry()
+    expect(registry.get('graph_upsert')?.name).toBe('graph_upsert')
+    expect(registry.get('recall_relations')?.name).toBe('recall_relations')
+  })
+
+  it('hides tools denied by gate profile when hideDeniedTools is on', () => {
+    const registry = new ToolRegistry()
+    const probeEffect = vi.fn((input: { action: string }) =>
+      input.action === 'diary_delete' ? AgentGateEffect.Deny : AgentGateEffect.Ask
+    )
+    const gate = { probeEffect } as unknown as IBaishouAgentGate
+
+    const ctx: ToolContext = {
+      sessionId: 's1',
+      vaultId: deriveLegacyVaultId('Personal'),
+      vaultName: 'Personal',
+      agentGate: gate,
+      gateProfile: AgentGateProfileId.Companion,
+      userConfig: {
+        baishou_agent_gate_config: { hideDeniedTools: true }
+      }
+    }
+
+    expect(registry.isToolEnabled('diary_delete', ctx)).toBe(false)
+    expect(registry.isToolEnabled('diary_write', ctx)).toBe(true)
+    expect(probeEffect).toHaveBeenCalled()
+  })
+
+  it('registers dynamic toggle tools (emoji_send, web_search) at the tail to preserve prompt cache prefix', () => {
+    const registry = new ToolRegistry()
+    const allNames = registry.getAllRaw().map((t) => t.name)
+    expect(allNames.slice(-2)).toEqual(['emoji_send', 'web_search'])
+
+    const baseCtx: ToolContext = {
+      sessionId: 's-order',
+      vaultId: deriveLegacyVaultId('Personal'),
+      vaultName: 'Personal'
+    }
+    const keysWithoutDynamic = Object.keys(registry.getEnabledToolsAsVercel(baseCtx))
+    const keysWithDynamic = Object.keys(
+      registry.getEnabledToolsAsVercel({
+        ...baseCtx,
+        userConfig: {
+          web_search_enabled: true,
+          emojiConfig: { enabled: true, emojis: [{ id: 'wave.png', name: 'wave' }] }
+        }
+      })
+    )
+    expect(keysWithDynamic.slice(0, keysWithoutDynamic.length)).toEqual(keysWithoutDynamic)
+    expect(keysWithDynamic.slice(keysWithoutDynamic.length)).toEqual(['emoji_send', 'web_search'])
+  })
+})

@@ -1,0 +1,104 @@
+# 仅支持手动触发；日常开发与推送不自动运行 GitHub CI（发版前在本地运行 pnpm ci:check）
+name: CI
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-gate:
+    name: Fast Gate (Format, Privacy, Sync & Audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Format, Privacy, Sync & Cache audit
+        run: |
+          pnpm format:check
+          pnpm check:privacy
+          pnpm sync:check
+          pnpm audit:cache-invalidation
+
+  lint-and-typecheck:
+    name: Lint & Typecheck
+    needs: fast-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Turborepo & Linter caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .turbo
+            .stylelintcache
+            apps/desktop/.eslintcache
+            apps/mobile/.eslintcache
+            packages/shared/.eslintcache
+            packages/ui/.eslintcache
+          key: ${{ runner.os }}-ci-static-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'tsconfig.base.json', 'eslint.baishou.base.mjs', 'eslint.cache-coordinator.mjs', 'scripts/lint-warning-baseline.json', 'scripts/eslint-plugin-*.mjs') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ci-static-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'tsconfig.base.json', 'eslint.baishou.base.mjs', 'eslint.cache-coordinator.mjs', 'scripts/lint-warning-baseline.json', 'scripts/eslint-plugin-*.mjs') }}-
+            ${{ runner.os }}-ci-static-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, CSS & Typecheck
+        run: |
+          pnpm lint:css
+          pnpm turbo run lint typecheck
+
+  test-and-bundle:
+    name: Test & Mobile Editor Bundle
+    needs: fast-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Turborepo test cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-ci-test-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'tsconfig.base.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ci-test-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'tsconfig.base.json') }}-
+            ${{ runner.os }}-ci-test-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests & Mobile WebView bundle
+        run: |
+          pnpm test
+          pnpm --filter @baishou/mobile run build:diary-editor
