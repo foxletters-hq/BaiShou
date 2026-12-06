@@ -1,0 +1,148 @@
+/* ========================================
+   居中编辑型骨架：1200px 内容宽 + 桌面端一屏一板块居中留白 + 丝滑自动居中贴合
+   ======================================== */
+
+:root {
+  --content-max: 1200px;
+  --page-pad: clamp(24px, 5vw, 56px);
+  --section-pad: clamp(64px, 7.5vw, 104px);
+  --section-gap: clamp(24px, 3vw, 44px);
+}
+
+.container {
+  width: 100%;
+  max-width: calc(var(--content-max) + var(--page-pad) * 2);
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
+/* 首页主体：普通文档流，页脚紧随其后 */
+.page-main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 移动端 / 紧凑屏：自然连续流 + 章节柔和分界线 */
+.section {
+  position: relative;
+  padding-block: var(--section-pad);
+  scroll-margin-top: calc(var(--nav-height) + var(--safe-top));
+}
+
+.section + .section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(var(--content-max), calc(100% - var(--page-pad) * 2));
+  height: 1px;
+  transform: translateX(-50%);
+  background: var(--hairline-fade);
+  pointer-events: none;
+}
+
+#hero.section {
+  min-height: 0;
+  display: block;
+  padding-top: calc(var(--nav-height) + var(--safe-top) + clamp(24px, 4vw, 44px));
+  padding-bottom: clamp(40px, 6vw, 68px);
+}
+
+/* 左文右舞台 / 左舞台右文 交替分栏（窄屏统一下排为文上画下） */
+.section-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 4.4vw, 64px);
+  align-items: center;
+}
+
+.section-split--reverse {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.section-split--reverse > :first-child {
+  order: 2;
+}
+
+.section-split--reverse > :last-child {
+  order: 1;
+}
+
+.section-split--top {
+  align-items: start;
+}
+
+/* 文字在上、舞台在下的章节纵向结构 */
+.section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+/* 桌面横屏宽屏：一屏一板块居中留白，去掉生硬分割横线 */
+@media (min-width: 1024px) and (min-height: 760px) and (min-aspect-ratio: 1 / 1) {
+  .page-main .section,
+  #hero.section {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: calc(var(--nav-height) + var(--safe-top) + clamp(18px, 2.6vh, 34px));
+    padding-bottom: clamp(18px, 2.6vh, 34px);
+    scroll-margin-top: 0;
+  }
+
+  .page-main .section + .section::before {
+    display: none;
+  }
+}
+
+/* 桌面横屏宽屏首页丝滑自动居中贴合（仅作用于官网首页，严格不影响 /docs 文档页及竖屏设备） */
+@media (min-width: 1024px) and (min-height: 780px) and (min-aspect-ratio: 1 / 1) and (prefers-reduced-motion: no-preference) {
+  html:has(.page-main):not(:has([data-docs-root])) {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    scroll-padding-top: 0;
+  }
+
+  .page-main .section {
+    scroll-snap-align: start;
+  }
+
+  .site-footer--static {
+    scroll-snap-align: end;
+  }
+}
+
+@media (max-width: 980px) {
+  :root {
+    --section-pad: 76px;
+    --section-gap: 32px;
+  }
+
+  .section-split,
+  .section-split--reverse {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .section-split--reverse > :first-child,
+  .section-split--reverse > :last-child {
+    order: initial;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --page-pad: 18px;
+    --section-pad: 72px;
+    --section-gap: 32px;
+  }
+}
+
+@media (max-width: 390px) {
+  :root {
+    --page-pad: 16px;
+  }
+}

@@ -1,0 +1,443 @@
+.chatBubbleContainer {
+  padding: var(--spacing-sm) var(--spacing-md);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bubbleRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  column-gap: var(--spacing-sm-plus);
+  align-items: start;
+  width: 100%;
+}
+
+.userRow {
+  align-items: start;
+}
+
+.aiRow {
+  align-items: start;
+}
+
+.avatarWrap {
+  flex-shrink: 0;
+}
+
+.avatarImg {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--bg-surface-normal);
+}
+
+.avatarFallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-family: var(--font-family);
+}
+
+.userAvatar {
+  background-color: var(--bg-surface-normal);
+  color: var(--text-primary);
+}
+
+.aiAvatar {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: var(--settings-font-page-title-size);
+}
+
+.messageCol {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.userRow .messageCol {
+  align-items: flex-end;
+}
+
+.aiRow .messageCol {
+  align-items: stretch;
+}
+
+.userRow .avatarWrap {
+  grid-column: 3;
+}
+
+.aiRow .avatarWrap {
+  grid-column: 1;
+}
+
+.timeRow {
+  display: flex;
+  align-items: baseline;
+  padding-bottom: var(--spacing-xs-plus);
+  gap: var(--spacing-sm);
+}
+
+.nameTimeRow {
+  display: flex;
+  align-items: baseline;
+  padding-bottom: var(--spacing-xs-plus);
+  gap: var(--spacing-sm);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.justifyEnd {
+  justify-content: flex-end;
+}
+
+.justifyStart {
+  justify-content: flex-start;
+}
+
+.userRow .timeRow,
+.userRow .nameTimeRow {
+  padding-right: var(--spacing-xs);
+}
+
+.aiRow .timeRow,
+.aiRow .nameTimeRow {
+  padding-left: var(--spacing-xs);
+}
+
+.nameLabel {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.bubbleNameLabel {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.2;
+  margin-bottom: var(--spacing-xs-plus);
+  align-self: stretch;
+}
+
+.userBubbleCard .bubbleNameLabel {
+  text-align: left;
+}
+
+.aiBubbleCard .bubbleNameLabel {
+  text-align: left;
+}
+
+.timeLabel {
+  font-size: var(--icon-fs-xs);
+  color: var(--text-tertiary);
+}
+
+/* 自定义聊天背景：名称 / 时间叠在背景图上时仅使用纯黑与纯白反色，无阴影勾勒 */
+:global(.chat-over-background) .nameLabel,
+:global(.chat-over-background) .bubbleNameLabel,
+:global(.chat-over-background) .timeLabel {
+  color: var(--text-on-primary);
+}
+
+:global(.chat-over-background-light) .nameLabel,
+:global(.chat-over-background-light) .bubbleNameLabel,
+:global(.chat-over-background-light) .timeLabel {
+  color: rgb(0, 0, 0);
+}
+
+.userBubbleCard {
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg-plus) var(--radius-xs) var(--radius-lg-plus) var(--radius-lg-plus);
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-end;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.userBubbleCard .attDocument {
+  background-color: var(--bg-surface-normal);
+  border-color: var(--border-subtle);
+}
+
+.userBubbleCard .attDocName {
+  color: var(--text-primary);
+}
+
+.editingBubbleCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+  width: 100% !important;
+  max-width: 100% !important;
+  align-self: stretch !important;
+  box-sizing: border-box;
+}
+
+.textContentUser {
+  color: var(--text-primary);
+  /* 与 AgentMarkdown 正文字号一致 */
+  font-size: var(--ui-fs-lg);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 100%;
+  width: 100%;
+  text-align: left;
+  align-self: stretch;
+}
+
+.aiBubbleCard {
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: var(--radius-xs) var(--radius-lg-plus) var(--radius-lg-plus) var(--radius-lg-plus);
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+/* 自定义背景：气泡半透明度与移动端 ChatBubble 保持一致 */
+:global(.chat-over-background) .userBubbleCard,
+:global(.chat-over-background) .aiBubbleCard {
+  background: var(--chat-bubble-over-bg);
+  border-color: var(--chat-bubble-over-border);
+}
+
+.attachmentsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.attachmentsWrapAfter {
+  margin-top: var(--spacing-sm);
+  margin-bottom: 0;
+}
+
+.attachmentsWrapStandalone {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.attachmentItem {
+  display: inline-flex;
+}
+
+.attImage {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background-color: transparent;
+  display: block;
+}
+
+.attImageButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  line-height: 0;
+}
+
+.attImageButton:hover .attImage,
+.attImageButton:hover .attStickerImage {
+  opacity: 0.92;
+}
+
+.attImagePlaceholder {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface-normal);
+  animation: attImagePulse 1.2s ease-in-out infinite;
+}
+
+.attStickerImage {
+  max-width: min(240px, 100%);
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+  background-color: transparent;
+  display: block;
+}
+
+.attStickerPlaceholder {
+  width: 120px;
+  height: 120px;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface-normal);
+  animation: attImagePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes attImagePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.attDocument {
+  width: 220px;
+  padding: var(--spacing-sm);
+  background-color: var(--bg-surface-normal);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.attDocMeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.attDocComment {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.attDocIcon {
+  font-size: var(--icon-fs-lg);
+}
+
+.attDocName {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.errorBox {
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background-color: rgba(var(--color-error-rgb), 0.1);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-error);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  width: 100%;
+}
+
+.errorText {
+  color: var(--color-error);
+  font-size: var(--ui-fs-md);
+  word-break: break-word;
+}
+
+.aiFooterRow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+  margin-top: var(--spacing-xs);
+  gap: var(--spacing-sm);
+  min-height: 26px;
+}
+
+.tokenRow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--duration-swift) ease;
+}
+
+:global(.chat-bubble-container:hover) .tokenRow,
+:global(.chat-bubble-container:focus-within) .tokenRow {
+  opacity: 1;
+}
+
+.tokenStat {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.userFooterRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  align-self: flex-end;
+  margin-top: var(--spacing-xs);
+  min-height: 26px;
+}
+
+.footerRight {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.contextBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius-xs);
+  color: rgba(var(--border-control-rgb), 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contextBtn:hover {
+  background-color: var(--bg-surface-high);
+}

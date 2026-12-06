@@ -1,0 +1,435 @@
+/* Collectible Perforated Ticket Stub */
+.ticketCard {
+  --ticket-bg: var(--season-amber-ticket-bg);
+  --ticket-tint: var(--season-amber-surface);
+  --ticket-border: var(--season-amber-border);
+  --ticket-accent: var(--season-amber-text);
+  --ticket-icon: var(--season-amber-icon);
+  --ticket-stamp: var(--season-amber-stamp);
+  position: relative;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--ticket-border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-paper-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.ticketSakura {
+  --ticket-bg: var(--season-sakura-ticket-bg);
+  --ticket-tint: var(--season-sakura-surface);
+  --ticket-border: var(--season-sakura-border);
+  --ticket-accent: var(--season-sakura-text);
+  --ticket-icon: var(--season-sakura-icon);
+  --ticket-stamp: var(--season-sakura-stamp);
+}
+
+.ticketBreeze {
+  --ticket-bg: var(--season-breeze-ticket-bg);
+  --ticket-tint: var(--season-breeze-surface);
+  --ticket-border: var(--season-breeze-border);
+  --ticket-accent: var(--season-breeze-text);
+  --ticket-icon: var(--season-breeze-icon);
+  --ticket-stamp: var(--season-breeze-stamp);
+}
+
+.ticketAmber {
+  --ticket-bg: var(--season-amber-ticket-bg);
+  --ticket-tint: var(--season-amber-surface);
+  --ticket-border: var(--season-amber-border);
+  --ticket-accent: var(--season-amber-text);
+  --ticket-icon: var(--season-amber-icon);
+  --ticket-stamp: var(--season-amber-stamp);
+}
+
+.ticketSerene {
+  --ticket-bg: var(--season-serene-ticket-bg);
+  --ticket-tint: var(--season-serene-surface);
+  --ticket-border: var(--season-serene-border);
+  --ticket-accent: var(--season-serene-text);
+  --ticket-icon: var(--season-serene-icon);
+  --ticket-stamp: var(--season-serene-stamp);
+}
+
+.ticketUpper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  background: var(--ticket-bg);
+}
+
+.ticketHeadRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+}
+
+.ticketMetaCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.ticketRibbonRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+}
+
+.seasonSealPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ticket-border);
+  background: var(--bg-surface);
+  color: var(--ticket-accent);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.seasonSealGem {
+  width: 4.5px;
+  height: 4.5px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: var(--ticket-icon);
+  flex-shrink: 0;
+}
+
+.ticketKindPill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs-plus);
+  border: 1px solid var(--border-muted);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ticketPlanTitle {
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  color: var(--ticket-accent);
+  line-height: 1.35;
+}
+
+.ticketDateText {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -12deg Double-Ring Circular Commemorative Postmark Stamp */
+.postmarkStamp {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--ticket-stamp);
+  color: var(--ticket-stamp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: rotate(-12deg);
+  user-select: none;
+  pointer-events: none;
+}
+
+.postmarkInnerRing {
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--radius-full);
+  border: 1px dashed var(--ticket-stamp);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.postmarkBrand {
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  transform: scale(0.76);
+}
+
+.postmarkAction {
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  transform: scale(0.84);
+}
+
+.postmarkDate {
+  font-family: var(--font-family-mono);
+  font-size: var(--icon-fs-xs);
+  font-weight: 500;
+  transform: scale(0.74);
+  font-variant-numeric: tabular-nums;
+}
+
+.serialRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs-plus) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-muted);
+  background: var(--bg-surface);
+}
+
+.serialCodeGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  flex: 1;
+}
+
+.serialLabel {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.serialCode {
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.serialActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.iconActionBtn {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  border-radius: var(--radius-xs-plus) !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+
+.iconActionBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high) !important;
+  border-color: var(--border-control) !important;
+  color: var(--text-primary) !important;
+}
+
+.ticketTearDivider {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  background: var(--bg-surface);
+}
+
+.ticketTearLine {
+  width: 100%;
+  border-top: 1px dashed var(--ticket-border);
+  margin: 0 var(--spacing-md-tight);
+}
+
+.notchLeft,
+.notchRight {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-paper);
+  border: 1px solid var(--ticket-border);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.notchLeft {
+  left: -8px;
+}
+
+.notchRight {
+  right: -8px;
+}
+
+.ticketLower {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm-plus);
+  padding: var(--spacing-xs-plus) var(--spacing-md) var(--spacing-md-snug);
+  background: var(--bg-surface);
+}
+
+.adminQuote {
+  position: relative;
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--ticket-icon);
+  background: var(--ticket-tint);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.adminQuoteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.adminQuoteLabel {
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  color: var(--ticket-accent);
+}
+
+.adminQuoteMark {
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ticket-icon);
+  opacity: 0.45;
+  user-select: none;
+}
+
+.adminQuoteText {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.noteSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+}
+
+.noteSavedPaper {
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-control);
+  background: var(--bg-app);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.noteHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.noteLabel {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.noteTextDisplay {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-primary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dashedNoteBtn {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  border-style: dashed !important;
+  background: var(--bg-app) !important;
+  color: var(--text-secondary) !important;
+  font-size: var(--settings-font-meta-size) !important;
+}
+
+.dashedNoteBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
+}
+
+.noteTextarea {
+  width: 100%;
+  min-height: 68px;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--form-field-border);
+  background: var(--form-field-bg);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  outline: none;
+  transition: var(--form-field-transition);
+}
+
+.noteTextarea:focus {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.noteErrorText {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--color-error);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.noteEditFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.charCount {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.noteBtnGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}

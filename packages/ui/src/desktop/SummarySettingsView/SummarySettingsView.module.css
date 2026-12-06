@@ -1,0 +1,409 @@
+/**
+ * 回忆生成设置（桌面端）— 单层内联卡片样式
+ * 遵循 2-UI-Theme-Rule.md 语义化设置页 Token 规范
+ */
+.cardInlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  min-height: 58px;
+  box-sizing: border-box;
+}
+
+.rowLeadGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  min-width: 0;
+  flex: 1;
+}
+
+.iconBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconBadgeNeutral {
+  background: color-mix(in srgb, var(--bg-surface-normal) 55%, var(--bg-surface));
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.rowTextCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.rowTitleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.rowDesc {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.rowControl {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hairlineDivider {
+  height: 1px;
+  background: var(--border-muted);
+  margin: 0;
+}
+
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-md);
+}
+
+.emptyHint {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* 伙伴模式 — 卡内全宽内联伙伴行 */
+.partnerInlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  min-height: 60px;
+  box-sizing: border-box;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.partnerInlineRow:last-child {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.partnerInlineRow:hover {
+  background: var(--bg-surface-high);
+}
+
+.partnerInlineRow:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+}
+
+.partnerLeadGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  min-width: 0;
+  flex: 1;
+}
+
+.partnerAvatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: block;
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+  border: 1px solid var(--border-subtle);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.partnerMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+}
+
+.partnerName {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.partnerHint {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.changePartnerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+/* 总结生成模型触发器 */
+.modelPickerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 34px;
+  max-width: 300px;
+  padding: 0 var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--settings-font-label-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.modelPickerBtn:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.modelProviderIcon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.modelProviderIcon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.modelPickerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.modelEffortBadge {
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  color: var(--color-primary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.modelPlaceholder {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.modelPickerChevron {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* 伙伴选择弹窗列表 */
+.partnerPickerList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+  min-width: 300px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: var(--spacing-xs) 0;
+}
+
+.partnerPickerItem {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.partnerPickerItem:hover {
+  background: var(--bg-surface-high);
+}
+
+.partnerPickerItemActive {
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.1);
+}
+
+.partnerCheckIcon {
+  margin-left: auto;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+/* 共同回忆注入区块 */
+.injectBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+}
+
+.injectLookbackLabel {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.noBottomMargin {
+  margin-bottom: 0;
+}
+
+/* 数据源层级卡片网格 */
+.dataSourceGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-sm-plus);
+}
+
+@media (min-width: 560px) {
+  .dataSourceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dataSourceCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-md-tight) var(--spacing-md-snug);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: color-mix(in srgb, var(--bg-surface-normal) 22%, var(--bg-surface));
+  min-width: 0;
+}
+
+.dataSourceCardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dataSourceIconBadge {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sourceToneBlue {
+  background-color: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+}
+
+.sourceToneEmerald {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.sourceToneAmber {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+
+.sourceTonePurple {
+  background-color: rgba(168, 85, 247, 0.12);
+  color: #a855f7;
+}
+
+.dataSourceCardTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-section-weight);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.dataSourceFlowPill {
+  margin-left: auto;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-meta-size);
+  font-weight: var(--settings-font-meta-weight);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dataSourceCardDesc {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+@media (max-width: 680px) {
+  .cardInlineRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rowControl {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

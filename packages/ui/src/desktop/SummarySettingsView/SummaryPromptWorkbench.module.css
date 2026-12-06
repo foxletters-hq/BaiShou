@@ -1,0 +1,145 @@
+/**
+ * 提示词工作台样式（自定义提示词 & 周期总结模板共用）
+ * 遵循 2-UI-Theme-Rule.md 语义化设置页 Token 规范
+ */
+.promptWorkbench {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-md);
+}
+
+.promptToolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm-plus);
+  flex-wrap: wrap;
+}
+
+.promptToolbarMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.subsectionTitle {
+  font-size: var(--settings-font-label-size);
+  font-weight: var(--settings-font-section-weight);
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.editingLocaleInline {
+  margin-left: var(--spacing-xs);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.editingLocaleInline strong {
+  font-weight: var(--settings-font-section-weight);
+  color: var(--text-primary);
+}
+
+.langBar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+}
+
+.langChip {
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-swift) ease,
+    border-color var(--duration-swift) ease,
+    color var(--duration-swift) ease;
+  font-family: inherit;
+  line-height: 1.3;
+}
+
+.langChip:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.langChipActive {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--text-on-primary);
+  font-weight: 600;
+}
+
+.langChip.langChipActive:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--text-on-primary);
+}
+
+.langChipGeneration:not(.langChipActive) {
+  box-shadow: 0 0 0 1.5px rgba(var(--color-primary-rgb), 0.35);
+}
+
+/* 内凹浅灰（#f7f8fa 级，自动适配深色）提示词编辑框 */
+.recessedPromptArea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-md-tight) var(--spacing-md-snug);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: color-mix(in srgb, var(--bg-surface-normal) 40%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.6;
+  resize: vertical;
+  font-family: inherit;
+  min-height: 168px;
+  transition:
+    background-color var(--duration-swift) ease,
+    border-color var(--duration-swift) ease;
+}
+
+.recessedPromptArea:focus {
+  outline: none;
+  background: var(--form-field-bg);
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.recessedPromptArea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.promptFooterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm-plus);
+  flex-wrap: wrap;
+}
+
+.localeHintMeta {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-tertiary);
+  line-height: 1.45;
+}
+
+.actionsRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-left: auto;
+}

@@ -1,0 +1,297 @@
+.fullscreenConfettiLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1100;
+}
+
+.fullscreenConfettiPiece {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.driftLeft {
+  animation-name: birthdayFullscreenFallLeft;
+}
+
+.driftRight {
+  animation-name: birthdayFullscreenFallRight;
+}
+
+.shapeRibbon {
+  width: 9px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+}
+
+.shapePetal {
+  width: 11px;
+  height: 11px;
+  border-radius: 50% 0 50% 0;
+}
+
+.shapeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tonePrimary {
+  background: var(--color-primary);
+}
+
+.toneWarning {
+  background: var(--color-warning);
+}
+
+.toneSuccess {
+  background: var(--color-success);
+}
+
+.tonePink {
+  background: var(--color-accent-pink);
+}
+
+.toneBlue {
+  background: var(--color-accent-blue);
+}
+
+.birthdayModal {
+  max-width: 460px;
+}
+
+.celebrateBody {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-sm);
+  gap: var(--spacing-md);
+}
+
+.celebrateConfettiLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.modalConfettiPiece {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: birthdayModalPetalFall 3.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.celebrateStage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 116px;
+  height: 116px;
+  margin-top: var(--spacing-xs);
+}
+
+.celebrateGlowPulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-warning) 30%, transparent) 0%,
+    color-mix(in srgb, var(--color-accent-pink) 18%, transparent) 48%,
+    transparent 74%
+  );
+  animation: birthdayGlowPulse 2.6s ease-in-out infinite;
+}
+
+.celebrateIconRing {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-warning) 20%, var(--bg-surface-paper)),
+    color-mix(in srgb, var(--color-accent-pink) 18%, var(--bg-surface-paper))
+  );
+  border: 1px solid color-mix(in srgb, var(--color-warning) 42%, var(--border-control));
+  box-shadow: var(--shadow-sm);
+  animation: birthdayCakeSpringIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cakeEmoji {
+  font-size: calc(var(--settings-font-page-title-size) * 2.25);
+  line-height: 1;
+  user-select: none;
+}
+
+.celebrateTitle {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: var(--settings-font-page-title-size);
+  font-weight: var(--settings-font-page-title-weight);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.celebrateSubtitle {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: var(--ui-fs-md);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.celebrateWishCard {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-radius: var(--radius-md);
+  font-size: var(--settings-font-row-size);
+  color: var(--text-primary);
+  line-height: 1.65;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--border-control));
+}
+
+.celebrateFooter {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: var(--spacing-sm);
+  padding-bottom: var(--spacing-xs);
+}
+
+.celebrateFooter .confirmBtn {
+  min-width: 220px;
+  height: 38px;
+  padding: 0 var(--spacing-xl);
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--text-on-primary);
+  font-weight: 600;
+  font-size: var(--settings-font-label-size);
+  box-shadow: var(--shadow-sm);
+}
+
+.celebrateFooter .confirmBtn:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: var(--text-on-primary);
+}
+
+@keyframes birthdayFullscreenFallLeft {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-32px, 108vh, 0) rotate(520deg);
+    opacity: 0;
+  }
+}
+
+@keyframes birthdayFullscreenFallRight {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(32px, 108vh, 0) rotate(-520deg);
+    opacity: 0;
+  }
+}
+
+@keyframes birthdayModalPetalFall {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(14px, 150px, 0) rotate(300deg);
+    opacity: 0;
+  }
+}
+
+@keyframes birthdayCakeSpringIn {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  85% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes birthdayGlowPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullscreenConfettiPiece,
+  .modalConfettiPiece {
+    animation: none;
+    display: none;
+  }
+
+  .celebrateGlowPulse,
+  .celebrateIconRing {
+    animation: none;
+  }
+}
