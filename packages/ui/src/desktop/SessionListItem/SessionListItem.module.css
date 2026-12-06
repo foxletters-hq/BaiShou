@@ -1,0 +1,213 @@
+.itemWrapper {
+  padding: 0 var(--spacing-xs);
+  position: relative;
+}
+
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--session-item-border, transparent);
+  background-color: var(--session-item-bg, transparent);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+  user-select: none;
+}
+
+.container:hover:not(.selected):not(.checked) {
+  background-color: var(--session-item-hover-bg, var(--bg-sidebar-hover));
+  border-color: var(--session-item-hover-border, var(--border-subtle));
+}
+
+.selected {
+  background-color: var(--session-item-selected-bg, var(--bg-surface-paper));
+  border-color: var(--session-item-selected-border, var(--border-paper-hairline));
+  box-shadow: var(--session-item-selected-shadow, var(--shadow-sm));
+}
+
+.selected::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: var(--spacing-sm-plus);
+  bottom: var(--spacing-sm-plus);
+  width: 3px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+}
+
+.selected:hover {
+  background-color: var(--session-item-selected-bg, var(--bg-surface-raised));
+}
+
+.checked {
+  background-color: var(--session-item-selected-bg, var(--bg-surface-paper));
+  border-color: var(--session-item-selected-border, var(--border-paper-hairline));
+}
+
+.checked:hover {
+  background-color: var(--session-item-selected-bg, var(--bg-surface-raised));
+}
+
+/* Header Line (Title & Time / Actions) */
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  min-width: 0;
+}
+
+.titleArea {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pinIcon {
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.title {
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titleSelected {
+  color: var(--color-primary-dark);
+}
+
+.metaRight {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 72px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.timeLabel {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-tertiary);
+  font-weight: 400;
+  white-space: nowrap;
+  transition: opacity var(--duration-fast) ease;
+}
+
+/* Body Line (Avatar & Cleaned Snippet) */
+.bodyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding-right: var(--spacing-xs);
+}
+
+.avatarBox {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface-high);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  font-size: var(--settings-font-micro-size);
+  overflow: hidden;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.snippet {
+  font-size: var(--ui-fs-sm);
+  font-weight: 400;
+  color: var(--text-secondary);
+  opacity: 0.82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+/* Hover Action Bar — 悬浮胶囊工具条，与时间同位不遮挡摘要 */
+.actionsBox {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-muted);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.container:hover .timeLabel,
+.container:focus-within .timeLabel {
+  opacity: 0;
+}
+
+.container:hover .actionsBox,
+.container:focus-within .actionsBox {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.actionBtn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs-plus);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.actionBtn:hover {
+  background-color: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.actionBtnDanger:hover {
+  background-color: rgba(var(--color-error-rgb), 0.12) !important;
+  color: var(--color-error) !important;
+}

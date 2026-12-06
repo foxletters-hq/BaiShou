@@ -1,0 +1,5 @@
+/* sync 章节样式入口：本章节内新增样式文件只在这里登记 */
+@import './sync-layout.css';
+@import './sync-nodes.css';
+@import './sync-device.css';
+@import './sync-flight.css';

@@ -1,0 +1,194 @@
+/* ========================================
+   02 语义向量数据库：命中切片列表与本地 .md 原文切片
+   ======================================== */
+
+.vec-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 12px;
+}
+
+.vec-results-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.vec-hits .vec-results-head {
+  padding-right: 30px;
+}
+
+.vec-hit-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vec-hit-list li {
+  animation: vec-rise 0.45s var(--ease-out) var(--delay) both;
+}
+
+.vec-hit {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 40px 32px 14px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 13px/1.35 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+
+.vec-hit:hover {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.vec-hit.is-active {
+  background: var(--surface-elevated-strong);
+  border-color: var(--accent-border-hover);
+  color: var(--text-heading);
+}
+
+.vec-hit-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+}
+
+.vec-hit-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vec-hit-bar {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.vec-hit-bar b {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+}
+
+.vec-hit-score {
+  font: 700 12px/1 var(--vec-mono);
+  color: var(--text-heading);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vec-hit-arrow {
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--duration-normal) var(--ease-out);
+}
+
+.vec-hit.is-active .vec-hit-arrow {
+  opacity: 1;
+  color: var(--accent);
+}
+
+/* ---------- 原文切片 ---------- */
+.vec-source {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vec-source-file {
+  flex: 1;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-border);
+  border-left: 3px solid var(--c);
+  background: var(--vec-panel-bg);
+  animation: vec-rise 0.4s var(--ease-out) both;
+}
+
+.vec-source-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.vec-source-name code {
+  font-family: var(--vec-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.vec-source-anchor {
+  font-family: var(--vec-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.vec-source-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vec-source-line {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.vec-ln {
+  padding-top: 1px;
+  font: 500 11px/1.8 var(--vec-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  text-align: right;
+  user-select: none;
+}
+
+@keyframes vec-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .vec-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vec-hit {
+    grid-template-columns: 8px minmax(0, 1fr) 32px 14px;
+  }
+
+  .vec-hit-bar {
+    display: none;
+  }
+}
