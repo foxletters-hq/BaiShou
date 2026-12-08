@@ -1,0 +1,427 @@
+.containerMask {
+  padding: var(--spacing-md-tight) 0 var(--spacing-sm);
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.constrainedBox {
+  width: 100%;
+  max-width: 1000px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: max-width 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* 工具栏 + 输入卡共用外框：清晰 1px 描边 + 柔和多层阴影，避免融入纯白画布 */
+.composerShell {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 11%, transparent);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 20px -4px rgba(15, 23, 42, 0.06);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition:
+    border-radius 0.6s cubic-bezier(0.25, 0.8, 0.25, 1),
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.composerShell:hover:not(:focus-within) {
+  border-color: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    0 8px 24px -4px rgba(15, 23, 42, 0.08);
+}
+
+.composerShell:focus-within,
+.composerShell:focus-within:hover,
+.composerShell:focus-within:active {
+  border: 1px solid color-mix(in srgb, var(--color-primary) 52%, var(--form-field-border-focus));
+  background-color: var(--bg-surface-raised);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent),
+    0 8px 24px -4px rgba(15, 23, 42, 0.08);
+}
+
+.composerShellDropActive,
+.composerShellDropActive:focus-within,
+.composerShellDropActive:focus-within:hover,
+.composerShellDropActive:focus-within:active {
+  border: 1px solid color-mix(in srgb, var(--color-primary) 64%, var(--form-field-border-focus));
+  background-color: var(--bg-surface-high);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 8px 24px -4px rgba(15, 23, 42, 0.1);
+}
+
+/* 底部有延伸区时允许下拉溢出；否则裁切以贴合圆角 */
+.composerShellWithFooter {
+  overflow: visible;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md-tight);
+  min-height: 36px;
+  padding: var(--spacing-xs) var(--spacing-md-tight) var(--spacing-sm);
+  border-top: 1px solid var(--border-muted);
+  box-sizing: border-box;
+}
+
+/* Input Card — 外框由 .composerShell 承担，此处负责内边距与垂直两层结构 */
+.inputCard {
+  position: relative;
+  background-color: transparent;
+  border-radius: 0;
+  border: none;
+  padding: var(--spacing-md-tight) var(--spacing-md) var(--spacing-sm-plus) var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: var(--spacing-sm);
+}
+
+.inputCard:focus-within {
+  background-color: transparent;
+}
+
+.topRow {
+  display: flex;
+  position: relative;
+  width: 100%;
+  align-items: flex-start;
+  flex: 1;
+  min-height: 40px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.bottomRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.bottomLeading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.appMenuBtn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  cursor: pointer;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.appMenuBtn svg {
+  display: block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.appMenuBtn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.appMenuBtn:focus,
+.appMenuBtn:focus-visible,
+.appMenuBtn:active {
+  outline: none;
+  box-shadow: none;
+}
+
+.appMenuBtnActive {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.inputWrapper {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.skillEditorWrap {
+  width: 100%;
+  min-width: 0;
+  /* 先在包装层算出对话正文字号，编辑器与提示语用 inherit，避免 contenteditable 落到页面默认 16px */
+  font-size: var(--ui-fs-lg);
+  font-family: var(--font-family);
+}
+
+.skillEditor {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* 禁止粘贴/IME 残留的内联底色盖在普通文字上（引用芯片除外） */
+.skillEditor
+  :where(span, font, mark, b, i, u, strong, em, a, div, p):not([data-skill-chip]):not(
+    [data-skill-ref]
+  ):not([data-file-chip]):not([data-file-ref]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  font-family: inherit !important;
+  font-weight: inherit !important;
+}
+
+.skillEditorWrap[data-empty='true'] .skillEditor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-tertiary);
+  font-weight: 400;
+  font-size: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  pointer-events: none;
+}
+
+.textarea {
+  width: 100%;
+  /* border-box 下 min-height 含 padding；需留给 line-height 足够内容区，避免 placeholder 被裁切 */
+  min-height: var(--input-bar-textarea-min-height, 32px);
+  /* 8 行：line-height 22px × 8 + 上下 padding 10px */
+  max-height: 186px;
+  background: transparent;
+  border: none;
+  resize: none;
+  outline: none;
+  /* 未达最大行数时隐藏滚动条，由 JS 在顶满后切到 auto */
+  overflow-y: hidden;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--text-primary);
+  padding: var(--spacing-xs) var(--spacing-xs);
+  line-height: calc(22px * var(--ui-font-scale, 1));
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.7) transparent;
+}
+
+.textarea::-webkit-scrollbar {
+  width: 10px;
+}
+
+.textarea::-webkit-scrollbar-track {
+  background: transparent;
+  margin: var(--spacing-xs) 0;
+}
+
+.textarea::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.65);
+  border-radius: var(--radius-full);
+}
+
+.textarea::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.9);
+}
+
+.textarea::placeholder {
+  color: var(--text-tertiary);
+  font-weight: 400;
+  font-size: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  opacity: 1;
+}
+
+.sendBtnWrapper {
+  min-width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.bottomRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+.bottomTrailing {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.actionBtn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--duration-instant) ease-in-out;
+}
+
+.actionBtn:focus,
+.actionBtn:focus-visible {
+  outline: none;
+}
+
+.actionBtn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.actionBtn:active {
+  transform: scale(0.92);
+}
+
+.sendBtn {
+  background-color: var(--color-primary);
+  color: var(--text-on-primary);
+  border: none;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 32%, transparent);
+  font-size: var(--ui-fs-lg);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.sendBtn:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary) 42%, transparent);
+  transform: scale(1.05);
+}
+
+.sendBtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.sendBtnDisabled {
+  background-color: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: color-mix(in srgb, var(--text-secondary) 82%, var(--text-tertiary));
+  border: none;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none !important;
+}
+
+.stopBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--text-primary);
+  color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  border: none;
+  transition:
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.stopBtn:hover {
+  box-shadow: var(--shadow-md);
+  transform: scale(1.05);
+}
+
+.stopBtn:active {
+  transform: scale(0.94);
+}
+
+.stopSquare {
+  width: 10px;
+  height: 10px;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-2xs);
+}
+
+/* Skill 引用：金色内联 /command，无描边胶囊 */
+.skillRefChip {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #b8860b;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  vertical-align: baseline;
+  user-select: none;
+  cursor: default;
+}
+
+.skillRefChip[data-file-ref] {
+  cursor: pointer;
+}
+
+.skillRefText {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: 0;
+  white-space: nowrap;
+}

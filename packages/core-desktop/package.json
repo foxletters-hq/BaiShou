@@ -1,0 +1,30 @@
+{
+  "name": "@baishou/core-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
+  "homepage": "https://foxletters.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foxletters-hq/BaiShou.git",
+    "directory": "packages/core-desktop"
+  },
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@baishou/core": "workspace:*",
+    "@baishou/shared": "workspace:*",
+    "dugite": "^3.2.2",
+    "simple-git": "^3.28.0"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

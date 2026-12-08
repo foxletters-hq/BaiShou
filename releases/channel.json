@@ -1,0 +1,18 @@
+{
+  "android": {
+    "version": "2.0.14",
+    "versionCode": 214,
+    "tag": "v2.0.14",
+    "artifact": "BaiShou-Android.apk",
+    "downloadUrl": "https://sync.foxletters.com/v1/releases/download/android?tag=v2.0.14",
+    "githubDownloadUrl": "https://github.com/foxletters-hq/BaiShou/releases/download/v2.0.14/BaiShou-Android.apk"
+  },
+  "windows": {
+    "version": "2.0.14",
+    "tag": "v2.0.14",
+    "artifact": "BaiShou-Windows-Setup.exe",
+    "downloadUrl": "https://sync.foxletters.com/v1/releases/download/windows?tag=v2.0.14",
+    "githubDownloadUrl": "https://github.com/foxletters-hq/BaiShou/releases/download/v2.0.14/BaiShou-Windows-Setup.exe"
+  },
+  "updatedAt": "2026-12-06T16:24:27.055Z"
+}

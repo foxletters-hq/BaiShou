@@ -1,0 +1,102 @@
+.helpModal {
+  min-width: min(480px, 92vw);
+  max-width: 540px;
+}
+
+.helpContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-snug);
+}
+
+.intro,
+.note {
+  margin: 0;
+  font-size: var(--settings-font-section-size);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.note {
+  font-size: var(--settings-font-row-size);
+}
+
+.urlLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-sm-plus);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-low);
+  border: 1px solid var(--border-muted);
+}
+
+.urlLabel {
+  flex-shrink: 0;
+  font-size: var(--settings-font-row-size);
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+.urlCode {
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-row-size);
+  font-weight: 400;
+  word-break: break-all;
+  color: var(--color-primary);
+}
+
+.section {
+  margin: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--settings-font-section-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.steps {
+  margin: 0;
+  padding-left: var(--spacing-md-plus);
+  font-size: var(--settings-font-section-size);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.steps li {
+  margin-bottom: var(--spacing-xs-plus);
+}
+
+.steps li:last-child {
+  margin-bottom: 0;
+}
+
+.exampleLabel {
+  margin: var(--spacing-md-tight) 0 0;
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.jsonExample {
+  margin: var(--spacing-sm) 0 0;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.45;
+  overflow-x: auto;
+  background: var(--bg-surface-low);
+  border: 1px solid var(--border-muted);
+  color: var(--text-primary);
+}
+
+.sectionHint {
+  margin: var(--spacing-md-tight) 0 0;
+  font-size: var(--settings-font-desc-size);
+  font-weight: 500;
+  color: var(--text-secondary);
+}

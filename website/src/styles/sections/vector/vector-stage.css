@@ -1,0 +1,150 @@
+/* ========================================
+   02 语义向量数据库：主题簇配色、舞台布局与语义提问胶囊
+   ======================================== */
+
+.vec-stage-shell {
+  --vec-c-sea: #5ccfff;
+  --vec-c-weather: #4fe0c4;
+  --vec-c-coffee: #eab684;
+  --vec-c-mood: #c4a2ff;
+  --vec-c-family: #ff8fab;
+  --vec-c-work: #93a4ff;
+  --vec-space-bg: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(26, 44, 80, 0.58),
+    rgba(8, 13, 26, 0.32) 82%
+  );
+  --vec-label: #c9d3e3;
+  --vec-label-halo: rgba(10, 16, 32, 0.86);
+  --vec-panel-bg: rgba(255, 255, 255, 0.035);
+  --vec-fox-glow: #ffb47a;
+  --vec-mono: var(--font-sans);
+}
+
+[data-theme='light'] .vec-stage-shell {
+  --vec-c-sea: #1d98d4;
+  --vec-c-weather: #0d9e85;
+  --vec-c-coffee: #b97637;
+  --vec-c-mood: #8657f0;
+  --vec-c-family: #e2557a;
+  --vec-c-work: #4f63dc;
+  --vec-space-bg: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(255, 255, 255, 0.82),
+    rgba(224, 237, 250, 0.5) 84%
+  );
+  --vec-label: #33465c;
+  --vec-label-halo: rgba(255, 255, 255, 0.92);
+  --vec-panel-bg: rgba(255, 255, 255, 0.55);
+  --vec-fox-glow: #ff9a52;
+}
+
+.vec-stage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- 语义提问胶囊 ---------- */
+.vec-queries {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vec-query {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-border);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font: 500 12.5px/1.45 var(--font-sans);
+  text-align: left;
+  text-wrap: balance;
+  cursor: pointer;
+  transition: border-color var(--duration-normal) var(--ease-out),
+    background-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+}
+
+.vec-query svg {
+  flex-shrink: 0;
+  margin-top: 2.5px;
+  color: var(--text-muted);
+  transition: color var(--duration-normal) var(--ease-out);
+}
+
+.vec-query:hover {
+  border-color: var(--accent-border-hover);
+  color: var(--text-primary);
+}
+
+.vec-query.is-active {
+  border-color: var(--accent);
+  background: var(--surface-elevated-strong);
+  color: var(--text-heading);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.vec-query.is-active svg {
+  color: var(--accent);
+}
+
+.vec-query:focus-visible,
+.vec-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 语义星空容器 + 图例 ---------- */
+.vec-space {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--vec-space-bg);
+  overflow: hidden;
+}
+
+.vec-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  list-style: none;
+  margin: -2px 0 0;
+  padding: 0 12px 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.vec-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vec-legend li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+}
+
+/* 离开视口时暂停章节内全部循环动画 */
+.vec-stage-shell[data-paused] * {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 640px) {
+  .vec-queries {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,99 @@
+/* ========================================
+   第四章舞台航道：SVG 流光航道 + 沿航道飞行的加密小锁胶囊
+   ======================================== */
+
+/* 不设 z-index，避免形成层叠上下文：航道压在卡片下，胶囊飞在卡片上 */
+.sync-flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sync-flight-layer .sync-capsule {
+  z-index: 2;
+}
+
+.sync-lanes {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+}
+
+.sync-lane path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.sync-lane-base {
+  stroke: var(--accent);
+  stroke-opacity: 0.38;
+  stroke-width: 1.6;
+  stroke-dasharray: 3 7;
+}
+
+.sync-lane-flow {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-dasharray: 26 140;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--accent));
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.sync-lane.is-active .sync-lane-flow {
+  opacity: 0.9;
+  animation: sync-lane-run 1.1s linear infinite;
+}
+
+.sync-capsule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--btn-primary-text);
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 6px 18px -4px var(--accent);
+  will-change: transform, opacity;
+}
+
+.sync-capsule b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-live-shell[data-channel='selfhosted'] .sync-capsule {
+  background: linear-gradient(135deg, var(--sync-ok), #168f64);
+  box-shadow:
+    0 0 0 3px var(--sync-ok-soft),
+    0 6px 18px -4px var(--sync-ok);
+}
+
+.sync-live-shell[data-channel='selfhosted'] .sync-hub-lock {
+  background: var(--sync-ok);
+}
+
+@keyframes sync-lane-run {
+  from {
+    stroke-dashoffset: 166;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-lane.is-active .sync-lane-flow {
+    animation: none;
+  }
+}
