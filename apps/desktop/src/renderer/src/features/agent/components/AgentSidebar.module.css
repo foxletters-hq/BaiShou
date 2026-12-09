@@ -1,0 +1,452 @@
+.sidebar {
+  --session-list-sticky-bg: var(--bg-canvas-mist);
+  width: 280px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-canvas-mist);
+  border-right: 1px solid var(--border-paper-hairline);
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width var(--duration-moderate) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed {
+  width: 0;
+  min-width: 0;
+  border-right: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sidebarInner {
+  width: 280px;
+  min-width: 280px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition:
+    opacity var(--duration-moderate) cubic-bezier(0.4, 0, 0.2, 1),
+    filter var(--duration-moderate) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed .sidebarInner {
+  opacity: 0;
+  filter: blur(8px);
+}
+
+.sidebarTopAssistant {
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-sm) !important;
+  flex-shrink: 0;
+}
+
+.sidebarContent {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── 当前伙伴卡片区 — padding:sym(16,4) ─── */
+.currentAssistantWrapper {
+  padding: var(--spacing-xs) var(--spacing-md);
+  flex-shrink: 0;
+}
+
+.scroller {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.scroller::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scroller::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.3);
+  border-radius: var(--radius-xs);
+}
+
+.currentAssistantCard {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  background: var(--bg-surface-paper);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-swift),
+    border-color var(--duration-swift);
+  height: 56px;
+  box-sizing: border-box;
+}
+
+/* 聊天顶栏紧凑态：与右侧 iconBtn / 计费器同高（继承 --chrome-chip-height） */
+.compact .currentAssistantCard {
+  height: var(--chrome-chip-height, 34px);
+  min-height: var(--chrome-chip-height, 34px);
+  max-height: var(--chrome-chip-height, 34px);
+  padding: 0 var(--spacing-sm-plus);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.currentAssistantCard:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-control);
+}
+
+.assistantInfo {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--spacing-sm-plus);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.assistantNameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.assistantName {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 聊天顶栏紧凑态：字号与侧栏伙伴名一致 */
+.compact .assistantName {
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+}
+
+.compact .assistantNameRow {
+  flex-wrap: nowrap;
+}
+
+.compact .assistantInfo {
+  margin-left: var(--spacing-sm);
+}
+
+.compact .unfoldIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.assistantDesc {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: var(--spacing-2xs);
+}
+
+.unfoldIcon {
+  font-size: var(--settings-font-page-title-size);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* Loading 骨架态 */
+.avatarSkeleton {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: rgba(148, 163, 184, 0.2);
+  flex-shrink: 0;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skeletonLine {
+  height: 10px;
+  border-radius: var(--radius-xs-plus);
+  background-color: rgba(148, 163, 184, 0.2);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ─── Pinned Assistants ─── */
+.pinnedRow {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  gap: var(--spacing-sm-plus);
+  overflow-x: auto;
+  height: 64px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.pinnedRow::-webkit-scrollbar {
+  display: none;
+}
+.pinnedAvatarWrapper {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: box-shadow var(--duration-swift);
+}
+
+.pinnedAvatarWrapper:hover {
+  opacity: 1;
+}
+
+.pinnedAvatarWrapper.selected {
+  box-shadow: 0 0 0 1.5px var(--color-primary);
+}
+.managePinnedBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-sidebar-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: background-color var(--duration-swift);
+}
+.managePinnedBtn:hover {
+  background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+/* ─── 新建对话按钮 — FilledButton, padding:vertical:14, r:12 ─── */
+.newChatWrapper {
+  padding: var(--spacing-sm) var(--spacing-md);
+  flex-shrink: 0;
+  height: 54px;
+  box-sizing: border-box;
+}
+
+.newChatBtn {
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-paper);
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs-plus);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-instant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.newChatBtn:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.newChatBtn:active {
+  transform: scale(0.98);
+}
+
+/* ─── SidebarMenuItem 风格 — padding:sym(12,1), r:10 ─── */
+.menuItemRow {
+  display: flex;
+  align-items: center;
+  padding: 1px var(--spacing-md-tight);
+  cursor: pointer;
+  flex-shrink: 0;
+  height: 44px;
+  box-sizing: border-box;
+}
+
+.menuItemRowInner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--spacing-sm-plus) var(--spacing-md-snug);
+  border-radius: var(--radius-control);
+}
+
+.menuItemRowIcon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.menuItemRow span {
+  margin-left: var(--spacing-md-tight);
+  font-size: var(--ui-fs-lg);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── 历史对话区标题 ─── */
+.historyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.multiSelectToggle {
+  background: none;
+  border: none;
+  padding: var(--spacing-xs);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--duration-swift);
+}
+
+.multiSelectToggle:hover {
+  background-color: rgba(148, 163, 184, 0.1);
+}
+
+/* ─── 搜索框 — 白底 + 灰边框 ─── */
+.searchWrapper {
+  position: relative;
+  padding: var(--spacing-xs) var(--spacing-md);
+  flex-shrink: 0;
+  height: 44px;
+  box-sizing: border-box;
+}
+
+.searchInput {
+  height: 34px;
+  border-radius: var(--radius-control);
+}
+
+.searchClearBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--settings-font-micro-size);
+  padding: var(--spacing-2xs);
+}
+
+/* ─── 对话列表区 ─── */
+.sessionList {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.emptyHint {
+  padding: var(--spacing-lg) var(--spacing-md-plus);
+  font-size: var(--ui-fs-md);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ─── 底部固定区 ─── */
+.bottomArea {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 批量删除操作栏 */
+.batchBar {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-top: 1px solid var(--border-muted);
+}
+
+.selectAllBtn {
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+
+.batchDeleteBtn {
+  padding: var(--spacing-xs-plus) var(--spacing-md-snug);
+  border-radius: var(--radius-full);
+  border: none;
+  background-color: var(--color-error);
+  color: var(--text-on-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity var(--duration-swift);
+}
+
+.batchDeleteBtn:disabled {
+  background-color: rgba(148, 163, 184, 0.2);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+/* ─── 顶部固定与独立局部滚动排版 ─── */
+.fixedHeaderArea {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.historyScroller {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+}
+
+.historyScroller::-webkit-scrollbar {
+  width: 10px;
+}
+
+.historyScroller::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.3);
+  border-radius: var(--radius-xs);
+}

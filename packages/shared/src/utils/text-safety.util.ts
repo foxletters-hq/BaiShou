@@ -1,0 +1,214 @@
+/**
+ * 文本安全工具：处理 UTF-16 代理项（surrogate）相关问题。
+ *
+ * 背景：JS 字符串按 UTF-16 码元存储，一个 emoji（如 😀）由高代理 + 低代理两个码元组成。
+ * 用 `slice` / `substring` 按长度截断时可能正好切在两者之间，留下一个孤立的高代理。
+ * `JSON.stringify` 会把它输出为 `"\ud83d"` 这样的转义；多数宽松解析器能接受，
+ * 但 DeepSeek 等服务端使用的严格 JSON 解析器（serde_json）会直接报
+ * `unexpected end of hex escape` 并返回 400。
+ *
+ * 因此所有“按字符数截断再拼后缀”的场景都应使用 `truncateTextSafe`，
+ * 而发往模型的文本应经过 `sanitizeUnpairedSurrogates` / `sanitizeSurrogatesDeep` 兜底。
+ */
+
+const REPLACEMENT_CHAR = '\uFFFD'
+const SURROGATE_CODE_UNIT_RE = /[\uD800-\uDFFF]/
+
+function isHighSurrogateCode(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff
+}
+
+function isLowSurrogateCode(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff
+}
+
+/** 字符串中是否存在无法配对的代理项码元 */
+export function hasUnpairedSurrogates(text: string): boolean {
+  if (!text || !SURROGATE_CODE_UNIT_RE.test(text)) return false
+  const length = text.length
+  for (let i = 0; i < length; i++) {
+    const code = text.charCodeAt(i)
+    if (!isHighSurrogateCode(code) && !isLowSurrogateCode(code)) continue
+
+    if (isHighSurrogateCode(code) && i + 1 < length && isLowSurrogateCode(text.charCodeAt(i + 1))) {
+      i += 1
+      continue
+    }
+    return true
+  }
+  return false
+}
+
+/**
+ * 将孤立的高/低代理项替换为 U+FFFD，保留成对的合法代理项。
+ * 没有坏字符时原样返回同一个字符串引用，便于上层做引用比较。
+ */
+export function sanitizeUnpairedSurrogates(text: string): string {
+  if (!text || !SURROGATE_CODE_UNIT_RE.test(text)) return text
+
+  let output: string | null = null
+  let lastIndex = 0
+  const length = text.length
+
+  for (let i = 0; i < length; i++) {
+    const code = text.charCodeAt(i)
+    const high = isHighSurrogateCode(code)
+    const low = isLowSurrogateCode(code)
+    if (!high && !low) continue
+
+    if (high && i + 1 < length && isLowSurrogateCode(text.charCodeAt(i + 1))) {
+      i += 1
+      continue
+    }
+
+    if (output === null) output = ''
+    output += text.slice(lastIndex, i) + REPLACEMENT_CHAR
+    lastIndex = i + 1
+  }
+
+  if (output === null) return text
+  return output + text.slice(lastIndex)
+}
+
+/**
+ * 按 UTF-16 长度截断，但绝不把代理对切成两半。
+ * 仅在确实超出长度时追加 suffix。
+ */
+export function truncateTextSafe(text: string, maxLength: number, suffix = ''): string {
+  if (!text) return text
+  if (maxLength <= 0) return text.length > 0 ? suffix : text
+  if (text.length <= maxLength) return text
+
+  let end = Math.min(maxLength, text.length)
+  if (
+    end > 0 &&
+    end < text.length &&
+    isHighSurrogateCode(text.charCodeAt(end - 1)) &&
+    isLowSurrogateCode(text.charCodeAt(end))
+  ) {
+    end -= 1
+  }
+
+  return `${text.slice(0, end)}${suffix}`
+}
+
+function isBinaryMediaTypeString(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false
+  const mediaType = raw.toLowerCase()
+  return (
+    mediaType.startsWith('image/') ||
+    mediaType.startsWith('audio/') ||
+    mediaType.startsWith('video/') ||
+    mediaType === 'application/pdf'
+  )
+}
+
+function isInlineBinaryDataUrl(value: string): boolean {
+  if (value.length < 22 || value.charCodeAt(0) !== 100 || !value.startsWith('data:')) {
+    return false
+  }
+  const head = value.slice(5, 64).toLowerCase()
+  const base64Idx = head.indexOf(';base64,')
+  if (base64Idx <= 0) return false
+  const mime = head.slice(0, base64Idx)
+  return (
+    mime.startsWith('image/') ||
+    mime.startsWith('audio/') ||
+    mime.startsWith('video/') ||
+    mime === 'application/pdf'
+  )
+}
+
+function isV4BinaryFileDataObject(
+  record: Record<string, unknown>,
+  key: string,
+  item: unknown
+): boolean {
+  if (key !== 'data' || record.type !== 'file') return false
+  if (!isBinaryMediaTypeString(record.mediaType ?? record.mimeType)) return false
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+  const nested = item as Record<string, unknown>
+  return nested.type === 'data' && typeof nested.data === 'string'
+}
+
+function isBinaryMediaPayloadField(
+  record: Record<string, unknown>,
+  key: string,
+  item: string
+): boolean {
+  if (isInlineBinaryDataUrl(item)) {
+    return true
+  }
+  if (key === 'data' && record.type === 'file') {
+    return isBinaryMediaTypeString(record.mediaType ?? record.mimeType)
+  }
+  if (key === 'data' && record.type === 'base64') {
+    return isBinaryMediaTypeString(record.media_type ?? record.mediaType)
+  }
+  if (key === 'data' && isBinaryMediaTypeString(record.mimeType)) {
+    return true
+  }
+  if (key === 'image' && record.type === 'image') {
+    return true
+  }
+  return false
+}
+
+/**
+ * 深度清理对象/数组中的孤立代理项，用于请求体、消息列表等任意嵌套结构。
+ * 只遍历数组与普通对象（以及字符串），不会克隆 Uint8Array、Date 等特殊对象。
+ * 对多模态二进制媒体 part（image/pdf/audio/video base64 data）跳过全串正则扫描，避免大图主线程卡顿。
+ * 采用写时复制（Copy-On-Write）：全树无孤立代理项时零对象/数组分配，直接返回原引用。
+ */
+export function sanitizeSurrogatesDeep<T>(value: T): T {
+  if (typeof value === 'string') {
+    return sanitizeUnpairedSurrogates(value) as unknown as T
+  }
+
+  if (Array.isArray(value)) {
+    let next: unknown[] | null = null
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i]
+      const sanitized = sanitizeSurrogatesDeep(item)
+      if (!Object.is(sanitized, item) && next === null) {
+        next = value.slice(0, i)
+      }
+      if (next !== null) {
+        next.push(sanitized)
+      }
+    }
+    return (next ?? value) as unknown as T
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const prototype = Object.getPrototypeOf(value)
+    if (prototype !== Object.prototype && prototype !== null) return value
+
+    const record = value as Record<string, unknown>
+    const keys = Object.keys(record)
+    let next: Record<string, unknown> | null = null
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i]!
+      const item = record[key]
+      const sanitized =
+        typeof item === 'string' && isBinaryMediaPayloadField(record, key, item)
+          ? item
+          : isV4BinaryFileDataObject(record, key, item)
+            ? item
+            : sanitizeSurrogatesDeep(item)
+      if (!Object.is(sanitized, item) && next === null) {
+        next = prototype === null ? (Object.create(null) as Record<string, unknown>) : {}
+        for (let j = 0; j < i; j++) {
+          const prevKey = keys[j]!
+          next[prevKey] = record[prevKey]
+        }
+      }
+      if (next !== null) {
+        next[key] = sanitized
+      }
+    }
+    return (next ?? value) as unknown as T
+  }
+
+  return value
+}
