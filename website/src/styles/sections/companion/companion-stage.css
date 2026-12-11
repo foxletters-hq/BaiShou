@@ -1,0 +1,230 @@
+/* ========================================
+   第一章 · Latte 伙伴对话：窗口、情境标签、对话气泡与输入中指示
+   ======================================== */
+
+.comp-chat-shell {
+  --comp-warm: #e6b273;
+  --comp-warm-border: rgba(230, 178, 115, 0.34);
+  --comp-code-bg: rgba(6, 12, 24, 0.4);
+  --comp-ok: #4fd08a;
+  --comp-add-bg: rgba(79, 208, 138, 0.08);
+  --comp-mono: var(--font-sans);
+}
+
+[data-theme='light'] .comp-chat-shell {
+  --comp-warm: #a5652a;
+  --comp-warm-border: rgba(165, 101, 42, 0.24);
+  --comp-code-bg: rgba(248, 251, 255, 0.88);
+  --comp-ok: #1f9a5a;
+  --comp-add-bg: rgba(31, 154, 90, 0.07);
+}
+
+.comp-points {
+  margin-top: 10px;
+}
+
+/* ---------- 情境切换标签 ---------- */
+.comp-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px clamp(16px, 1.8vw, 24px) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.comp-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.comp-tab {
+  flex: 0 0 auto;
+  padding: 7px 15px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-border);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out);
+}
+
+.comp-tab:hover {
+  color: var(--text-heading);
+  border-color: var(--accent-border-hover);
+}
+
+.comp-tab.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.comp-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 对话流 ---------- */
+.comp-chat-body {
+  min-height: clamp(440px, 48vh, 510px);
+}
+
+.comp-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comp-turn--user {
+  display: flex;
+  justify-content: flex-end;
+  padding-left: 14%;
+}
+
+.comp-bubble-user {
+  padding: 11px 16px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.68;
+  box-shadow: 0 12px 26px -16px var(--accent);
+}
+
+.comp-turn--latte {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.comp-latte-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 2px solid var(--comp-warm-border);
+}
+
+.comp-latte-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.comp-latte-name {
+  padding-top: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--comp-warm);
+}
+
+.comp-bubble-latte {
+  padding: 12px 16px;
+  border-radius: 6px 18px 18px 18px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent-border);
+  font-size: 14px;
+  line-height: 1.78;
+  color: var(--text-primary);
+}
+
+/* ---------- 输入中指示 ---------- */
+.comp-typing {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px dashed var(--accent-border-hover);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.comp-typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.comp-typing-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: comp-dot 1.1s ease-in-out infinite;
+}
+
+.comp-typing-dots i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.comp-typing-dots i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* ---------- 入场 ---------- */
+.comp-enter {
+  animation: comp-enter 0.46s var(--ease-out) both;
+}
+
+@keyframes comp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes comp-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comp-enter,
+  .comp-typing-dots i {
+    animation: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .comp-chat-body {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .comp-turn--user {
+    padding-left: 8%;
+  }
+  .comp-turn--latte {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .comp-latte-avatar {
+    width: 30px;
+    height: 30px;
+  }
+  .comp-latte-name {
+    padding-top: 6px;
+  }
+}

@@ -1,0 +1,157 @@
+import React from 'react'
+import { View, Text, TouchableOpacity } from 'react-native'
+import { CheckSquare, Trash2 } from 'lucide-react-native'
+import { useNativeTheme } from '../theme'
+import { SegmentedContent, SegmentedControl } from '../SegmentedControl'
+import { DEFAULT_STROKE_WIDTH } from '../../shared/icons/icon-sizes'
+import type { AttachmentManagementViewModel } from './useAttachmentManagementView'
+import { attachmentManagementStyles as styles } from './attachment-management.styles'
+import { OverviewCard } from './OverviewCard'
+import { AttachmentPaginationBar } from './AttachmentPaginationBar'
+import { SessionAttachmentGroupList } from './SessionAttachmentGroupList'
+
+export const SessionAttachmentPane: React.FC<{ vm: AttachmentManagementViewModel }> = ({ vm }) => {
+  const { colors } = useNativeTheme()
+  const {
+    t,
+    formatSize,
+    totalSizeMB,
+    totalFiles,
+    orphanSizeMB,
+    activeTab,
+    setActiveTab,
+    attachments,
+    orphans,
+    displayList,
+    selectedIds,
+    setSelectedIds,
+    isDeleting,
+    handleDeleteGroups,
+    handleSelectAll,
+    pagedSessionList,
+    currentSessionPage,
+    setCurrentSessionPage,
+    sessionPageSize,
+    setSessionPageSize,
+    totalSessionPages
+  } = vm
+
+  return (
+    <View>
+      <OverviewCard
+        items={[
+          {
+            label: t('settings.attachment_total_size', '总占用空间'),
+            value: formatSize(totalSizeMB),
+            valueColor: colors.primary
+          },
+          {
+            label: t('settings.attachment_total_count', '附件总数'),
+            value: String(totalFiles)
+          },
+          {
+            label: t('settings.attachment_orphans_size', '孤立附件体积'),
+            value: formatSize(orphanSizeMB),
+            valueColor: orphanSizeMB > 0 ? colors.error : colors.textPrimary
+          }
+        ]}
+      />
+
+      <View style={styles.toolbar}>
+        <SegmentedControl
+          size="small"
+          value={activeTab}
+          onChange={(tab) => {
+            setActiveTab(tab)
+            setSelectedIds(new Set())
+          }}
+          options={[
+            {
+              value: 'all',
+              label: `${t('settings.attachment_tab_all', '会话附件')} ${attachments.length}`
+            },
+            {
+              value: 'orphans',
+              label: `${t('settings.attachment_tab_orphans', '孤立残留')} ${orphans.length}`
+            }
+          ]}
+        />
+
+        {displayList.length > 0 ? (
+          <View style={styles.tabRow}>
+            <View style={styles.actionLeftGroup}>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: colors.bgSurface, borderColor: colors.borderControl }
+                ]}
+                onPress={handleSelectAll}
+              >
+                <CheckSquare
+                  size={14}
+                  color={colors.textSecondary}
+                  strokeWidth={DEFAULT_STROKE_WIDTH}
+                />
+                <Text style={[styles.actionBtnText, { color: colors.textPrimary }]}>
+                  {selectedIds.size === pagedSessionList.length
+                    ? t('settings.attachment_deselect_all', '取消全选')
+                    : t('settings.attachment_select_all', '全选本页')}
+                </Text>
+              </TouchableOpacity>
+              {selectedIds.size > 0 && (
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={[
+                    styles.actionBtn,
+                    { backgroundColor: colors.error, borderColor: colors.error }
+                  ]}
+                  onPress={() => void handleDeleteGroups()}
+                  disabled={isDeleting}
+                >
+                  <Trash2
+                    size={14}
+                    color={colors.textOnPrimary}
+                    strokeWidth={DEFAULT_STROKE_WIDTH}
+                  />
+                  <Text style={[styles.actionBtnText, { color: colors.textOnPrimary }]}>
+                    {t('settings.attachment_delete_selected', '删除已选 ($count)').replace(
+                      '$count',
+                      selectedIds.size.toString()
+                    )}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      <SegmentedContent value={activeTab}>
+        {displayList.length > 0 && (
+          <AttachmentPaginationBar
+            placement="top"
+            current={currentSessionPage}
+            total={totalSessionPages}
+            pageSize={sessionPageSize}
+            onPageChange={setCurrentSessionPage}
+            onPageSizeChange={setSessionPageSize}
+          />
+        )}
+
+        <SessionAttachmentGroupList vm={vm} />
+
+        {displayList.length > 0 && (
+          <AttachmentPaginationBar
+            placement="bottom"
+            current={currentSessionPage}
+            total={totalSessionPages}
+            pageSize={sessionPageSize}
+            onPageChange={setCurrentSessionPage}
+            onPageSizeChange={setSessionPageSize}
+          />
+        )}
+      </SegmentedContent>
+    </View>
+  )
+}

@@ -1,0 +1,124 @@
+.contextMenuOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+}
+
+.contextMenu {
+  position: fixed;
+  background: var(--bg-glass-surface);
+  backdrop-filter: var(--blur-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  padding: var(--spacing-xs-plus);
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  gap: var(--spacing-2xs);
+  z-index: 10001;
+}
+
+.contextMenu button {
+  background: none;
+  border: none;
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  border-radius: var(--radius-xs-plus);
+  transition: all var(--duration-swift) ease;
+}
+
+.contextMenu button:hover {
+  background: rgba(var(--color-primary-rgb), 0.08);
+  color: var(--color-primary);
+}
+
+.editorContainer {
+  margin-top: var(--spacing-xs);
+  width: 100%;
+  min-width: 100%;
+}
+
+.editorTextarea {
+  width: 100%;
+  min-height: 280px;
+  max-height: 60vh;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  font-size: var(--content-font-size-md);
+  font-family: inherit;
+  line-height: 1.5;
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--duration-swift);
+  overflow-y: auto;
+}
+
+.editorTextarea:focus {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.editorActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.editorBtn {
+  padding: var(--spacing-xs) var(--spacing-md-snug);
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  border-radius: var(--radius-xs-plus);
+  cursor: pointer;
+  border: 1px solid var(--border-control);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.editorBtnCancel {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-control);
+}
+
+.editorBtnCancel:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.editorBtnSave {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+}
+
+.editorBtnSave:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.editorBtnResend {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+}
+
+.editorBtnResend:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}

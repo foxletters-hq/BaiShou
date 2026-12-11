@@ -1,0 +1,320 @@
+/* ========================================
+   第四章 · 本地优先与多端同步：章节骨架、特性小卡、舞台标题栏与响应式
+   ======================================== */
+
+#sync {
+  --sync-ok: #42d392;
+  --sync-ok-soft: rgba(66, 211, 146, 0.13);
+  --sync-local: #f2b866;
+  --sync-local-soft: rgba(242, 184, 102, 0.11);
+  --sync-local-border: rgba(242, 184, 102, 0.3);
+}
+
+[data-theme='light'] #sync {
+  --sync-ok: #17845a;
+  --sync-ok-soft: rgba(23, 132, 90, 0.09);
+  --sync-local: #9a5d0c;
+  --sync-local-soft: rgba(196, 128, 28, 0.08);
+  --sync-local-border: rgba(196, 128, 28, 0.28);
+}
+
+#sync .section-stack {
+  gap: clamp(12px, 1.5vh, 20px);
+}
+
+#sync .section-intro {
+  gap: 8px;
+}
+
+.sync-head {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.3vh, 16px);
+}
+
+#sync .section-lead {
+  max-width: 60rem;
+  font-size: 14.5px;
+  line-height: 1.66;
+}
+
+/* ---------- 三张等高特性小卡 ---------- */
+.sync-feature-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+}
+
+.sync-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 13px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-bg);
+  border: 1px solid var(--accent-border);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: var(--card-shadow);
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.sync-feature:hover {
+  border-color: var(--accent-border-hover);
+  transform: translateY(-2px);
+}
+
+.sync-feature-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sync-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--accent);
+  border: 1px solid var(--accent-border-hover);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.sync-feature strong {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text-heading);
+}
+
+.sync-feature > span:last-child {
+  font-size: 12.6px;
+  line-height: 1.54;
+  color: var(--text-secondary);
+}
+
+/* ---------- 舞台标题栏：状态 + 重播按钮，按钮永远可见 ---------- */
+.sync-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.sync-live-shell .sync-status::before {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: sync-dot-breathe 1.4s ease-in-out infinite;
+}
+
+.sync-live-shell[data-phase='done'] .sync-status::before {
+  background: var(--sync-ok);
+  box-shadow: 0 0 8px var(--sync-ok);
+  animation: none;
+}
+
+.sync-live-shell[data-phase='done'] .sync-status {
+  color: var(--sync-ok);
+}
+
+.sync-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border-hover);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.sync-replay-btn:hover {
+  background: var(--btn-outline-hover-bg);
+  color: var(--btn-outline-hover-text);
+}
+
+.sync-replay-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sync-replay-btn svg {
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.sync-replay-btn:hover svg {
+  transform: rotate(-200deg);
+}
+
+/* ---------- 双通道切换胶囊 ---------- */
+.sync-live-shell .stage-window-bar {
+  min-height: 40px;
+}
+
+.sync-channels {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent-border);
+}
+
+.sync-channel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+
+.sync-channel-tab:hover {
+  color: var(--text-heading);
+}
+
+.sync-channel-tab.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border-hover);
+}
+
+.sync-channel-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 舞台主体：左 / 中 / 右三段从左到右舒展 ---------- */
+.sync-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px clamp(16px, 1.8vw, 24px);
+  background:
+    radial-gradient(
+      ellipse 46% 70% at 50% 46%,
+      var(--accent-soft),
+      transparent 72%
+    ),
+    radial-gradient(var(--grid-dot) 1px, transparent 1.2px) 0 0 / 20px 20px;
+}
+
+.sync-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(200px, 1fr) minmax(
+      250px,
+      300px
+    );
+  align-items: center;
+  min-width: 0;
+}
+
+.sync-flow > :not(.sync-flight-layer) {
+  position: relative;
+  z-index: 1;
+}
+
+.sync-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sync-summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--accent-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sync-summary li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-summary li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+@keyframes sync-dot-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 980px) {
+  .sync-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .sync-flow {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 56px;
+  }
+  .sync-devices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sync-bar-actions .sync-status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-live-shell .sync-status::before {
+    animation: none;
+  }
+  .sync-feature,
+  .sync-replay-btn svg {
+    transition: none;
+  }
+}

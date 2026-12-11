@@ -1,0 +1,97 @@
+.agreementModalStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: min(640px, 84vw);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(86vh - 88px);
+}
+
+.agreementScrollBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(58vh, 440px);
+  overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-md-plus);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.agreementH1,
+.agreementH2,
+.agreementH3 {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.agreementH1 {
+  margin: 0 0 var(--spacing-xs);
+  font-size: var(--settings-font-section-size);
+  line-height: 1.4;
+}
+
+.agreementH2 {
+  margin: var(--spacing-xs) 0 0;
+  font-size: var(--settings-font-row-size);
+  line-height: 1.45;
+}
+
+.agreementH3 {
+  margin: var(--spacing-2xs) 0 0;
+  font-size: var(--settings-font-label-size);
+  line-height: 1.45;
+}
+
+.agreementParagraph {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.agreementDivider {
+  border: none;
+  border-top: 1px solid var(--border-muted);
+  margin: var(--spacing-2xs) 0;
+}
+
+.agreementListItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.agreementListItemNested {
+  padding-left: var(--spacing-md);
+}
+
+.agreementListMarker {
+  color: var(--text-primary);
+  font-weight: 600;
+  flex-shrink: 0;
+  min-width: 16px;
+}
+
+.agreementStrong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.agreementInlineCode {
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-meta-size);
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--bg-surface));
+  color: var(--text-primary);
+}
