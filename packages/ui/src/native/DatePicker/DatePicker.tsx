@@ -1,0 +1,276 @@
+import React, { useMemo, useCallback } from 'react'
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { useNativeTheme } from '../theme'
+import { MONTH_I18N_KEYS } from '../YearMonthPicker/year-month-picker.utils'
+import { mobileTypography, sharedTokens } from '../../theme/tokens'
+
+export interface DatePickerProps {
+  value: Date
+  onChange: (date: Date) => void
+  minDate?: Date
+  maxDate?: Date
+}
+
+export const DatePicker: React.FC<DatePickerProps> = ({ value, onChange, minDate, maxDate }) => {
+  const { t } = useTranslation()
+  const { colors } = useNativeTheme()
+
+  const currentYear = value.getFullYear()
+  const currentMonth = value.getMonth()
+  const currentDay = value.getDate()
+
+  const startYear = minDate?.getFullYear() ?? currentYear - 10
+  const endYear = maxDate?.getFullYear() ?? currentYear + 10
+
+  const years = useMemo(() => {
+    const result: number[] = []
+    for (let y = startYear; y <= endYear; y++) {
+      result.push(y)
+    }
+    return result
+  }, [startYear, endYear])
+
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => i), [])
+
+  const daysInMonth = useMemo(() => {
+    return new Date(currentYear, currentMonth + 1, 0).getDate()
+  }, [currentYear, currentMonth])
+
+  const days = useMemo(() => Array.from({ length: daysInMonth }, (_, i) => i + 1), [daysInMonth])
+
+  const isDayDisabled = useCallback(
+    (day: number) => {
+      const date = new Date(currentYear, currentMonth, day)
+      if (minDate && date < minDate) return true
+      if (maxDate && date > maxDate) return true
+      return false
+    },
+    [currentYear, currentMonth, minDate, maxDate]
+  )
+
+  const isMonthDisabled = useCallback(
+    (month: number) => {
+      const date = new Date(currentYear, month, 1)
+      if (minDate && new Date(currentYear, month + 1, 0) < minDate) return true
+      if (maxDate && date > maxDate) return true
+      return false
+    },
+    [currentYear, minDate, maxDate]
+  )
+
+  const handleYearChange = (year: number) => {
+    const newDate = new Date(value)
+    newDate.setFullYear(year)
+    const maxDay = new Date(year, currentMonth + 1, 0).getDate()
+    if (newDate.getDate() > maxDay) {
+      newDate.setDate(maxDay)
+    }
+    if (minDate && newDate < minDate) return
+    if (maxDate && newDate > maxDate) return
+    onChange(newDate)
+  }
+
+  const handleMonthChange = (month: number) => {
+    const newDate = new Date(value)
+    newDate.setMonth(month)
+    const maxDay = new Date(currentYear, month + 1, 0).getDate()
+    if (newDate.getDate() > maxDay) {
+      newDate.setDate(maxDay)
+    }
+    if (minDate && newDate < minDate) return
+    if (maxDate && newDate > maxDate) return
+    onChange(newDate)
+  }
+
+  const handleDayChange = (day: number) => {
+    const newDate = new Date(value)
+    newDate.setDate(day)
+    onChange(newDate)
+  }
+
+  const pad = (n: number) => n.toString().padStart(2, '0')
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.bgSurface,
+          borderColor: colors.borderSubtle
+        }
+      ]}
+    >
+      {/* Display */}
+      <View style={[styles.display, { backgroundColor: colors.bgSurfaceNormal }]}>
+        <Text style={[styles.displayText, { color: colors.textPrimary }]}>
+          {currentYear}-{pad(currentMonth + 1)}-{pad(currentDay)}
+        </Text>
+      </View>
+
+      {/* Year Picker */}
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+        {t('diary.select_year')}
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.pickerRow}
+        contentContainerStyle={styles.pickerContent}
+      >
+        {years.map((year) => (
+          <Pressable
+            key={year}
+            style={[
+              styles.pickerItem,
+              {
+                backgroundColor: year === currentYear ? colors.primary : colors.bgSurfaceNormal,
+                borderRadius: sharedTokens.radius.sm
+              }
+            ]}
+            onPress={() => handleYearChange(year)}
+          >
+            <Text
+              style={[
+                styles.pickerItemText,
+                {
+                  color: year === currentYear ? colors.onPrimary : colors.textPrimary
+                }
+              ]}
+            >
+              {year}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {/* Month Picker */}
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+        {t('diary.select_month')}
+      </Text>
+      <View style={styles.gridRow}>
+        {months.map((month) => {
+          const disabled = isMonthDisabled(month)
+          return (
+            <Pressable
+              key={month}
+              style={[
+                styles.gridItem,
+                {
+                  backgroundColor: month === currentMonth ? colors.primary : colors.bgSurfaceNormal,
+                  opacity: disabled ? 0.3 : 1,
+                  borderRadius: sharedTokens.radius.sm
+                }
+              ]}
+              onPress={() => !disabled && handleMonthChange(month)}
+              disabled={disabled}
+            >
+              <Text
+                style={[
+                  styles.gridItemText,
+                  {
+                    color: month === currentMonth ? colors.onPrimary : colors.textPrimary
+                  }
+                ]}
+              >
+                {t(`diary.${MONTH_I18N_KEYS[month]}`)}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      {/* Day Picker */}
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('common.date')}</Text>
+      <View style={styles.gridRow}>
+        {days.map((day) => {
+          const disabled = isDayDisabled(day)
+          return (
+            <Pressable
+              key={day}
+              style={[
+                styles.gridItem,
+                {
+                  backgroundColor: day === currentDay ? colors.primary : colors.bgSurfaceNormal,
+                  opacity: disabled ? 0.3 : 1,
+                  borderRadius: sharedTokens.radius.sm
+                }
+              ]}
+              onPress={() => !disabled && handleDayChange(day)}
+              disabled={disabled}
+            >
+              <Text
+                style={[
+                  styles.gridItemText,
+                  {
+                    color: day === currentDay ? colors.onPrimary : colors.textPrimary
+                  }
+                ]}
+              >
+                {day}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: sharedTokens.radius.lg,
+    borderWidth: 1,
+    padding: sharedTokens.spacing.md
+  },
+  display: {
+    paddingVertical: sharedTokens.spacing.mdTight,
+    paddingHorizontal: sharedTokens.spacing.md,
+    borderRadius: sharedTokens.radius.md,
+    marginBottom: sharedTokens.spacing.md,
+    alignItems: 'center'
+  },
+  displayText: {
+    fontSize: mobileTypography.display.fontSize,
+    fontWeight: '600'
+  },
+  sectionLabel: {
+    fontSize: mobileTypography.secondary.fontSize,
+    fontWeight: '600',
+    marginBottom: sharedTokens.spacing.sm
+  },
+  pickerRow: {
+    marginBottom: sharedTokens.spacing.mdSnug,
+    maxHeight: 48
+  },
+  pickerContent: {
+    gap: sharedTokens.spacing.sm,
+    paddingVertical: sharedTokens.spacing.xs
+  },
+  pickerItem: {
+    paddingHorizontal: sharedTokens.spacing.md,
+    paddingVertical: sharedTokens.spacing.sm,
+    minWidth: 60,
+    alignItems: 'center'
+  },
+  pickerItemText: {
+    fontSize: mobileTypography.body.fontSize,
+    fontWeight: '600'
+  },
+  gridRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: sharedTokens.spacing.xsPlus,
+    marginBottom: sharedTokens.spacing.xs
+  },
+  gridItem: {
+    paddingHorizontal: sharedTokens.spacing.smPlus,
+    paddingVertical: sharedTokens.spacing.sm,
+    minWidth: 48,
+    alignItems: 'center'
+  },
+  gridItemText: {
+    fontSize: mobileTypography.secondary.fontSize,
+    fontWeight: '500'
+  }
+})

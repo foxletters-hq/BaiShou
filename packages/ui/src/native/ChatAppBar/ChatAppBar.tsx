@@ -1,0 +1,258 @@
+import React, { useState } from 'react'
+import { View, Text, Pressable } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { useNativeTheme } from '../theme'
+import { useDialog } from '../Dialog'
+import { Input } from '../Input/Input'
+import { iconSizes, mobileTypography, settingsIcons, sharedTokens } from '../../theme/tokens'
+
+export interface AgentProfile {
+  name: string
+  avatarPath?: string | null
+  emoji?: string | null
+  modelIdentifier?: string
+  tokenSize?: string
+}
+
+export interface NativeChatAppBarProps {
+  profile: AgentProfile
+  onClearChat?: () => void
+  onOpenMemory?: () => void
+  onOpenSettings?: () => void
+  onRenameChat?: (newName: string) => void
+}
+
+export const ChatAppBar: React.FC<NativeChatAppBarProps> = ({
+  profile,
+  onClearChat,
+  onOpenMemory,
+  onOpenSettings,
+  onRenameChat
+}) => {
+  const { t } = useTranslation()
+  const { colors, tokens } = useNativeTheme()
+  const dialog = useDialog()
+  const [isEditing, setIsEditing] = useState(false)
+  const [editName, setEditName] = useState(profile.name)
+
+  const submitRename = () => {
+    setIsEditing(false)
+    if (editName.trim() && editName.trim() !== profile.name) {
+      onRenameChat?.(editName.trim())
+    } else {
+      setEditName(profile.name)
+    }
+  }
+
+  const handleClearChat = async () => {
+    if (!onClearChat) return
+    const confirmed = await dialog.confirm(
+      t('agent.chat.clear_confirm', '确定要清空聊天记录吗？'),
+      {
+        confirmText: t('common.confirm', '确定'),
+        destructive: true
+      }
+    )
+    if (confirmed) onClearChat()
+  }
+
+  const renderAvatar = () => (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: sharedTokens.radius.lgPlus,
+        backgroundColor: colors.primaryContainer,
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      {profile.avatarPath ? (
+        <Text style={{ fontSize: iconSizes.md }}>{profile.emoji || '🤖'}</Text>
+      ) : (
+        <Text style={{ fontSize: iconSizes.md }}>{profile.emoji || '🤖'}</Text>
+      )}
+    </View>
+  )
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: tokens.spacing.md,
+        paddingVertical: tokens.spacing.sm,
+        backgroundColor: colors.bgSurface,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.borderSubtle
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          flex: 1,
+          gap: tokens.spacing.sm
+        }}
+      >
+        {renderAvatar()}
+
+        <View style={{ flex: 1 }}>
+          {isEditing ? (
+            <Input
+              value={editName}
+              onChangeText={setEditName}
+              onBlur={submitRename}
+              onSubmitEditing={submitRename}
+              autoFocus
+              style={{
+                fontSize: mobileTypography.primary.fontSize,
+                fontWeight: '600',
+                padding: 0
+              }}
+            />
+          ) : (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: tokens.spacing.xs
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: mobileTypography.primary.fontSize,
+                  fontWeight: '600',
+                  color: colors.textPrimary,
+                  flex: 1
+                }}
+              >
+                {profile.name}
+              </Text>
+              <Pressable
+                onPress={() => setIsEditing(true)}
+                style={({ pressed }) => ({
+                  opacity: pressed ? 0.5 : 1
+                })}
+              >
+                <Text
+                  style={{ fontSize: mobileTypography.body.fontSize, color: colors.textSecondary }}
+                >
+                  ✎
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {(profile.modelIdentifier || profile.tokenSize) && (
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: tokens.spacing.xs,
+                marginTop: sharedTokens.spacing.xxs
+              }}
+            >
+              {profile.modelIdentifier && (
+                <View
+                  style={{
+                    backgroundColor: colors.primaryContainer,
+                    borderRadius: tokens.radius.full,
+                    paddingHorizontal: sharedTokens.spacing.sm,
+                    paddingVertical: sharedTokens.spacing.xxs
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: mobileTypography.caption.fontSize,
+                      color: colors.onPrimaryContainer
+                    }}
+                  >
+                    ✨ {profile.modelIdentifier}
+                  </Text>
+                </View>
+              )}
+              {profile.tokenSize && (
+                <View
+                  style={{
+                    backgroundColor: colors.secondaryContainer,
+                    borderRadius: tokens.radius.full,
+                    paddingHorizontal: sharedTokens.spacing.sm,
+                    paddingVertical: sharedTokens.spacing.xxs
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: mobileTypography.caption.fontSize,
+                      color: colors.onSecondaryContainer
+                    }}
+                  >
+                    {profile.tokenSize} Tokens
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: tokens.spacing.sm
+        }}
+      >
+        {onOpenMemory && (
+          <Pressable
+            onPress={onOpenMemory}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.5 : 1,
+              width: 36,
+              height: 36,
+              borderRadius: sharedTokens.radius.lg,
+              backgroundColor: colors.bgSurfaceNormal,
+              alignItems: 'center',
+              justifyContent: 'center'
+            })}
+          >
+            <Text style={{ fontSize: settingsIcons.trailing }}>🧠</Text>
+          </Pressable>
+        )}
+
+        {onOpenSettings && (
+          <Pressable
+            onPress={onOpenSettings}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.5 : 1,
+              width: 36,
+              height: 36,
+              borderRadius: sharedTokens.radius.lg,
+              backgroundColor: colors.bgSurfaceNormal,
+              alignItems: 'center',
+              justifyContent: 'center'
+            })}
+          >
+            <Text style={{ fontSize: settingsIcons.trailing }}>⚙️</Text>
+          </Pressable>
+        )}
+
+        {onClearChat && (
+          <Pressable
+            onPress={handleClearChat}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.5 : 1,
+              width: 36,
+              height: 36,
+              borderRadius: sharedTokens.radius.lg,
+              backgroundColor: colors.errorContainer,
+              alignItems: 'center',
+              justifyContent: 'center'
+            })}
+          >
+            <Text style={{ fontSize: settingsIcons.trailing }}>🗑️</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  )
+}

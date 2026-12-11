@@ -1,0 +1,218 @@
+/* =========================================================
+   日记页面骨架、网格容器、空状态、分页与状态栏样式
+   遵循 2-UI-Theme-Rule.md 语义化设计变量规范
+   ========================================================= */
+
+@import './DiaryAppBar.css';
+@import './DiaryCard.css';
+@import './DiaryTimelineList.css';
+
+.diary-page-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-app);
+}
+
+/* ── 卡片网格视图 ── */
+.diary-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-xl);
+  background-color: transparent;
+}
+
+.diary-grid-inner {
+  display: grid;
+  /* minmax(0, 1fr)：允许长代码行等不可断内容收缩，避免撑宽整列 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+@media (min-width: 1080px) {
+  .diary-grid-inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.diary-grid-cell {
+  min-width: 0;
+  height: 100%;
+}
+
+/* ── 空状态与索引恢复态 ── */
+.diary-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.diary-empty-icon {
+  font-size: var(--icon-fs-2xl);
+  opacity: 0.5;
+  color: var(--color-primary);
+}
+
+.diary-empty-title {
+  font-size: var(--settings-font-page-title-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  max-width: 520px;
+}
+
+.diary-indexing-shimmer {
+  display: inline-block;
+  font-size: var(--ui-fs-xl);
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  line-height: 1.5;
+  max-width: 520px;
+  color: var(--text-secondary);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-secondary) 74%, transparent) 0%,
+    color-mix(in srgb, var(--text-secondary) 74%, transparent) 38%,
+    color-mix(in srgb, var(--text-secondary) 16%, var(--text-on-primary)) 50%,
+    color-mix(in srgb, var(--text-secondary) 74%, transparent) 62%,
+    color-mix(in srgb, var(--text-secondary) 74%, transparent) 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: diary-indexing-shimmer 1.5s linear infinite;
+}
+
+@keyframes diary-indexing-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diary-indexing-shimmer {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentcolor;
+    color: var(--text-secondary);
+  }
+}
+
+.diary-indexing-desc {
+  font-size: var(--ui-fs-md);
+  max-width: 440px;
+}
+
+.diary-empty-text {
+  font-size: var(--ui-fs-xl);
+  line-height: 1.6;
+  color: var(--text-tertiary);
+  max-width: 520px;
+}
+
+.diary-view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1.25;
+  font-family: var(--font-family);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.diary-view-all-btn:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+/* ── 顶底分页栏 ── */
+.diary-pagination-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1600px;
+  margin: 0 auto var(--spacing-sm);
+  padding: var(--spacing-xs) 0 var(--spacing-sm);
+}
+
+.diary-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1600px;
+  margin: var(--spacing-sm) auto 0;
+  padding: var(--spacing-md) 0 var(--spacing-xs);
+}
+
+.diary-pagination-info {
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-tertiary);
+}
+
+.diary-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+/* ── 底部任务状态栏（无待抽取/待嵌入/正在嵌入任务时返回 null 零占高） ── */
+.diary-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-md-snug);
+  height: 32px;
+  padding: 0 var(--spacing-md-plus);
+  border-top: 1px solid var(--border-muted);
+  background-color: var(--bg-app);
+  font-size: var(--ui-fs-md);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.diary-status-bar-item {
+  white-space: nowrap;
+  font-size: var(--ui-fs-md);
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.diary-status-bar-item--action {
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.diary-status-bar-item--action:hover {
+  color: var(--text-primary);
+}
