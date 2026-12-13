@@ -1,0 +1,113 @@
+/* =========================================================
+   总结仪表板样式 — 使用语义化 CSS 变量
+   ========================================================= */
+@import './SummaryMissingSection.css';
+
+.summary-page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--bg-app);
+  overflow-y: auto;
+  position: relative;
+}
+
+.summary-page-container.gallery-mode {
+  overflow-y: hidden;
+}
+
+.summary-page-container::-webkit-scrollbar {
+  width: 10px;
+}
+.summary-page-container::-webkit-scrollbar-thumb {
+  background-color: var(--border-muted);
+  border-radius: var(--radius-xs);
+}
+
+/* ── 顶部标签栏（预留窗口控制区安全内边距，窄屏自动折行不遮挡） ── */
+.sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: var(--spacing-sm);
+  column-gap: var(--spacing-md);
+  min-height: 56px;
+  padding: var(--spacing-sm-plus) max(var(--spacing-xl), var(--app-window-controls-safe-inset, 0px))
+    var(--spacing-sm-plus) var(--spacing-xl);
+  box-sizing: border-box;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-muted);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.sp-header-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* ── 主内容区 ── */
+.sp-content {
+  flex: 1;
+  padding: var(--spacing-md-plus) var(--spacing-lg);
+  margin: 0 auto;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gallery-mode .sp-content {
+  padding-bottom: 0;
+}
+
+/* ── 画廊视图 ── */
+.sp-gallery-view {
+  height: 100%;
+  min-height: 0;
+  max-width: 1680px;
+  margin: 0 auto;
+  width: 100%;
+  padding-bottom: var(--spacing-md);
+}
+
+.sp-panel-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-plus);
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.sp-dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+@media (min-width: 860px) {
+  .sp-dashboard-layout {
+    flex-direction: row;
+    gap: var(--spacing-lg);
+  }
+  .sp-dashboard-layout > * {
+    flex: 1;
+  }
+}
+
+@media (max-width: 960px) {
+  .sp-header {
+    padding: var(--spacing-sm) max(var(--spacing-md), var(--app-window-controls-safe-inset, 0px))
+      var(--spacing-sm) var(--spacing-md);
+  }
+
+  .sp-content {
+    padding: var(--spacing-md) var(--spacing-md);
+  }
+}

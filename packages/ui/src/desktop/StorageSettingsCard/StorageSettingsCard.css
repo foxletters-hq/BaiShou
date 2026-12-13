@@ -1,0 +1,134 @@
+.storage-settings-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.storage-settings-list-embedded {
+  border-top: 1px solid var(--border-muted);
+}
+
+.storage-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  border-bottom: 1px solid var(--border-muted);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.storage-settings-list-embedded .storage-settings-row {
+  padding: var(--spacing-md-tight) 0;
+}
+
+.storage-settings-row:last-child {
+  border-bottom: none;
+}
+
+.storage-settings-list-embedded .storage-settings-row:last-child {
+  padding-bottom: var(--spacing-2xs);
+}
+
+.storage-settings-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+}
+
+.storage-settings-icon {
+  width: var(--settings-icon-leading-slot);
+  padding-top: var(--spacing-2xs);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.storage-settings-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.storage-settings-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.storage-settings-title {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-label-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.storage-settings-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-normal);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: var(--settings-font-meta-weight);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.storage-settings-badge-custom {
+  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--border-control));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+}
+
+.storage-settings-path {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface-normal);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.storage-settings-desc {
+  font-size: var(--settings-font-meta-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.storage-settings-warning {
+  font-size: var(--settings-font-meta-size);
+  font-weight: var(--settings-font-meta-weight);
+  color: var(--color-warning);
+  line-height: 1.45;
+}
+
+.storage-settings-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}

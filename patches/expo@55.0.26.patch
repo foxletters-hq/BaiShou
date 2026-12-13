@@ -1,0 +1,174 @@
+diff --git a/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt b/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
+index c65b510..b6d9fae 100644
+--- a/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
++++ b/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt
+@@ -97,17 +97,33 @@ class ExpoFetchModule : Module() {
+       }
+ 
+       AsyncFunction("arrayBuffer") { response: NativeResponse, promise: Promise ->
+-        response.waitForStates(listOf(ResponseState.BODY_COMPLETED)) {
+-          val data = response.sink.finalize(directBuffer = true)
+-          promise.resolve(NativeArrayBuffer(data))
++        val settled = java.util.concurrent.atomic.AtomicBoolean(false)
++        response.waitForStates(listOf(ResponseState.BODY_COMPLETED, ResponseState.ERROR_RECEIVED)) { state ->
++          if (!settled.compareAndSet(false, true)) {
++            return@waitForStates
++          }
++          if (state == ResponseState.ERROR_RECEIVED) {
++            promise.reject(response.error?.toCodedException() ?: FetchUnknownException())
++          } else {
++            val data = response.sink.finalize(directBuffer = true)
++            promise.resolve(NativeArrayBuffer(data))
++          }
+         }
+       }
+ 
+       AsyncFunction("text") { response: NativeResponse, promise: Promise ->
+-        response.waitForStates(listOf(ResponseState.BODY_COMPLETED)) {
+-          val data = response.sink.finalize(directBuffer = false).array()
+-          val text = data.toString(Charsets.UTF_8)
+-          promise.resolve(text)
++        val settled = java.util.concurrent.atomic.AtomicBoolean(false)
++        response.waitForStates(listOf(ResponseState.BODY_COMPLETED, ResponseState.ERROR_RECEIVED)) { state ->
++          if (!settled.compareAndSet(false, true)) {
++            return@waitForStates
++          }
++          if (state == ResponseState.ERROR_RECEIVED) {
++            promise.reject(response.error?.toCodedException() ?: FetchUnknownException())
++          } else {
++            val data = response.sink.finalize(directBuffer = false).array()
++            val text = data.toString(Charsets.UTF_8)
++            promise.resolve(text)
++          }
+         }
+       }
+     }
+@@ -123,19 +139,30 @@ class ExpoFetchModule : Module() {
+           requestInit: NativeRequestInit,
+           requestBody: ByteArray?,
+           promise: Promise ->
+-        request.start(client, url, requestInit, requestBody)
++        val settled = java.util.concurrent.atomic.AtomicBoolean(false)
+         request.response.waitForStates(
+           listOf(
+             ResponseState.RESPONSE_RECEIVED,
++            ResponseState.BODY_COMPLETED,
+             ResponseState.ERROR_RECEIVED
+           )
+         ) { state ->
+-          if (state == ResponseState.RESPONSE_RECEIVED) {
++          if (!settled.compareAndSet(false, true)) {
++            return@waitForStates
++          }
++          if (state == ResponseState.RESPONSE_RECEIVED || state == ResponseState.BODY_COMPLETED) {
+             promise.resolve()
+           } else if (state == ResponseState.ERROR_RECEIVED) {
+             promise.reject(request.response.error?.toCodedException() ?: FetchUnknownException())
+           }
+         }
++        try {
++          request.start(client, url, requestInit, requestBody)
++        } catch (e: Throwable) {
++          if (settled.compareAndSet(false, true)) {
++            throw e
++          }
++        }
+       }
+ 
+       AsyncFunction("cancel") { request: NativeRequest ->
+diff --git a/android/src/main/java/expo/modules/fetch/NativeResponse.kt b/android/src/main/java/expo/modules/fetch/NativeResponse.kt
+index 02f053e..dd62af8 100644
+--- a/android/src/main/java/expo/modules/fetch/NativeResponse.kt
++++ b/android/src/main/java/expo/modules/fetch/NativeResponse.kt
+@@ -18,17 +18,35 @@ import java.io.IOException
+ internal class NativeResponse(appContext: AppContext, private val coroutineScope: CoroutineScope) :
+   SharedObject(appContext), Callback {
+   val sink = ResponseSink()
++  private data class StateWaiter(
++    val states: List<ResponseState>,
++    val callback: (ResponseState) -> Unit
++  )
++
+   private var state: ResponseState = ResponseState.INITIALIZED
+     get() = synchronized(this) { field }
+     private set(value) {
++      val toInvoke = mutableListOf<(ResponseState) -> Unit>()
+       synchronized(this) {
+         field = value
++        val iter = stateWaiters.iterator()
++        while (iter.hasNext()) {
++          val waiter = iter.next()
++          if (waiter.states.contains(value)) {
++            toInvoke.add(waiter.callback)
++            iter.remove()
++          }
++        }
+       }
+-      coroutineScope.launch {
+-        this@NativeResponse.stateChangeOnceListeners.removeAll { it(value) }
++      if (toInvoke.isNotEmpty()) {
++        coroutineScope.launch {
++          for (cb in toInvoke) {
++            cb(value)
++          }
++        }
+       }
+     }
+-  private val stateChangeOnceListeners: MutableList<StateChangeListener> = mutableListOf()
++  private val stateWaiters: MutableList<StateWaiter> = mutableListOf()
+ 
+   var responseInit: NativeResponseInit? = null
+     private set
+@@ -83,16 +101,16 @@ internal class NativeResponse(appContext: AppContext, private val coroutineScope
+   }
+ 
+   fun waitForStates(states: List<ResponseState>, callback: (ResponseState) -> Unit) {
+-    if (states.contains(state)) {
+-      callback(state)
+-      return
+-    }
+-    stateChangeOnceListeners.add { newState ->
+-      if (states.contains(newState)) {
+-        callback(newState)
+-        return@add true
++    val matchedState: ResponseState? = synchronized(this) {
++      if (states.contains(state)) {
++        state
++      } else {
++        stateWaiters.add(StateWaiter(states, callback))
++        null
+       }
+-      return@add false
++    }
++    if (matchedState != null) {
++      callback(matchedState)
+     }
+   }
+ 
+@@ -139,14 +157,18 @@ internal class NativeResponse(appContext: AppContext, private val coroutineScope
+     state = ResponseState.RESPONSE_RECEIVED
+ 
+     coroutineScope.launch(Dispatchers.IO) {
+-      val stream = response.body?.source() ?: return@launch
+-      pumpResponseBodyStream(stream)
++      val stream = response.body?.source()
++      if (stream != null) {
++        pumpResponseBodyStream(stream)
++      }
+       response.close()
+ 
+       if (this@NativeResponse.state == ResponseState.BODY_STREAMING_STARTED) {
+         emit("didComplete")
+       }
+-      this@NativeResponse.state = ResponseState.BODY_COMPLETED
++      if (this@NativeResponse.state != ResponseState.ERROR_RECEIVED) {
++        this@NativeResponse.state = ResponseState.BODY_COMPLETED
++      }
+       emit("readyForJSFinalization")
+     }
+   }
+@@ -217,4 +239,3 @@ internal class NativeResponse(appContext: AppContext, private val coroutineScope
+   }
+ }
+ 
+-private typealias StateChangeListener = (ResponseState) -> Boolean

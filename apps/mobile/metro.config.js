@@ -1,0 +1,217 @@
+const { getDefaultConfig } = require('expo/metro-config')
+const fs = require('fs')
+const path = require('path')
+const { getBundleModeMetroConfig } = require('react-native-worklets/bundleMode')
+
+const projectRoot = __dirname
+const workspaceRoot = path.resolve(projectRoot, '../..')
+
+function resolveWorkletsWatchDir() {
+  const candidates = [
+    path.resolve(projectRoot, 'node_modules/react-native-worklets/.worklets'),
+    path.resolve(workspaceRoot, 'node_modules/react-native-worklets/.worklets')
+  ]
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate
+    }
+  }
+  try {
+    const pkgRoot = path.dirname(
+      require.resolve('react-native-worklets/package.json', {
+        paths: [projectRoot, workspaceRoot]
+      })
+    )
+    return path.join(pkgRoot, '.worklets')
+  } catch {
+    return candidates[1]
+  }
+}
+
+let config = getDefaultConfig(projectRoot)
+
+config.watchFolders = [...(config.watchFolders || []), workspaceRoot]
+
+const workletsDir = resolveWorkletsWatchDir()
+fs.mkdirSync(workletsDir, { recursive: true })
+if (!config.watchFolders.includes(workletsDir)) {
+  config.watchFolders.push(workletsDir)
+}
+
+config.resolver.nodeModulesPaths = [
+  path.resolve(projectRoot, 'node_modules'),
+  path.resolve(workspaceRoot, 'node_modules')
+]
+
+config.resolver.assetExts.push('wasm', 'html', 'bundle')
+
+// SVG 编译为 react-native-svg 组件（打进 JS 包），避免 Release 运行时再去读 android_res 资源
+config.transformer = {
+  ...config.transformer,
+  babelTransformerPath: require.resolve('react-native-svg-transformer/expo')
+}
+config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg')
+config.resolver.sourceExts = [...config.resolver.sourceExts, 'svg']
+
+const originalGetPolyfills = config.serializer.getPolyfills
+config.serializer.getPolyfills = (ctx) => {
+  const polyfills = originalGetPolyfills ? originalGetPolyfills(ctx) : []
+  return [path.resolve(projectRoot, 'polyfill.js'), ...polyfills]
+}
+
+// 仅对仍可能由传递依赖引入的 Node 内置模块做兜底；共用文件服务已走 IFileSystem + Expo
+const nodeBuiltinPrefixes = ['crypto', 'fs', 'os', 'stream', 'buffer', 'util', 'zlib', 'path']
+const mockPath = path.resolve(projectRoot, 'mocks/node-modules.js')
+
+const defaultBlockList = Array.isArray(config.resolver.blockList)
+  ? config.resolver.blockList
+  : config.resolver.blockList
+    ? [config.resolver.blockList]
+    : []
+
+config.resolver.blockList = [
+  ...defaultBlockList,
+  /[/\\]@modelcontextprotocol[/\\]sdk[/\\].*[/\\]server[/\\]streamableHttp\.(js|cjs|mjs|ts)$/,
+  /[/\\]@modelcontextprotocol[/\\]sdk[/\\].*[/\\]server[/\\]sse\.(js|cjs|mjs|ts)$/,
+  /[/\\]@modelcontextprotocol[/\\]sdk[/\\].*[/\\]examples[/\\]/,
+  /[/\\]node_modules[/\\](?:@lobehub|@ant-design|antd|@rc-component|@fontsource|@base-ui|electron|electron-builder|app-builder-bin|dugite)[/\\]/,
+  new RegExp(`${path.resolve(workspaceRoot, 'apps/desktop').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core-desktop').replace(/[/\\]/g, '[/\\\\]')}.*`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/database-desktop').replace(/[/\\]/g, '[/\\\\]')}.*`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages').replace(/[/\\]/g, '[/\\\\]')}[/\\\\][^/\\\\]+[/\\\\]dist[/\\\\].*`
+  ),
+  new RegExp(`${path.resolve(workspaceRoot, '.turbo').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(`${path.resolve(projectRoot, '.expo').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(`${path.resolve(projectRoot, 'android/.gradle').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(`${path.resolve(projectRoot, 'android/build').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(`${path.resolve(projectRoot, 'android/app/build').replace(/[/\\]/g, '[/\\\\]')}.*`),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core/src/index.desktop.ts').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core/src/fs/node-file-system.ts').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core/src/fs/create-node-file-system.ts').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  // index.shared 会导出少量 sync 文件；其余 Git / Node 同步实现留在桌面端。
+  // 新增共享导出时，把文件名加进 mobileSyncModules，否则 Metro 会当成缺失模块。
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core/src/sync').replace(/[/\\]/g, '[/\\\\]')}[/\\\\](?!(?:${[
+      'incremental-sync-external-mounts',
+      'version-manager.interface',
+      'version-manager.fs.service',
+      'sync.errors'
+    ]
+      .map((name) => `${name}\\.ts`)
+      .join('|')})$).+`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/core/src/import/legacy-import.service.ts').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/database/src/index.desktop.ts').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/database/src/connection.manager').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/database/src/shadow-index.connection.manager').replace(/[/\\]/g, '[/\\\\]')}`
+  ),
+  new RegExp(
+    `${path.resolve(workspaceRoot, 'packages/database/src/drivers/node-sqlite.driver').replace(/[/\\]/g, '[/\\\\]')}`
+  )
+]
+
+const databaseNativeEntry = path.resolve(workspaceRoot, 'packages/database/src/index.native.ts')
+
+const workspacePackageEntries = {
+  '@baishou/ui/native': path.resolve(workspaceRoot, 'packages/ui/src/native/index.ts'),
+  '@baishou/ui': path.resolve(workspaceRoot, 'packages/ui/src/index.ts'),
+  '@baishou/shared': path.resolve(workspaceRoot, 'packages/shared/src/index.ts'),
+  '@baishou/ai': path.resolve(workspaceRoot, 'packages/ai/src/index.native.ts'),
+  '@baishou/core-mobile': path.resolve(workspaceRoot, 'packages/core-mobile/src/index.ts'),
+  '@baishou/database': databaseNativeEntry,
+  '@baishou/store': path.resolve(workspaceRoot, 'packages/store/src/index.ts')
+}
+
+function resolveWorkspaceSubpath(baseDir, subpath) {
+  const normalized = subpath.replace(/^\.\//, '')
+  const candidates = [
+    path.join(baseDir, `${normalized}.ts`),
+    path.join(baseDir, `${normalized}.tsx`),
+    path.join(baseDir, normalized, 'index.ts'),
+    path.join(baseDir, normalized, 'index.tsx')
+  ]
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate
+    }
+  }
+  return null
+}
+
+const preBundleResolveRequest = config.resolver.resolveRequest
+
+config = getBundleModeMetroConfig(config)
+
+const bundleModeResolveRequest = config.resolver.resolveRequest
+
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName.startsWith('react-native-worklets/.worklets/')) {
+    return bundleModeResolveRequest(context, moduleName, platform)
+  }
+
+  if (
+    moduleName.startsWith('node:') ||
+    nodeBuiltinPrefixes.some((p) => moduleName === p || moduleName.startsWith(p + '/'))
+  ) {
+    return {
+      filePath: mockPath,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@baishou/database') {
+    return {
+      filePath: databaseNativeEntry,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName in workspacePackageEntries) {
+    return {
+      filePath: workspacePackageEntries[moduleName],
+      type: 'sourceFile'
+    }
+  }
+
+  for (const [pkgName, entryPath] of Object.entries(workspacePackageEntries)) {
+    const prefix = `${pkgName}/`
+    if (moduleName.startsWith(prefix)) {
+      const subpath = moduleName.slice(prefix.length)
+      const baseDir = path.dirname(entryPath)
+      const resolved = resolveWorkspaceSubpath(baseDir, subpath)
+      if (resolved) {
+        return { filePath: resolved, type: 'sourceFile' }
+      }
+    }
+  }
+
+  if (typeof preBundleResolveRequest === 'function') {
+    return preBundleResolveRequest(context, moduleName, platform)
+  }
+  return context.resolveRequest(context, moduleName, platform)
+}
+
+const { withUniwindConfig } = require('uniwind/metro')
+
+module.exports = withUniwindConfig(config, {
+  cssEntryFile: './global.css',
+  dtsFile: './uniwind-types.d.ts'
+})

@@ -1,0 +1,35 @@
+.panel {
+  padding: var(--spacing-sm) var(--spacing-md-plus) var(--spacing-lg);
+}
+
+.desc {
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--ui-fs-md);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 520px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm-plus);
+}
+
+.btn {
+  padding: var(--spacing-sm-plus) var(--spacing-md) !important;
+  font-size: var(--ui-fs-md) !important;
+}
+
+.spinIcon {
+  animation: spin 1.5s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,421 @@
+.flutterCardContainer {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md); /* Moved top/side padding to here */
+  cursor: pointer;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primaryIcon {
+  color: var(--color-primary);
+}
+
+.headerText {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.headerFactCount {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 400;
+  color: var(--text-tertiary);
+  margin-left: var(--spacing-xs);
+}
+
+.iconIconButton {
+  background: transparent;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--duration-swift);
+}
+
+.iconIconButton:hover {
+  background: var(--bg-surface-high);
+}
+
+.dangerIcon {
+  color: var(--color-error);
+}
+
+.dangerIcon:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.descriptionText {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  margin-top: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  padding: 0 var(--spacing-md);
+}
+
+/* ─── 折叠/展开动画 (CSS Grid 技巧) ─── */
+.collapseWrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows var(--duration-slow) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--duration-moderate) ease;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.collapseWrapper.collapseOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapseInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chipsScrollArea {
+  overflow: hidden;
+  margin-bottom: var(--spacing-md);
+  padding: 0 var(--spacing-md);
+}
+
+.embeddedQuickSwitchBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md-tight);
+}
+
+.embeddedQuickSwitchHint {
+  font-size: var(--settings-font-meta-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.2px;
+}
+
+.embeddedQuickSwitchRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md-tight);
+}
+
+.embeddedPersonaChips {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.identityManageButton {
+  flex-shrink: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-full);
+  padding: var(--spacing-sm) var(--spacing-md-snug);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  white-space: nowrap;
+}
+
+.identityManageButton:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.identityManageButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chipsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.inputChip {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: 0 var(--spacing-md-tight);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--duration-swift);
+}
+
+.inputChipName,
+.inputChipMark {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.inputChipMark {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--color-primary);
+}
+
+.inputChip:hover {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-control);
+}
+
+.inputChipActive {
+  background-color: transparent;
+  border-width: 1px;
+  border-color: var(--border-control);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.inputChipActive:hover {
+  background-color: var(--bg-surface-high);
+}
+
+.chipCloseBtn {
+  background: transparent;
+  border: none;
+  padding: var(--spacing-2xs);
+  margin-left: var(--spacing-2xs);
+  margin-right: -4px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chipCloseBtn:hover {
+  background-color: var(--bg-surface-high);
+}
+
+.actionChip {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: 0 var(--spacing-md-tight);
+  background-color: var(--bg-surface-low);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--duration-swift);
+}
+
+.actionChip:hover {
+  background-color: var(--bg-surface-high);
+}
+
+.emptyContainer {
+  width: 100%;
+  padding: var(--spacing-lg) 0;
+  background-color: var(--bg-surface-low);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-meta-size);
+  text-align: center;
+}
+
+.factsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0 var(--spacing-md) var(--spacing-md) var(--spacing-md);
+}
+
+.factsContainerCompact {
+  padding: 0;
+}
+
+.embeddedNav {
+  padding: var(--spacing-md-snug) var(--spacing-md-snug);
+  min-height: 0;
+}
+
+.tileDisabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.factsDialogBody {
+  min-width: min(420px, 72vw);
+  max-height: min(60vh, 520px);
+  overflow: auto;
+}
+
+.factsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.factsHeaderTitle {
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.addFactButton {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  background: transparent;
+  border: 1px solid var(--border-control);
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-xs-plus);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+}
+
+.addFactButton:hover {
+  background-color: var(--bg-surface-low);
+  border-color: var(--border-control);
+}
+
+.factsList {
+  display: flex;
+  flex-direction: column;
+}
+
+.factListTile {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: var(--spacing-xs) 0;
+}
+
+.factLeading {
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.factContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.factKey {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.factValue {
+  font-size: var(--settings-font-row-size);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.factTrailing {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.factContentEditing {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--spacing-sm);
+}
+
+.factEditInput {
+  background: var(--form-field-bg, var(--bg-surface));
+  border: 1px solid var(--form-field-border, var(--border-control));
+  border-radius: var(--radius-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-primary);
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  transition: var(--form-field-transition);
+}
+
+.factEditInput:focus {
+  border-color: var(--form-field-border-focus);
+  background: var(--form-field-bg, var(--bg-surface));
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.factEditDivider {
+  color: var(--border-control);
+  font-weight: 500;
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 320px;
+}
+
+.modalField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.modalField label {
+  font-size: var(--settings-font-desc-size);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}

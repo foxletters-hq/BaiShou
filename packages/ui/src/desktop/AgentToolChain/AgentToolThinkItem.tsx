@@ -1,0 +1,174 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  ChevronRight,
+  CircleX,
+  Globe,
+  Link2,
+  Loader2,
+  MessageCircleQuestion,
+  Search,
+  Sparkles,
+  Wrench
+} from 'lucide-react'
+import { resolveAgentToolActionLabel, type MockToolInvocation } from '@baishou/shared'
+import { useTranslation } from 'react-i18next'
+import { formatToolDurationMs, type AgentToolChainItemModel } from '../../shared/agent-tool-chain'
+import { DEFAULT_STROKE_WIDTH } from '../../shared/icons/icon-sizes'
+import {
+  getToolDisplayName,
+  getToolRowSubtitle,
+  resolveCompanionAskPresentation,
+  type ToolCopyTranslate
+} from '../../shared/tool-result.util'
+import {
+  companionAskWaitingSubtitle,
+  isCompanionAskAwaitingAnswer
+} from '../../shared/companion-ask-list.util'
+import { ToolResultContent } from './ToolResultContent'
+import styles from './AgentToolChainSection.module.css'
+
+const ROW_ICON_SIZE = 14
+
+const TOOL_ROW_ICONS: Record<string, LucideIcon> = {
+  web_search: Globe,
+  url_read: Link2,
+  diary_search: Search,
+  vector_search: Search,
+  message_search: Search,
+  session_recall: Search,
+  skill_write: Sparkles,
+  skill_read: BookOpen,
+  companion_ask: MessageCircleQuestion
+}
+
+export interface AgentToolThinkItemProps {
+  model: AgentToolChainItemModel
+  /** 流式进行中时自动展开 */
+  autoExpand?: boolean
+}
+
+export const AgentToolThinkItem = React.memo(function AgentToolThinkItem({
+  model,
+  autoExpand = false
+}: AgentToolThinkItemProps) {
+  const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+
+  const isLoading = model.status === 'loading'
+  const invocation = model.invocation as MockToolInvocation | undefined
+  const askPresentation = useMemo(() => {
+    if (model.status === 'error' || !invocation) return null
+    return resolveCompanionAskPresentation(invocation)
+  }, [invocation, model.status])
+  const hasAskResult =
+    invocation?.result !== undefined && invocation.result !== null && invocation.result !== ''
+  const awaitingAsk =
+    model.toolName === 'companion_ask' &&
+    isLoading &&
+    (askPresentation == null ||
+      isCompanionAskAwaitingAnswer(askPresentation, { hasResult: hasAskResult }))
+  const canExpand = Boolean(model.hasContent && invocation && !isLoading && !awaitingAsk)
+
+  useEffect(() => {
+    if (autoExpand && canExpand) {
+      setExpanded(true)
+    }
+  }, [autoExpand, canExpand])
+
+  const displayTitle = useMemo(() => {
+    if (awaitingAsk) {
+      return t('agent.tools.companion_ask_asking', '正在提问...')
+    }
+    if (invocation != null) {
+      return getToolDisplayName(invocation, (key, fallback) => t(key, fallback))
+    }
+    return resolveAgentToolActionLabel(model.toolName, (key, fallback) => t(key, fallback))
+  }, [awaitingAsk, invocation, model.toolName, t])
+
+  const subtitle = useMemo(
+    () =>
+      awaitingAsk
+        ? companionAskWaitingSubtitle(askPresentation)
+        : getToolRowSubtitle(invocation, model.status, t as unknown as ToolCopyTranslate),
+    [askPresentation, awaitingAsk, invocation, model.status, t]
+  )
+
+  const handleToggle = useCallback(() => {
+    if (!canExpand) return
+    setExpanded((prev) => !prev)
+  }, [canExpand])
+
+  return (
+    <div className={styles.item} data-expanded={expanded ? 'true' : 'false'}>
+      <button
+        type="button"
+        className={styles.row}
+        disabled={!canExpand}
+        aria-expanded={canExpand ? expanded : undefined}
+        onClick={handleToggle}
+      >
+        <span className={`${styles.icon} ${model.status === 'error' ? styles.errorIcon : ''}`}>
+          <ToolRowIcon toolName={model.toolName} status={awaitingAsk ? 'loading' : model.status} />
+        </span>
+        <span className={styles.labels}>
+          <span
+            className={`${styles.title} ${isLoading || awaitingAsk ? styles.titleLoading : ''}`}
+          >
+            {displayTitle}
+          </span>
+          {subtitle ? (
+            <>
+              <span className={styles.sep} aria-hidden="true">
+                ·
+              </span>
+              <span className={styles.subtitle} title={subtitle}>
+                {subtitle}
+              </span>
+            </>
+          ) : (
+            <span className={styles.subtitleSpacer} />
+          )}
+        </span>
+        {model.durationMs != null && model.durationMs > 0 ? (
+          <span className={styles.duration}>{formatToolDurationMs(model.durationMs)}</span>
+        ) : null}
+        {canExpand ? (
+          <ChevronRight
+            className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`}
+            size={ROW_ICON_SIZE}
+            strokeWidth={DEFAULT_STROKE_WIDTH}
+            aria-hidden
+          />
+        ) : (
+          <span className={styles.chevronSlot} aria-hidden />
+        )}
+      </button>
+      {expanded && canExpand && invocation ? (
+        <div className={styles.contentInner}>
+          <ToolResultContent invocation={invocation} />
+        </div>
+      ) : null}
+    </div>
+  )
+})
+
+function ToolRowIcon({
+  toolName,
+  status
+}: {
+  toolName: string
+  status: AgentToolChainItemModel['status']
+}) {
+  if (status === 'loading') {
+    return (
+      <Loader2 className={styles.spin} size={ROW_ICON_SIZE} strokeWidth={DEFAULT_STROKE_WIDTH} />
+    )
+  }
+  if (status === 'error') {
+    return <CircleX size={ROW_ICON_SIZE} strokeWidth={DEFAULT_STROKE_WIDTH} />
+  }
+  const Icon = TOOL_ROW_ICONS[toolName] ?? Wrench
+  return <Icon size={ROW_ICON_SIZE} strokeWidth={DEFAULT_STROKE_WIDTH} />
+}

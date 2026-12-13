@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "files": [],
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "references": [{ "path": "./tsconfig.desktop.json" }, { "path": "./tsconfig.native.json" }]
+}

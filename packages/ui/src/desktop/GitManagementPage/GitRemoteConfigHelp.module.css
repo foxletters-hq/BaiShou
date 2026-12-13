@@ -1,0 +1,12 @@
+.helpModal {
+  min-width: min(480px, 92vw);
+  max-width: 560px;
+}
+
+.body {
+  margin: 0;
+  font-size: var(--content-font-size-md);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}

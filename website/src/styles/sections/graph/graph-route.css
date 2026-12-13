@@ -1,0 +1,196 @@
+/* ========================================
+   第三章 · 舞台底部「多跳寻路召回」：剧本切换、路径胶囊、召回说明
+   时间变量 --graph-lead / --graph-hop / --graph-cycle 由组件内联注入，与画布脉冲同节奏
+   ======================================== */
+
+.graph-route-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.graph-route-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.graph-route-tab {
+  position: relative;
+  overflow: hidden;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-border);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.graph-route-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-border-hover);
+}
+
+.graph-route-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.graph-route-tab.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border-hover);
+}
+
+.graph-route-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: graph-route-timer var(--graph-cycle) linear forwards;
+}
+
+.graph-route-panel.is-paused .graph-route-timer {
+  animation-play-state: paused;
+}
+
+.graph-route-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent-border);
+}
+
+.graph-route-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.graph-route-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  white-space: nowrap;
+}
+
+.graph-route-tag em {
+  font-style: normal;
+  opacity: 0.72;
+}
+
+.graph-route-path {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 8px;
+}
+
+.graph-route-step {
+  display: inline-flex;
+  align-items: center;
+}
+
+.graph-route-rel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.28;
+  animation: graph-route-lit 0.5s ease forwards;
+  animation-delay: calc(var(--graph-lead) + (var(--i) - 1) * var(--graph-hop));
+}
+
+.graph-route-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--graph-dot) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--graph-dot) 42%, transparent);
+  white-space: nowrap;
+  opacity: 0.32;
+  animation: graph-route-lit 0.5s var(--ease-out) forwards;
+  animation-delay: calc(var(--graph-lead) + var(--i) * var(--graph-hop));
+}
+
+.graph-route-node i {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--graph-dot);
+  box-shadow: 0 0 8px var(--graph-dot);
+}
+
+.graph-route-recall {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  opacity: 0.5;
+  animation: graph-route-lit 0.6s ease forwards;
+  animation-delay: calc(var(--graph-lead) + 3.6 * var(--graph-hop));
+}
+
+@keyframes graph-route-lit {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes graph-route-timer {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-route-rel,
+  .graph-route-node,
+  .graph-route-recall {
+    animation: none;
+    opacity: 1;
+  }
+  .graph-route-timer {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .graph-route-detail {
+    padding: 12px 14px;
+  }
+  .graph-route-rel {
+    margin: 0 6px;
+  }
+}

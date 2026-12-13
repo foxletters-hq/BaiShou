@@ -1,0 +1,46 @@
+name: Bug 反馈
+description: 程序出错、功能异常、文档勘误或与预期不符
+title: 'Bug: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Bug 反馈说明
+
+        本仓库实行 **「开放源码、单一作者维护」** 模式（不接收外部 PR）。清晰的复现信息能帮助更快定位问题。
+
+        提交前建议先 [搜索已有 Issue](https://github.com/foxletters-hq/BaiShou/issues)，避免重复反馈。
+
+        反馈与治理说明：[CONTRIBUTING.md](https://github.com/foxletters-hq/BaiShou/blob/main/CONTRIBUTING.md)
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 请说明实际发生了什么，以及你期望的正确行为
+      placeholder: 例如：切换伙伴头像后，聊天界面头像没有刷新，需要退出重进才更新
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 若能稳定复现，请按顺序列出操作步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本与设备
+      description: 如 v2.0.0、Windows 11、Android 15
+      placeholder: v2.0.0，桌面端/移动端，设备或系统版本
+    validations:
+      required: false

@@ -1,0 +1,311 @@
+/**
+ * MemoryDeduplicationService — 三级记忆去重与合并
+ *
+ *   - Tier 1 (>0.92 且数字集合与否定极性一致): 精确重复，跳过存储
+ *   - Tier 2 (0.70-0.92，或 Tier 1 触发数字/极性反转守卫): 语义重叠，调用 LLM 判断合并/跳过/新增
+ *   - Tier 3 (<0.70): 全新信息，直接存储
+ *
+ * 严格隔离在 ['memory', 'manual'] 来源内检索；不提前删库内旧向量（由落盘方写新成功后再清理）。
+ */
+
+import { generateText } from 'ai'
+import type { IAIProvider } from '../providers/provider.interface'
+import type {
+  ToolEmbeddingService,
+  ToolVectorStore,
+  ToolDeduplicationService,
+  VectorSearchResult,
+  VectorSearchTimeFilter
+} from '../tools/agent.tool'
+import {
+  AI_FIRST_OUTPUT_TIMEOUT_MS,
+  createAbortTimeoutSignal,
+  logger,
+  formatLocalDateTime,
+  resolveTemperatureForModel
+} from '@baishou/shared'
+import { wrapLanguageModelWithMiddlewares } from '../middleware/middleware-factory'
+
+/** 相似度 > 此值视为精确重复（需同时通过数字与极性守卫） */
+const DUPLICATE_THRESHOLD = 0.92
+/** 相似度 > 此值触发 LLM 合并判断 */
+const MERGE_THRESHOLD = 0.7
+/** 候选记忆检索数量 */
+const TOP_K = 5
+/** 长期记忆去重仅在长期记忆来源内进行，严禁混入 diary/chat */
+const MEMORY_DEDUP_SOURCE_TYPES: string[] = ['memory', 'manual']
+
+const NUMBER_TOKEN_RE = /\d+(?:\.\d+)?%?/g
+const POLARITY_TOKEN_RE =
+  /不再|已取消|停止|放弃|从未|没有|不是|不能|不会|不想|不要|不|没|无|非|戒|禁|\b(?:never|not|no|stop|stopped|quit|cancelled|canceled|cancel|don't|doesn't|didn't|won't|can't)\b/gi
+
+type DedupVectorResult = VectorSearchResult & { embeddingId?: string }
+type DedupSearchFilter = VectorSearchTimeFilter & { sourceTypes?: string[] }
+
+function extractSortedUniqueNumbers(text: string): string[] {
+  const matches = text.match(NUMBER_TOKEN_RE) ?? []
+  return [...new Set(matches)].sort()
+}
+
+function extractPolaritySignature(text: string): string {
+  const matches = (text.match(POLARITY_TOKEN_RE) ?? []).map((token) => token.toLowerCase())
+  const unique = [...new Set(matches)].sort()
+  return `${matches.length}:${unique.join('|')}`
+}
+
+/**
+ * Tier 1 短路守卫：若新旧记忆的数字集合或否定/极性反转词不一致
+ * （例如 "喜欢吃甜" vs "戒糖生酮，不再吃甜"，或 "体重 94kg" vs "体重 75kg"），
+ * 拒绝直接跳过，交由 Tier 2 LLM 判断更新合并。
+ */
+export function hasTier1SemanticConflict(existingText: string, newText: string): boolean {
+  const existingNums = extractSortedUniqueNumbers(existingText)
+  const newNums = extractSortedUniqueNumbers(newText)
+  if (
+    existingNums.length !== newNums.length ||
+    existingNums.some((num, idx) => num !== newNums[idx])
+  ) {
+    return true
+  }
+
+  return extractPolaritySignature(existingText) !== extractPolaritySignature(newText)
+}
+
+function isMemoryDedupCandidateSource(sourceType?: string): boolean {
+  if (!sourceType) return true
+  return MEMORY_DEDUP_SOURCE_TYPES.includes(sourceType)
+}
+
+/** 去重结果 */
+interface DeduplicationResult {
+  action: 'stored' | 'skipped' | 'merged'
+  mergedContent?: string
+  removedIds: string[]
+  highestSimilarity: number
+}
+
+/** 候选记忆条目 */
+interface CandidateMemory {
+  embeddingId: string
+  sourceId: string
+  chunkText: string
+  similarity: number
+  createdAt?: number
+}
+
+/** LLM 合并判断返回结构 */
+interface LlmMergeDecision {
+  action: 'merge' | 'new' | 'skip'
+  merge_target_ids: string[]
+  merged_content: string
+}
+
+export class MemoryDeduplicationServiceImpl implements ToolDeduplicationService {
+  constructor(
+    private readonly embeddingService: ToolEmbeddingService,
+    private readonly vectorStore: ToolVectorStore,
+    private readonly provider: IAIProvider,
+    private readonly modelId: string
+  ) {}
+
+  async checkAndMerge(options: {
+    newMemoryContent: string
+    sessionId: string
+    vaultId: string
+    vaultName?: string
+    sourceType?: string
+    sourceId?: string
+  }): Promise<DeduplicationResult> {
+    try {
+      return await this._doCheckAndMerge(options)
+    } catch (e: unknown) {
+      // 失败时 fallback 到直接存储，不丢失记忆
+      logger.warn('[MemoryDedup] 去重流程异常，降级为直接存储:', { error: e })
+      return { action: 'stored', removedIds: [], highestSimilarity: 0 }
+    }
+  }
+
+  private async _doCheckAndMerge(options: {
+    newMemoryContent: string
+    sessionId: string
+    vaultId: string
+    vaultName?: string
+    sourceType?: string
+    sourceId?: string
+  }): Promise<DeduplicationResult> {
+    const { newMemoryContent } = options
+
+    // 1. 对新记忆进行向量化
+    const queryVector = await this.embeddingService.embedQuery(newMemoryContent)
+    if (!queryVector) {
+      return { action: 'stored', removedIds: [], highestSimilarity: 0 }
+    }
+
+    // 2. 仅在长期记忆来源 ['memory', 'manual'] 内检索相似候选，隔离日记与聊天向量
+    const searchFilter: DedupSearchFilter = {
+      vaultId: options.vaultId,
+      sourceTypes: [...MEMORY_DEDUP_SOURCE_TYPES]
+    }
+    const rawResults = (await this.vectorStore.searchSimilar(
+      queryVector,
+      TOP_K,
+      searchFilter
+    )) as DedupVectorResult[]
+
+    const filteredResults = rawResults.filter((r) => isMemoryDedupCandidateSource(r.sourceType))
+    if (filteredResults.length === 0) {
+      return { action: 'stored', removedIds: [], highestSimilarity: 0 }
+    }
+
+    // 3. 转换 distance → similarity，构建候选列表
+    const candidates: CandidateMemory[] = filteredResults.map((r) => ({
+      embeddingId: r.embeddingId || r.sourceId,
+      sourceId: r.sourceId,
+      chunkText: r.chunkText,
+      similarity: 1.0 - r.distance,
+      createdAt: r.createdAt
+    }))
+
+    candidates.sort((a, b) => b.similarity - a.similarity)
+    const best = candidates[0]!
+    const bestSimilarity = best.similarity
+
+    // ── Tier 1: 精确重复（>0.92 且数字集合与极性词一致） ──
+    if (
+      bestSimilarity > DUPLICATE_THRESHOLD &&
+      !hasTier1SemanticConflict(best.chunkText, newMemoryContent)
+    ) {
+      logger.info(`[MemoryDedup] 精确重复 (sim=${bestSimilarity.toFixed(3)})，跳过存储`)
+      return {
+        action: 'skipped',
+        removedIds: [],
+        highestSimilarity: bestSimilarity
+      }
+    }
+
+    // ── Tier 2: 语义重叠（0.70-0.92 或触发 Tier 1 语义冲突守卫）→ LLM 合并判断 ──
+    if (bestSimilarity > MERGE_THRESHOLD) {
+      const overlapCandidates = candidates.filter((c) => c.similarity > MERGE_THRESHOLD)
+      const decision = await this._callLlmForMerge(overlapCandidates, newMemoryContent)
+
+      if (!decision) {
+        return {
+          action: 'stored',
+          removedIds: [],
+          highestSimilarity: bestSimilarity
+        }
+      }
+
+      switch (decision.action) {
+        case 'skip':
+          return {
+            action: 'skipped',
+            removedIds: [],
+            highestSimilarity: bestSimilarity
+          }
+
+        case 'merge': {
+          // 验证 merge_target_ids 防止幻觉删除；严禁在此处提前删旧向量，交由写新成功后的调用方清理
+          const removedSet = new Set<string>()
+          for (const id of decision.merge_target_ids ?? []) {
+            const candidate = overlapCandidates.find(
+              (c) => c.embeddingId === id || c.sourceId === id
+            )
+            if (candidate) {
+              removedSet.add(candidate.sourceId)
+            }
+          }
+
+          const mergedText = decision.merged_content || newMemoryContent
+
+          return {
+            action: 'merged',
+            mergedContent: mergedText,
+            removedIds: [...removedSet],
+            highestSimilarity: bestSimilarity
+          }
+        }
+
+        case 'new':
+        default:
+          return {
+            action: 'stored',
+            removedIds: [],
+            highestSimilarity: bestSimilarity
+          }
+      }
+    }
+
+    // ── Tier 3: 全新信息（<0.70） ──
+    return {
+      action: 'stored',
+      removedIds: [],
+      highestSimilarity: bestSimilarity
+    }
+  }
+
+  /**
+   * 调用 LLM 判断是否应合并记忆。
+   * 必须使用调用方传入的对话模型，不能改用嵌入模型。
+   */
+  private async _callLlmForMerge(
+    candidates: CandidateMemory[],
+    newMemoryContent: string
+  ): Promise<LlmMergeDecision | null> {
+    try {
+      const existingBlock = candidates
+        .map((c) => {
+          const ts = c.createdAt ? (formatLocalDateTime(c.createdAt) ?? '未知时间') : '未知时间'
+          return `- [ID: ${c.embeddingId}] ${c.chunkText}（记录于 ${ts}）`
+        })
+        .join('\n')
+
+      const baseModel = this.provider.getLanguageModel(this.modelId)
+      const model = wrapLanguageModelWithMiddlewares(baseModel, {
+        providerType: this.provider.config?.type || 'openai',
+        providerId: this.provider.config?.id,
+        modelId: this.modelId
+      })
+
+      const { text } = await generateText({
+        model,
+        abortSignal: createAbortTimeoutSignal(AI_FIRST_OUTPUT_TIMEOUT_MS),
+        system: '你是AI记忆管理器。请严格按照要求输出JSON，不要添加任何额外解释。',
+        messages: [
+          {
+            role: 'user',
+            content: `请判断新记忆是否应与已有记忆合并。
+
+## 已有记忆
+${existingBlock}
+
+## 新记忆
+${newMemoryContent}
+
+## 规则
+1. 如果新记忆和某条已有记忆表达的是完全相同的事实，输出 "skip"
+2. 如果新记忆是对已有记忆的补充、修正或更新，输出 "merge"，并提供合并后的完整记忆文本
+3. 如果新记忆是全新的信息，只是主题相关但内容不同，输出 "new"
+
+## 输出格式（严格JSON，不要markdown代码块）
+{"action": "merge" | "new" | "skip", "merge_target_ids": [], "merged_content": ""}`
+          }
+        ],
+        temperature: resolveTemperatureForModel(this.modelId, 0.1)
+      })
+
+      if (!text) return null
+
+      const jsonMatch = text.match(/\{[\s\S]*\}/)
+      if (!jsonMatch) return null
+
+      const parsed = JSON.parse(jsonMatch[0]) as LlmMergeDecision
+      if (!['merge', 'new', 'skip'].includes(parsed.action)) return null
+
+      return parsed
+    } catch (e: unknown) {
+      logger.warn('[MemoryDedup] LLM 合并判断失败:', { error: e })
+      return null
+    }
+  }
+}

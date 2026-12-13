@@ -1,0 +1,168 @@
+import i18n from 'i18next'
+import React from 'react'
+import { View, Text, TouchableOpacity } from 'react-native'
+import { useNativeTheme } from '../theme'
+import { Input } from '../Input/Input'
+import type { CloudSyncConfig } from './cloud-sync-panel.types'
+import { CLOUD_SYNC_TARGETS } from './cloud-sync-panel.utils'
+import { cloudSyncPanelStyles as styles } from './cloud-sync-panel.styles'
+
+interface CloudSyncTargetSelectorProps {
+  selectedTarget: string
+  onSelectTarget: (target: string) => void
+}
+
+export const CloudSyncTargetSelector: React.FC<CloudSyncTargetSelectorProps> = ({
+  selectedTarget,
+  onSelectTarget
+}) => {
+  const { colors, tokens } = useNativeTheme()
+
+  return (
+    <View style={styles.targetRow}>
+      {CLOUD_SYNC_TARGETS.map((opt) => {
+        const isSelected = selectedTarget === opt.key
+        return (
+          <TouchableOpacity
+            key={opt.key}
+            style={[
+              styles.targetChip,
+              {
+                backgroundColor: isSelected ? colors.primary : colors.bgSurfaceNormal,
+                borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                borderRadius: tokens.radius.xs
+              }
+            ]}
+            onPress={() => onSelectTarget(opt.key)}
+            activeOpacity={0.7}
+          >
+            <Text
+              style={[
+                styles.targetChipText,
+                { color: isSelected ? colors.textOnPrimary : colors.textSecondary }
+              ]}
+            >
+              {opt.label}
+            </Text>
+          </TouchableOpacity>
+        )
+      })}
+    </View>
+  )
+}
+
+interface CloudSyncConfigFieldsProps {
+  selectedTarget: string
+  localConfig: CloudSyncConfig
+  onUpdateField: (field: keyof CloudSyncConfig, value: string | number) => void
+}
+
+export const CloudSyncConfigFields: React.FC<CloudSyncConfigFieldsProps> = ({
+  selectedTarget,
+  localConfig,
+  onUpdateField
+}) => {
+  const { colors } = useNativeTheme()
+
+  const renderField = (
+    label: string,
+    field: keyof CloudSyncConfig,
+    placeholder: string,
+    secureTextEntry = false
+  ) => (
+    <View style={styles.fieldGroup}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}</Text>
+      <Input
+        style={styles.fieldInput}
+        value={String(localConfig[field])}
+        onChangeText={(v) =>
+          onUpdateField(field, field === 'maxBackupCount' ? Math.max(1, Number(v) || 1) : v)
+        }
+        placeholder={placeholder}
+        secureTextEntry={secureTextEntry}
+        keyboardType={field === 'maxBackupCount' ? 'numeric' : 'default'}
+        autoCapitalize="none"
+      />
+    </View>
+  )
+
+  if (selectedTarget === 'webdav') {
+    return (
+      <View style={styles.configSection}>
+        {renderField('WebDAV URL', 'webdavUrl', 'https://example.com/dav')}
+        {renderField(
+          i18n.t('auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L92', '用户名'),
+          'webdavUsername',
+          'username'
+        )}
+        {renderField(
+          i18n.t('auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L93', '密码'),
+          'webdavPassword',
+          'password',
+          true
+        )}
+        {renderField(
+          i18n.t('auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L94', '路径'),
+          'webdavPath',
+          '/baishou'
+        )}
+      </View>
+    )
+  }
+
+  if (selectedTarget === 's3') {
+    return (
+      <View style={styles.configSection}>
+        {renderField('Endpoint', 's3Endpoint', 'https://s3.amazonaws.com')}
+        {renderField('Region', 's3Region', 'us-east-1')}
+        {renderField('Bucket', 's3Bucket', 'my-bucket')}
+        {renderField(
+          i18n.t('auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L105', '路径'),
+          's3Path',
+          'baishou/'
+        )}
+        {renderField('Access Key', 's3AccessKey', 'AKID...')}
+        {renderField('Secret Key', 's3SecretKey', 'secret', true)}
+      </View>
+    )
+  }
+
+  if (selectedTarget === 'local') {
+    return (
+      <Text style={[styles.hintText, { color: colors.textTertiary }]}>
+        {i18n.t(
+          'auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L115',
+          '本地模式将备份保存在设备本地存储中'
+        )}
+      </Text>
+    )
+  }
+
+  return null
+}
+
+export const CloudSyncMaxBackupField: React.FC<{
+  localConfig: CloudSyncConfig
+  onUpdateField: (field: keyof CloudSyncConfig, value: string | number) => void
+}> = ({ localConfig, onUpdateField }) => {
+  const { colors } = useNativeTheme()
+
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+        {i18n.t(
+          'auto.packages.ui.src.native.CloudSyncPanel.CloudSyncConfigFields.L131',
+          '最大备份数'
+        )}
+      </Text>
+      <Input
+        style={styles.fieldInput}
+        value={String(localConfig.maxBackupCount)}
+        onChangeText={(v) => onUpdateField('maxBackupCount', Math.max(1, Number(v) || 1))}
+        placeholder="10"
+        keyboardType="numeric"
+        autoCapitalize="none"
+      />
+    </View>
+  )
+}

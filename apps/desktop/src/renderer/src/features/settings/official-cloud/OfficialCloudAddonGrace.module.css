@@ -1,0 +1,59 @@
+.graceAlertBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.55;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.graceAlertWarning {
+  border-color: color-mix(in srgb, var(--color-warning) 52%, var(--border-control));
+  background: color-mix(in srgb, var(--color-warning) 11%, var(--bg-surface));
+  color: color-mix(in srgb, var(--color-warning) 78%, var(--text-primary));
+}
+
+.graceAlertCritical {
+  border-color: color-mix(in srgb, var(--color-error) 64%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 13%, var(--bg-surface));
+  color: color-mix(in srgb, var(--color-error) 86%, var(--text-primary));
+  font-weight: 600;
+}
+
+.graceAlertIcon {
+  flex-shrink: 0;
+  margin-top: var(--spacing-2xs);
+}
+
+.graceAlertText {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quotaAddonInlineNote {
+  margin-top: var(--spacing-2xs);
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.quotaAddonInlineReadonly {
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--border-control));
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--bg-surface));
+  color: color-mix(in srgb, var(--color-warning) 76%, var(--text-primary));
+}
+
+.quotaAddonInlineFrozen {
+  border: 1px solid color-mix(in srgb, var(--color-error) 46%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 10%, var(--bg-surface));
+  color: color-mix(in srgb, var(--color-error) 82%, var(--text-primary));
+  font-weight: 500;
+}

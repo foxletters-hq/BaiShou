@@ -1,0 +1,51 @@
+# 移动端真机/模拟器 E2E 流程 3：聚焦输入框 → 点「+」→ 选图/相册取消返回 → 输入框贴底复位与二次聚焦
+# 运行方式：maestro test .maestro/flows/03-gallery-picker-input-reset.yaml -e APP_ID=com.baishou.baishou.dev
+appId: ${APP_ID}
+name: 选图返回输入框复位与键盘抬升回归
+tags:
+  - mobile
+  - e2e
+  - input-bar
+  - p0
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd:
+    timeout: 8000
+
+- runFlow:
+    when:
+      visible: '伙伴'
+    commands:
+      - tapOn: '伙伴'
+      - waitForAnimationToEnd
+
+# 1. 聚焦底部输入框并输入测试占位文本（唤起系统软键盘）
+- tapOn:
+    point: 48%, 92%
+- inputText: 'Alice 测试输入框复位'
+- waitForAnimationToEnd:
+    timeout: 1500
+
+# 2. 点开「+」扩展面板并进入「相册」后立即系统返回（模拟用户取消选图）
+- tapOn:
+    point: 10%, 92%
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    when:
+      visible: '相册'
+    commands:
+      - tapOn: '相册'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+
+# 3. 断言返回后输入框贴底复位且 1 秒内再次点击仍可立即正常聚焦并继续输入
+- tapOn:
+    point: 48%, 92%
+- inputText: ' 二次聚焦正常'
+- assertVisible: 'Alice 测试输入框复位 二次聚焦正常'
+- hideKeyboard

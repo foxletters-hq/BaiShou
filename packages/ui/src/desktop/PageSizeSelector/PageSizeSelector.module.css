@@ -1,0 +1,117 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-family);
+  line-height: 1;
+}
+
+.triggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  height: 32px;
+  padding: 0 var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  box-shadow: none;
+}
+
+.triggerBtn:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.pageSizeValue {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.pageSizeUnit {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* Dropdown Popover */
+.dropdownOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+}
+
+.dropdownContent {
+  position: fixed;
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border-radius: var(--menu-popup-radius, var(--radius-sm));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  padding: var(--menu-popup-padding, var(--spacing-xs));
+  z-index: 10000;
+  min-width: 160px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.optionsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-xs);
+}
+
+.optionBtn {
+  padding: var(--spacing-sm) 0;
+  border-radius: var(--menu-popup-item-radius, var(--radius-xs));
+  background: transparent;
+  border: none;
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  text-align: center;
+}
+
+.optionBtn:hover {
+  background: var(--menu-popup-item-hover-bg, var(--bg-surface-high));
+  color: var(--text-primary);
+}
+
+.optionBtnSelected {
+  background: var(--menu-popup-item-selected-bg, var(--bg-surface-high)) !important;
+  color: var(--color-primary) !important;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border-muted);
+  margin: var(--spacing-xs-plus) 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-2xs) 0;
+}
+
+.footerText {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  font-weight: 500;
+}

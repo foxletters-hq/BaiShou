@@ -1,0 +1,287 @@
+/**
+ * 日记历史版本弹窗左侧时间线、保留策略与批量管理栏样式
+ */
+.sidebarCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: none;
+  border-right: 1px solid var(--border-muted);
+  border-radius: 0;
+  background: var(--bg-app);
+  overflow: hidden;
+}
+
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+  padding: var(--spacing-xs-plus) var(--spacing-sm-plus);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border-muted);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.sidebarHeaderTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.sidebarCount {
+  color: var(--text-tertiary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.batchManageBtn,
+.batchActionBtn,
+.batchDeleteDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  height: 26px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-xs-plus);
+  background: var(--bg-surface-paper);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.batchManageBtn:hover:not(:disabled),
+.batchActionBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.batchDeleteDangerBtn {
+  border-color: color-mix(in srgb, var(--color-error) 55%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 10%, var(--bg-surface-paper));
+  color: var(--color-error);
+}
+
+.batchDeleteDangerBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 18%, var(--bg-surface-paper));
+}
+
+.batchManageBtn:disabled,
+.batchActionBtn:disabled,
+.batchDeleteDangerBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sidebarControlsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  min-height: 40px;
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface-low);
+  flex-shrink: 0;
+}
+
+.batchControlsRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-left: auto;
+}
+
+.retentionLabelWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+}
+
+.retentionLabelText {
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+
+.retentionSelect {
+  min-width: 108px;
+  width: auto;
+}
+
+.versionList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xs-plus);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.versionItem {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--spacing-xs-plus);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-sm) var(--spacing-sm-plus);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.versionItem:hover {
+  background: var(--bg-surface-high);
+}
+
+.versionItemActive {
+  background: var(--bg-surface-paper);
+  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-control));
+  box-shadow: var(--shadow-sm);
+}
+
+.versionItemChecked {
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--bg-surface-paper));
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--border-control));
+}
+
+.versionItemProtected {
+  background: color-mix(in srgb, var(--bg-surface-low) 75%, transparent);
+}
+
+.versionItemBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.batchCheckboxWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--spacing-2xs);
+  flex-shrink: 0;
+}
+
+.protectedLockIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--spacing-2xs);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.versionTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  width: 100%;
+}
+
+.versionTime {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceBadgeGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-2xs);
+  flex-shrink: 0;
+}
+
+.sourceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.sourceBadgeLocal {
+  background: var(--bg-surface-normal);
+  color: var(--text-secondary);
+}
+
+.sourceBadgeCloud {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.cloudHeadTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--spacing-xs);
+  border-radius: var(--radius-2xs);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+}
+
+.protectedHint {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--spacing-xs);
+  border-radius: var(--radius-2xs);
+  background: var(--bg-surface-normal);
+  color: var(--text-tertiary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+}
+
+.versionMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--ui-fs-sm);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .sidebarCard {
+    border-right: none;
+    border-bottom: 1px solid var(--border-muted);
+  }
+}

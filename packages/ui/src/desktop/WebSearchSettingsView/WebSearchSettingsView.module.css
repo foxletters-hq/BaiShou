@@ -1,0 +1,381 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--bg-app);
+  overflow: hidden;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.headerRow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: var(--settings-page-header-height, 64px);
+  padding: 0 var(--spacing-xl);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 10;
+}
+
+.title {
+  font-size: var(--settings-font-page-title-size);
+  font-weight: var(--settings-font-page-title-weight);
+  line-height: 28px;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.scrollArea {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--settings-page-scroll-padding-top, 88px) var(--spacing-xl) var(--spacing-2xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.scrollArea::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scrollArea::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--color-outline-variant-rgb, 200, 200, 200), 0.6);
+  border-radius: var(--radius-xs);
+}
+
+.pageCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  /* 勿 hidden：卡内绝对定位下拉会被裁切 */
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+/* 大卡内部分块（不再各自成卡） */
+.cardSection {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-card);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.pageCard > .cardSection:last-child {
+  border-bottom: none;
+}
+
+.cardHeader {
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-sm) var(--spacing-md);
+}
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.cardTitle {
+  font-size: var(--settings-font-section-size);
+  font-weight: var(--settings-font-section-weight);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.cardDesc {
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  margin-top: var(--spacing-sm);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--spacing-xs);
+}
+
+.engineGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+}
+
+/* Radio List Tile */
+.radioListTile {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  margin: 0;
+  /* 始终占位，避免选中/悬停换边框时布局跳动闪烁 */
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  background-color: transparent;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.radioListTile:hover {
+  background-color: var(--bg-surface-high);
+}
+
+.radioSelected {
+  border-color: var(--color-primary);
+  background-color: var(--bg-surface-high) !important;
+}
+
+.radioInput {
+  display: none;
+}
+
+.radioCustomContainer {
+  margin-right: var(--spacing-sm-plus);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.radioCustomRing {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--duration-swift);
+}
+
+.radioSelected .radioCustomRing {
+  border-color: var(--color-primary);
+}
+
+.radioCustomDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  animation: popIn var(--duration-swift) cubic-bezier(0.17, 0.89, 0.32, 1.15);
+}
+
+.radioContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.radioTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 20px;
+}
+
+.radioTitle {
+  font-size: var(--settings-font-desc-size);
+  line-height: 20px;
+  color: var(--text-primary);
+}
+
+.radioSubtitle {
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-primary);
+}
+
+/* API Config Card */
+.apiConfigBody {
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.apiConfigHint {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.textFieldWrapper {
+  margin-top: var(--spacing-md);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--form-field-border, var(--border-control));
+  border-radius: var(--radius-md);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  transition:
+    border-color var(--duration-swift),
+    box-shadow var(--duration-swift);
+  background-color: var(--form-field-bg, var(--bg-surface));
+}
+
+.textFieldWrapper:focus-within {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.textFieldIcon {
+  color: var(--text-primary);
+  margin: 0 var(--spacing-sm);
+}
+
+.textFieldInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: var(--spacing-sm) 0;
+  font-size: var(--settings-font-row-size);
+  color: var(--text-primary);
+}
+
+.iconIconButton {
+  background: transparent;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.iconIconButton:hover {
+  background: var(--bg-surface-high);
+}
+
+/* Slider Row */
+.sliderRow {
+  padding: var(--spacing-md-snug) var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.sliderRowHeader {
+  display: flex;
+  align-items: center;
+}
+
+.sliderIcon {
+  width: 18px;
+  height: 18px;
+  font-size: var(--settings-font-page-title-size);
+  color: var(--text-primary);
+  margin-right: var(--spacing-md-tight);
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.sliderTextGroup {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.sliderTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+}
+
+.sliderDesc {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  margin-top: var(--spacing-2xs);
+}
+
+.sliderControlRow {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding-left: var(--spacing-xl);
+}
+
+/* 视觉样式见 theme/range-slider.css */
+.sliderInput {
+  flex: 1;
+  width: 100%;
+  margin: 0 var(--spacing-md) 0 0;
+}
+
+.sliderValue {
+  min-width: 48px;
+  text-align: center;
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+}
+
+/* Switch Tile */
+.switchTile {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md-tight) var(--spacing-md);
+}
+
+.switchIcon {
+  width: 18px;
+  height: 18px;
+  font-size: var(--settings-font-page-title-size);
+  color: var(--text-primary);
+  margin-right: var(--spacing-md-tight);
+  flex-shrink: 0;
+}
+
+.switchTextGroup {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.divider {
+  height: 1px;
+  background-color: transparent;
+  margin: 0;
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

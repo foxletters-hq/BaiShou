@@ -1,0 +1,52 @@
+.settings-item {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md);
+  gap: var(--spacing-md);
+  border-bottom: 1px solid var(--bg-surface-highlight);
+  background: transparent;
+  transition: background var(--duration-swift) ease;
+}
+
+.settings-item:last-child {
+  border-bottom: none;
+}
+
+.settings-item.clickable {
+  cursor: pointer;
+}
+
+.settings-item.clickable:hover {
+  background: var(--bg-surface-highlight);
+}
+
+.settings-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.settings-item-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.settings-item-title {
+  font-size: var(--settings-font-row-size);
+  color: var(--text-primary);
+  font-weight: var(--settings-font-row-weight);
+}
+
+.settings-item-subtitle {
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+}
+
+.settings-item-right {
+  display: flex;
+  align-items: center;
+}

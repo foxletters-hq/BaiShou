@@ -1,0 +1,92 @@
+# 自动礼貌关闭外部 Pull Request 并引导至 Issues
+# 安全红线：本工作流使用 pull_request_target 获取评论与关闭 PR 所需的最小写权限；
+# 严禁在本工作流中检出任何不受信任的外部源码或运行分支脚本，确保零任意代码执行风险！
+name: Close External Pull Requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  close-external-pr:
+    name: Polite Close & Redirect to Issues
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close non-maintainer PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.info('No pull_request payload found; skipping.');
+              return;
+            }
+
+            const authorLogin = String(pr.user?.login || '');
+            const normalizedLogin = authorLogin.toLowerCase();
+            const repoOwnerLogin = String(context.repo.owner || '').toLowerCase();
+            const isOwnerAssociation = pr.author_association === 'OWNER';
+
+            const isSameRepoBot =
+              normalizedLogin === 'github-actions[bot]' &&
+              pr.head?.repo?.full_name === context.payload.repository?.full_name;
+
+            if (
+              normalizedLogin === 'anson-trio' ||
+              normalizedLogin === repoOwnerLogin ||
+              isOwnerAssociation ||
+              isSameRepoBot
+            ) {
+              core.info(`Allowlisted maintainer PR #${pr.number} by @${authorLogin}; skipping auto-close.`);
+              return;
+            }
+
+            const repoHtmlUrl =
+              context.payload.repository?.html_url ||
+              `https://github.com/${context.repo.owner}/${context.repo.repo}`;
+            const chooseIssueUrl = `${repoHtmlUrl}/issues/new/choose`;
+            const issuesListUrl = `${repoHtmlUrl}/issues`;
+
+            const commentBody = [
+              `你好 @${authorLogin}，非常感谢你对 **白守（BaiShou）** 的关注、喜爱与热心付出！🤍`,
+              '',
+              '白守是一个打算维护一生的长期项目。为了在桌面端、移动端与云端同步的长期演进中保持高度统一的架构设计，并维护 **100% 清晰、纯粹的单一作者独立知识产权**，本仓库实行 **「开放源码、单一作者维护（Open-Source, Single-Author）」** 模式，**不接收或合并外部 Pull Request**。',
+              '',
+              '因此本 PR 将由自动化助手礼貌关闭，还请理解。你的想法与反馈对白守依然非常珍贵——诚挚邀请你前往 Issues 页面提交 **Bug 反馈** 或 **功能提议**：',
+              `- 提交反馈或建议：[${chooseIssueUrl}](${chooseIssueUrl})`,
+              `- 浏览已有讨论：[${issuesListUrl}](${issuesListUrl})`,
+              '',
+              '维护者会认真阅读每一条反馈，并结合产品方向与演进节奏统一评估规划。如涉及安全漏洞或法务授权联络，可发送邮件至 `ansontrio1004@gmail.com`。再次感谢你的温暖支持！',
+              '',
+              '---',
+              '',
+              `Hi @${authorLogin}, thank you so much for your interest, kindness, and effort toward **BaiShou**! 🤍`,
+              '',
+              'BaiShou is a long-term project intended to be maintained for a lifetime. To preserve unified architectural coherence across Desktop, Mobile, and Cloud, as well as **100% clear single-author independent intellectual property**, this repository operates under an **Open-Source, Single-Author** governance model and **does not accept external Pull Requests**.',
+              '',
+              'This PR is being automatically closed, and we truly appreciate your understanding. Your feedback and ideas remain deeply valued—please feel warmly invited to share bug reports or feature proposals via GitHub Issues:',
+              `- Open a Bug Report or Proposal: [${chooseIssueUrl}](${chooseIssueUrl})`,
+              `- Browse Existing Issues: [${issuesListUrl}](${issuesListUrl})`,
+              '',
+              'Every issue is read carefully by the maintainer and evaluated against the product vision and roadmap. For security or legal inquiries, please contact `ansontrio1004@gmail.com`. Thank you again for supporting BaiShou!'
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              body: commentBody
+            });
+
+            await github.rest.pulls.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              state: 'closed'
+            });
+
+            core.info(`Closed external PR #${pr.number} from @${authorLogin} and posted Issue guidance.`);

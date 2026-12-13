@@ -1,0 +1,30 @@
+{
+  "name": "@baishou/database-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
+  "homepage": "https://foxletters.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foxletters-hq/BaiShou.git",
+    "directory": "packages/database-desktop"
+  },
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@baishou/database": "workspace:*",
+    "@libsql/client": "0.17.2",
+    "better-sqlite3": "^12.10.0",
+    "sqlite-vec": "^0.1.9"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

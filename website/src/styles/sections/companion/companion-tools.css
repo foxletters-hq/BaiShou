@@ -1,0 +1,336 @@
+/* ========================================
+   第一章 · 工具调用胶囊（可展开 / 收起）与展开面板
+   ======================================== */
+
+.comp-tool {
+  border-radius: 14px;
+  border: 1px solid var(--accent-border);
+  background: var(--surface-elevated);
+  overflow: hidden;
+  transition: border-color var(--duration-normal) var(--ease-out);
+}
+
+.comp-tool--write {
+  border-color: var(--comp-warm-border);
+}
+
+.comp-tool:hover,
+.comp-tool.is-open {
+  border-color: var(--accent-border-hover);
+}
+
+.comp-tool--write.is-open,
+.comp-tool--write:hover {
+  border-color: var(--comp-warm);
+}
+
+.comp-tool-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font-family: var(--font-sans);
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.comp-tool-trigger:hover {
+  background: var(--accent-soft);
+}
+
+.comp-tool-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.comp-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: var(--accent);
+  border: 1px solid var(--accent-border-hover);
+}
+
+.comp-tool--write .comp-tool-icon {
+  color: var(--comp-warm);
+  border-color: var(--comp-warm-border);
+}
+
+.comp-tool-label {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+  font-size: 13.4px;
+  line-height: 1.5;
+}
+
+.comp-tool-label strong {
+  font-weight: 650;
+  color: var(--text-heading);
+}
+
+.comp-tool-sep {
+  color: var(--text-muted);
+}
+
+.comp-tool-summary {
+  color: var(--text-secondary);
+}
+
+.comp-tool--write .comp-tool-summary {
+  font-family: var(--comp-mono);
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--comp-warm);
+}
+
+.comp-tool-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: var(--comp-ok);
+  border: 1px solid currentColor;
+}
+
+.comp-tool-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 7px 3px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.comp-tool-chevron {
+  transition: transform 0.32s var(--ease-out);
+}
+
+.comp-tool.is-open .comp-tool-chevron {
+  transform: rotate(180deg);
+}
+
+/* 展开面板：grid 行高过渡，收起时内容完全隐藏 */
+.comp-tool-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s var(--ease-out);
+}
+
+.comp-tool.is-open .comp-tool-panel {
+  grid-template-rows: 1fr;
+}
+
+.comp-tool-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---------- 检索面板 ---------- */
+.comp-search {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--accent-border);
+}
+
+.comp-search-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.comp-search-label {
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.comp-query-chip {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-family: var(--comp-mono);
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.comp-hit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comp-hit {
+  padding: 8px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--comp-code-bg);
+}
+
+.comp-hit-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.comp-hit-meta svg {
+  color: var(--accent);
+}
+
+.comp-hit-meta code {
+  font-family: var(--comp-mono);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.comp-hit-meta span {
+  margin-left: auto;
+}
+
+.comp-hit-excerpt {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* ---------- 写入面板：真实 .md 文件片段 ---------- */
+.comp-md-file {
+  margin: 0 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--comp-warm-border);
+  background: var(--comp-code-bg);
+  overflow: hidden;
+}
+
+.comp-md-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--comp-warm-border);
+  font-size: 12px;
+  color: var(--comp-warm);
+}
+
+.comp-md-head code {
+  font-family: var(--comp-mono);
+  font-weight: 600;
+}
+
+.comp-md-append {
+  margin-left: auto;
+  font-family: var(--comp-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--comp-ok);
+}
+
+.comp-md-code {
+  margin: 0;
+  padding: 8px 0;
+  font-family: var(--comp-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.8px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comp-md-code code {
+  display: block;
+  font: inherit;
+}
+
+/* 新追加的行：行号栏右侧一道绿色「新增」标记 + 淡绿底 */
+.comp-md-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 12px;
+  padding-right: 12px;
+  background: linear-gradient(90deg, var(--comp-add-bg), transparent 80%);
+}
+
+.comp-md-no {
+  padding-right: 9px;
+  text-align: right;
+  color: var(--text-muted);
+  border-right: 2px solid var(--comp-ok);
+  user-select: none;
+}
+
+.comp-md-text {
+  color: var(--text-primary);
+}
+
+.md-heading {
+  font-weight: 700;
+  color: var(--comp-warm);
+}
+
+.md-bullet {
+  color: var(--text-muted);
+}
+
+.md-key {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.md-tag {
+  color: var(--comp-warm);
+}
+
+.md-link {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comp-tool-panel,
+  .comp-tool-chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .comp-tool-hint > span {
+    display: none;
+  }
+  .comp-tool-hint {
+    padding: 3px 5px;
+  }
+}

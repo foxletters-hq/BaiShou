@@ -1,0 +1,426 @@
+.toolCard {
+  composes: toolCard from './AgentToolsView.module.css';
+}
+
+.enabled {
+  composes: enabled from './AgentToolsView.module.css';
+}
+
+.disabled {
+  composes: disabled from './AgentToolsView.module.css';
+}
+
+.cardMain {
+  composes: cardMain from './AgentToolsView.module.css';
+}
+
+.toolInfo {
+  composes: toolInfo from './AgentToolsView.module.css';
+}
+
+.toolNameRow {
+  composes: toolNameRow from './AgentToolsView.module.css';
+}
+
+.toolName {
+  composes: toolName from './AgentToolsView.module.css';
+}
+
+.toolMeta {
+  composes: toolMeta from './AgentToolsView.module.css';
+}
+
+.categoryList {
+  composes: categoryList from './AgentToolsView.module.css';
+}
+
+.paramsWrapper {
+  composes: paramsWrapper from './AgentToolsView.module.css';
+}
+
+.paramsDivider {
+  composes: paramsDivider from './AgentToolsView.module.css';
+}
+
+.paramsConfigArea {
+  composes: paramsConfigArea from './AgentToolsView.module.css';
+}
+
+.stickerEntryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.stickerEntryAction:hover {
+  background-color: var(--bg-surface-high);
+  color: var(--color-primary);
+}
+
+.stickerDialogModal {
+  display: flex;
+  flex-direction: column;
+  width: 540px;
+  min-width: 480px !important;
+  max-height: 80vh;
+  border-radius: var(--radius-modal);
+}
+
+.stickerTileGrid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--spacing-sm-plus);
+  align-items: start;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.stickerTile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.stickerTile:hover {
+  border-color: var(--border-strong);
+}
+
+.stickerTilePreview {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background-color: var(--bg-surface-high);
+}
+
+.stickerTilePicture {
+  width: 100%;
+  height: 100%;
+  padding: var(--spacing-xs);
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+.stickerTileFallback {
+  color: var(--border-subtle);
+}
+
+.stickerTileMetaBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 30px;
+  min-height: 30px;
+  padding: 0 var(--spacing-xs-plus);
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-muted);
+}
+
+.stickerTileInputWrap {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.stickerTileInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--settings-font-micro-size);
+  line-height: 1.2;
+}
+
+.stickerTileInput::placeholder {
+  color: var(--border-strong);
+}
+
+.stickerTileRemoveAction {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.stickerTileRemoveAction:hover {
+  background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+}
+
+.emojiSettingsPage,
+.emojiInlineList {
+  display: flex;
+  flex-direction: column;
+}
+
+.emojiSettingsPage {
+  gap: var(--spacing-md-tight);
+}
+
+.emojiInlineToolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) 0 0;
+}
+
+.emojiSearchField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 32px;
+  padding: 0 var(--spacing-sm-plus);
+  border: 1px solid var(--form-field-border, var(--border-control));
+  border-radius: var(--radius-sm);
+  background: var(--form-field-bg, var(--bg-surface));
+  color: var(--text-secondary);
+}
+
+.emojiSearchInputHost {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.emojiSearchField input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-family: inherit;
+}
+
+.emojiInlineAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 32px;
+  padding: 0 var(--spacing-sm-plus);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-primary);
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.emojiInlineAddBtn:hover {
+  background: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.emojiManageBtn,
+.emojiManageDeleteBtn {
+  border: none;
+  background: transparent;
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.emojiManageBtn {
+  color: var(--color-primary);
+  padding: var(--spacing-xs) var(--spacing-xs-plus);
+  flex-shrink: 0;
+}
+
+.emojiManageBtn:hover {
+  opacity: 0.8;
+}
+
+.emojiManageDeleteBtn {
+  color: var(--color-error);
+}
+
+.emojiInlineEmpty {
+  padding: var(--spacing-md) var(--spacing-xs);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.emojiInlinePager {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-xs) 0 0;
+}
+
+.emojiManageModalTitle,
+.emojiDialogToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.emojiManageModalTitle {
+  gap: var(--spacing-md-tight);
+  width: 100%;
+}
+
+.emojiDialogToolbar {
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md-tight);
+}
+
+.emojiDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  min-height: 320px;
+  max-height: 56vh;
+  overflow: hidden;
+}
+
+.emojiDialogBody .stickerTileGrid {
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.emojiDialogField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.emojiFieldLabel {
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.emojiGroupAddRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  width: 100%;
+  padding: var(--spacing-sm-plus) var(--spacing-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.emojiGroupAddRow:hover {
+  background-color: var(--bg-surface-high);
+}
+
+.emojiGroupAddIcon,
+.emojiGroupTile {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.emojiGroupAddIcon {
+  border: 1px dashed var(--border-control);
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.emojiGroupAddRow:hover .emojiGroupAddIcon {
+  border-color: rgba(var(--color-primary-rgb), 0.45);
+  background: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.emojiGroupTile {
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+  color: var(--color-primary);
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.emojiGroupTileImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.emojiGroupDeleteBtn {
+  border: none;
+  background: transparent;
+  color: var(--color-error);
+  cursor: pointer;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emojiGroupDeleteBtn:hover {
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+}
+
+.emojiStickerAreaEmpty,
+.emojiSettingsEmpty {
+  padding: var(--spacing-lg);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--settings-font-row-size);
+}
+
+.emojiStickerAreaEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  white-space: nowrap;
+}

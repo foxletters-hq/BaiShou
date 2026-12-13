@@ -1,0 +1,212 @@
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-card);
+  padding: var(--spacing-lg);
+  cursor: pointer;
+  transition: all var(--duration-swift) ease;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-family);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  border-color: rgba(var(--color-primary-rgb), 0.35);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--spacing-xs-plus);
+}
+
+.dateRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md-tight);
+}
+
+.day {
+  font-size: var(--icon-fs-xl);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.weekdayCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.weekdayRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.weekday {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+}
+
+.yearMonth {
+  display: inline-flex;
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  background-color: transparent;
+  border: 0.5px solid var(--color-primary);
+  border-radius: var(--radius-xs);
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  color: var(--color-primary);
+  letter-spacing: 0.5px;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.favStar {
+  color: var(--color-favorite);
+  flex-shrink: 0;
+}
+
+.menuIcon {
+  color: var(--text-tertiary);
+  font-size: var(--icon-fs-md);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus);
+  margin-bottom: var(--spacing-sm);
+}
+
+.metaBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.iconOutlineBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-2xs) var(--spacing-xs);
+  background: transparent;
+  border: 0.5px solid var(--color-primary);
+  border-radius: var(--radius-xs);
+}
+
+.time {
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-md-tight);
+}
+
+.preview {
+  height: 120px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: var(--spacing-sm);
+  font-size: var(--content-font-size-md);
+  line-height: 1.6;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.preview::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  background: linear-gradient(to bottom, transparent, var(--bg-surface));
+  pointer-events: none;
+}
+
+.tagsArea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md-tight);
+  /* 两行标签：20px × 2 + 8px 行距，留少量余量避免 +N 被裁切 */
+  max-height: 52px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 20px;
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tagBlue {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.tagGreen {
+  background-color: color-mix(in srgb, var(--color-success) 14%, var(--bg-surface));
+  color: var(--color-success);
+}
+
+.tagOrange {
+  background-color: color-mix(in srgb, var(--color-warning) 14%, var(--bg-surface));
+  color: var(--color-warning);
+}
+
+.tagPurple {
+  background-color: color-mix(in srgb, var(--color-accent-purple) 14%, var(--bg-surface));
+  color: var(--color-accent-purple);
+}
+
+.tagOverflow {
+  background-color: rgba(148, 163, 184, 0.18);
+  color: var(--text-secondary);
+}
+
+.deleteBtn {
+  display: none;
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-xs-plus);
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--color-error);
+}
+
+.card:hover .deleteBtn {
+  display: inline-flex;
+}
+
+.deleteBtn:hover {
+  background-color: rgba(220, 38, 38, 0.06);
+}

@@ -1,0 +1,36 @@
+{
+  "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
+  "include": [
+    "src/renderer/src/env.d.ts",
+    "src/renderer/src/**/*",
+    "src/renderer/src/**/*.tsx",
+    "src/preload/*.d.ts",
+    "src/app-version.ts",
+    "src/version.json",
+    "../../packages/ui/src/env.d.ts"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "strict": false,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "noImplicitReturns": false,
+    "useUnknownInCatchVariables": false,
+    "strictFunctionTypes": false,
+    "paths": {
+      "@renderer/*": ["src/renderer/src/*"],
+      "@baishou/store": ["../../packages/store/src/index.ts"],
+      "@baishou/store/*": ["../../packages/store/src/*"],
+      "@baishou/shared": ["../../packages/shared/src/index.ts"],
+      "@baishou/ui": ["../../packages/ui/src/index.ts"],
+      "@baishou/ui/*": ["../../packages/ui/src/*"]
+    }
+  }
+}

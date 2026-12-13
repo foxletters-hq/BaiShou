@@ -1,0 +1,163 @@
+/**
+ * 伙伴对话「互动工具」内嵌列表与表情包管理样式
+ * 与「常规」「日记工具」保持同一层白底卡片（cardSection）+ 细分割线（divider）几何规范
+ */
+.flatRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm) var(--spacing-md);
+  min-height: 54px;
+  box-sizing: border-box;
+}
+
+.rowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTitleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.rowDesc {
+  font-size: var(--settings-font-desc-size);
+  font-weight: var(--settings-font-desc-weight);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.inlinePanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.divider {
+  height: 1px;
+  background-color: var(--border-muted);
+  margin: 0;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  box-sizing: border-box;
+}
+
+.searchField {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--spacing-sm-plus);
+  border: 1px solid var(--form-field-border);
+  border-radius: var(--radius-sm);
+  background: var(--form-field-bg);
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  box-sizing: border-box;
+  transition: var(--form-field-transition);
+}
+
+.searchField:focus-within {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.searchInputHost {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.searchField input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-family: inherit;
+}
+
+.toolbarBtn {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.groupRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  min-height: 54px;
+  box-sizing: border-box;
+}
+
+.groupRow + .groupRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.groupTile {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+  color: var(--color-primary);
+  font-size: var(--settings-font-desc-size);
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.groupTileImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.emptyHint {
+  padding: var(--spacing-md-tight) var(--spacing-md) var(--spacing-md);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.pagerRow {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md-tight);
+  border-top: 1px solid var(--border-subtle);
+}

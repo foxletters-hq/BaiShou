@@ -1,0 +1,88 @@
+.attachmentsWrapEnd {
+  justify-content: flex-end;
+  align-self: flex-end;
+  gap: var(--spacing-xs-plus);
+}
+
+.userStandaloneImagesRow {
+  display: flex;
+  justify-content: flex-end;
+  align-self: flex-end;
+  width: fit-content;
+  max-width: min(328px, 100%);
+}
+
+.userStandaloneImagesAboveBubble {
+  margin-bottom: var(--spacing-xs-plus);
+}
+
+.attUserCardButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-card);
+  background-color: transparent;
+  box-shadow: var(--shadow-paper-card);
+  line-height: 0;
+  vertical-align: top;
+  transition: border-color var(--duration-swift) ease;
+}
+
+.attUserCardButton:hover {
+  border-color: var(--border-control);
+}
+
+.attUserCardButton:hover .attUserSingleImage,
+.attUserCardButton:hover .attUserGridImage {
+  opacity: 0.94;
+}
+
+.attUserSingleImage {
+  max-width: 220px;
+  max-height: 168px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+  background-color: var(--bg-surface);
+  display: block;
+  flex-shrink: 0;
+}
+
+.attUserGridImage {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  background-color: var(--bg-surface);
+  display: block;
+  flex-shrink: 0;
+}
+
+.attUserSinglePlaceholder {
+  width: 156px;
+  height: 116px;
+  background-color: var(--bg-surface-normal);
+  animation: userAttImagePulse 1.2s ease-in-out infinite;
+}
+
+.attUserGridPlaceholder {
+  width: 100px;
+  height: 100px;
+  background-color: var(--bg-surface-normal);
+  animation: userAttImagePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes userAttImagePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}

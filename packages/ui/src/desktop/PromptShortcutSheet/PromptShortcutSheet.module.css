@@ -1,0 +1,194 @@
+.overlay {
+  position: absolute; /* Usually positioned relative to InputBar */
+  bottom: 100%;
+  left: 0;
+  width: 320px;
+  max-height: 280px;
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  border-radius: var(--menu-popup-radius, var(--radius-sm));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--spacing-sm);
+  z-index: 100;
+  animation: slideUp var(--duration-swift) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.header {
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background: var(--bg-surface-normal);
+  border-bottom: 1px solid var(--border-muted);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.listArea {
+  overflow-y: auto;
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.listArea::-webkit-scrollbar {
+  width: 10px;
+}
+.listArea::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--color-outline-variant-rgb), 0.4);
+  border-radius: var(--radius-xs);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--menu-popup-item-radius, var(--radius-xs));
+  cursor: pointer;
+  transition: background-color var(--duration-instant);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.item:hover {
+  background: var(--menu-popup-item-hover-bg, var(--bg-surface-high));
+}
+
+.itemSelected {
+  background: var(--menu-popup-item-selected-bg, var(--bg-surface-high));
+  border-color: transparent;
+}
+
+.itemIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs-plus);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.command {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+}
+
+.tag {
+  font-size: var(--icon-fs-xs);
+  font-weight: 600;
+  padding: var(--spacing-2xs) var(--spacing-xs);
+  border-radius: var(--radius-xs);
+  background: rgba(var(--color-success-rgb), 0.15);
+  color: var(--color-accent-purple);
+  text-transform: uppercase;
+}
+
+.desc {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── 分页栏 ── */
+.paginationBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs-plus) var(--spacing-md-tight);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.managerPaginationBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-md-tight);
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md-tight) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.managerPaginationInfo {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+}
+
+.managerPaginationControls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+}
+
+.pageBtn {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-md);
+  cursor: pointer;
+  transition: all var(--duration-instant);
+}
+
+.pageBtn:hover:not(:disabled) {
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-primary);
+}
+
+.pageBtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.pageCurrent {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  min-width: 32px;
+  text-align: center;
+}

@@ -1,0 +1,123 @@
+/* ========================================
+   第三章 · 人生关系图谱：章节头部、图谱数据色、星系舞台与图例
+   ======================================== */
+
+/* ---------- 六大类数据色（画布与图例共用，深色默认） ---------- */
+.graph-section {
+  --graph-c-person: #7aaefc;
+  --graph-c-event: #ff9f6b;
+  --graph-c-place: #5fd0a2;
+  --graph-c-preference: #f2c35c;
+  --graph-c-emotion: #f48bb6;
+  --graph-c-entry: #a9b3ee;
+  --graph-edge: #8aa9cf;
+  --graph-label: #e9eef7;
+  --graph-label-halo: rgba(9, 16, 32, 0.92);
+}
+
+[data-theme='light'] .graph-section {
+  --graph-c-person: #3f82e0;
+  --graph-c-event: #ec7a3c;
+  --graph-c-place: #22a573;
+  --graph-c-preference: #d39a1f;
+  --graph-c-emotion: #db5c92;
+  --graph-c-entry: #6f7fc2;
+  --graph-edge: #8aa3bf;
+  --graph-label: #18283b;
+  --graph-label-halo: rgba(255, 255, 255, 0.94);
+}
+
+.graph-section [data-cat='person'] { --graph-dot: var(--graph-c-person); }
+.graph-section [data-cat='event'] { --graph-dot: var(--graph-c-event); }
+.graph-section [data-cat='place'] { --graph-dot: var(--graph-c-place); }
+.graph-section [data-cat='preference'] { --graph-dot: var(--graph-c-preference); }
+.graph-section [data-cat='emotion'] { --graph-dot: var(--graph-c-emotion); }
+.graph-section [data-cat='entry'] { --graph-dot: var(--graph-c-entry); }
+
+/* ---------- 章节头部：单栏上下结构 ---------- */
+.graph-section {
+  gap: clamp(12px, 1.5vh, 20px);
+}
+
+.graph-section .section-intro {
+  gap: 8px;
+}
+
+.graph-section .section-lead {
+  max-width: 52rem;
+}
+
+/* ---------- 星系舞台窗口 ---------- */
+.graph-galaxy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(14px, 1.5vh, 20px) clamp(16px, 1.8vw, 22px);
+}
+
+.graph-galaxy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.graph-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.graph-legend-item i {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--graph-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--graph-dot) 22%, transparent);
+}
+
+.graph-galaxy-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.graph-galaxy-stage {
+  position: relative;
+  border-radius: var(--radius-md);
+  background: var(--graph-canvas-bg);
+  border: 1px solid var(--accent-border);
+  overflow: hidden;
+}
+
+.graph-galaxy-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 31vh, 360px);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (max-width: 640px) {
+  .graph-galaxy-hint {
+    display: none;
+  }
+  .graph-galaxy-canvas {
+    height: 360px;
+  }
+}
