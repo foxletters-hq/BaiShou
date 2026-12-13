@@ -8,11 +8,11 @@
     "githubDownloadUrl": "https://github.com/foxletters-hq/BaiShou/releases/download/v2.0.19/BaiShou-Android.apk"
   },
   "windows": {
-    "version": "2.0.19",
-    "tag": "v2.0.19",
+    "version": "2.0.20",
+    "tag": "v2.0.20",
     "artifact": "BaiShou-Windows-Setup.exe",
-    "downloadUrl": "https://sync.foxletters.com/v1/releases/download/windows?tag=v2.0.19",
-    "githubDownloadUrl": "https://github.com/foxletters-hq/BaiShou/releases/download/v2.0.19/BaiShou-Windows-Setup.exe"
+    "downloadUrl": "https://sync.foxletters.com/v1/releases/download/windows?tag=v2.0.20",
+    "githubDownloadUrl": "https://github.com/foxletters-hq/BaiShou/releases/download/v2.0.20/BaiShou-Windows-Setup.exe"
   },
-  "updatedAt": "2026-12-13T08:08:51.032Z"
+  "updatedAt": "2026-12-13T10:52:20.234Z"
 }
