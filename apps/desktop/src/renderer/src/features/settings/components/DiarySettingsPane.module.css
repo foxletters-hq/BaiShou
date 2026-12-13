@@ -1,0 +1,70 @@
+.sectionBody {
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: var(--spacing-md-tight) var(--spacing-md-snug);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.55;
+  font-family: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+  outline: none;
+  transition: var(--form-field-transition);
+}
+
+.textarea:focus {
+  background: var(--bg-surface);
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.textareaLarge {
+  min-height: 200px;
+}
+
+.textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.preview {
+  opacity: 0.85;
+  cursor: default;
+  resize: none;
+}
+
+.loadingRow {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  color: var(--text-secondary);
+  font-size: var(--settings-font-desc-size);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  margin-top: var(--spacing-xs);
+  padding: 0 var(--spacing-2xs) var(--spacing-sm);
+}
+
+.varsHint {
+  margin: var(--spacing-xs) var(--spacing-2xs) 0;
+  font-size: var(--settings-font-meta-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}

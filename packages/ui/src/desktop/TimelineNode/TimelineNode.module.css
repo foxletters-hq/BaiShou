@@ -1,0 +1,104 @@
+.nodeContainer {
+  display: flex;
+  margin-bottom: var(--spacing-lg);
+  font-family: var(--font-family-main);
+  position: relative;
+}
+
+.timeAxis {
+  width: 60px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-right: var(--spacing-md);
+  padding-top: var(--spacing-xs);
+}
+
+.timeText {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.dateText {
+  margin-top: var(--spacing-xs);
+  font-size: var(--icon-fs-xs);
+  color: var(--text-secondary);
+}
+
+.trackerAxis {
+  width: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.lineTop {
+  position: absolute;
+  top: 0;
+  bottom: calc(100% - 10px); /* stop at dot top margin */
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(128, 128, 128, 0.2),
+    rgba(128, 128, 128, 0.2) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.lineBottom {
+  position: absolute;
+  top: 24px; /* start below dot */
+  bottom: -24px; /* extend to next node */
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(128, 128, 128, 0.2),
+    rgba(128, 128, 128, 0.2) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-top: var(--spacing-xs-plus);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 0 4px var(--bg-surface); /* cuts off the line */
+  z-index: 2;
+}
+
+.dotInner {
+  width: 6px;
+  height: 6px;
+  background: var(--bg-surface);
+  border-radius: 50%;
+}
+
+.contentAxis {
+  flex: 1;
+  padding-left: var(--spacing-md-plus);
+}
+
+.cardBox {
+  background: transparent; /* Assuming DiaryCard is placed inside */
+}
+
+@media (max-width: 600px) {
+  .timeAxis {
+    width: 45px;
+    padding-right: var(--spacing-sm-plus);
+  }
+  .contentAxis {
+    padding-left: var(--spacing-md-tight);
+  }
+}

@@ -1,0 +1,258 @@
+import React, { useMemo } from 'react'
+import { View, Text, Pressable } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import {
+  assistantStreamTimelineSignature,
+  groupStreamTimelineForDisplay,
+  localizeStreamDisplayError
+} from '@baishou/shared'
+import { parseRedactedThinking } from '../../shared/chat-bubble/redacted-thinking'
+import { useNativeTheme } from '../theme'
+import { AgentThinkSection } from '../AgentThinkSection'
+import { AgentProcessSection } from '../AgentProcessSection'
+import type { NativeStreamingBubbleProps } from './streaming-bubble.types'
+import { createStreamingBubbleStyles } from './streaming-bubble.styles'
+import { ChatBubbleAvatar } from '../ChatBubble/ChatBubbleAvatar'
+import { chatBubbleStyles } from '../ChatBubble/chat-bubble.styles'
+import {
+  getChatBubbleOverBackgroundStyle,
+  getChatOverBackgroundMetaTextStyle
+} from '../../shared/chat-over-background-meta.style'
+import { ToolResultGroupCard } from '../ToolResultGroupCard/ToolResultGroupCard'
+import { StreamingBubbleBouncingDots } from './StreamingBubbleBouncingDots'
+import { AgentMarkdownRenderer } from '../AgentMarkdown'
+import { NativeChatBubbleAttachments } from '../ChatBubble/NativeChatBubbleAttachments'
+import { AssistantDisplayTimeline } from '../AssistantDisplayTimeline/AssistantDisplayTimeline'
+import { mobileTypography, sharedTokens } from '../../theme/tokens'
+
+export type { ToolExecution, NativeStreamingBubbleProps } from './streaming-bubble.types'
+
+export const StreamingBubble = React.memo(function StreamingBubble({
+  text,
+  reasoning = '',
+  isReasoning = false,
+  isThinkStreaming = false,
+  isTextStreaming = true,
+  activeToolName = null,
+  completedTools = [],
+  timeline,
+  gateParts = [],
+  aiProfile = { name: 'AI' },
+  error = null,
+  onRetry,
+  invertMetaOverBackground = false,
+  hasChatBackground = false,
+  reserveActionBarSpace = false,
+  attachments = []
+}: NativeStreamingBubbleProps) {
+  const { t } = useTranslation()
+  const { colors, tokens, isDark } = useNativeTheme()
+  const hasBackground = Boolean(hasChatBackground || invertMetaOverBackground)
+  const metaTone = invertMetaOverBackground || (hasBackground ? 'dark' : false)
+  const metaTextStyle = getChatOverBackgroundMetaTextStyle(metaTone)
+  const auxStyles = useMemo(() => createStreamingBubbleStyles(colors, tokens), [colors, tokens])
+
+  const aiName = aiProfile.name || t('agent.chat.ai_label', 'AI')
+  const liveTimeline = timeline ?? []
+  const timelineKey = assistantStreamTimelineSignature(liveTimeline)
+  const timelineItems = useMemo(
+    () => groupStreamTimelineForDisplay(liveTimeline, gateParts),
+    // 用内容签名代替 timeline 引用，避免父组件每次传入新数组打穿分组
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- timelineKey 已覆盖内容
+    [gateParts, timelineKey]
+  )
+  const useTimeline = timelineItems.length > 0
+
+  const { cleanContent: cleanText, cleanReasoning } = useMemo(
+    () => parseRedactedThinking(text, reasoning),
+    [text, reasoning]
+  )
+
+  const visibleCompletedTools = useMemo(
+    () => completedTools.filter((tool) => tool.name !== 'emoji_send'),
+    [completedTools]
+  )
+  const visibleActiveToolName = activeToolName === 'emoji_send' ? null : activeToolName
+  const hasReasoning = cleanReasoning.trim().length > 0 || isReasoning || isThinkStreaming
+  const hasText = cleanText.trim().length > 0
+  const hasTools = visibleCompletedTools.length > 0 || !!visibleActiveToolName
+  const hasAttachments = attachments.length > 0
+  const showStickerAttachments = hasAttachments && !isTextStreaming
+  const hasCardContent = useTimeline || hasText || hasReasoning || hasTools
+  const hasBody = hasCardContent || showStickerAttachments
+
+  return (
+    <View style={[chatBubbleStyles.container, chatBubbleStyles.containerAssistant]}>
+      <ChatBubbleAvatar
+        variant="assistant"
+        emoji={aiProfile.emoji}
+        avatarPath={aiProfile.avatarPath}
+        resolvedAvatarUri={aiProfile.resolvedAvatarUri}
+        style={{ marginRight: sharedTokens.spacing.sm }}
+      />
+
+      <View
+        style={[
+          chatBubbleStyles.bubbleWrapper,
+          chatBubbleStyles.bubbleWrapperAssistant,
+          chatBubbleStyles.bubbleWrapperEditing
+        ]}
+      >
+        {hasBody ? (
+          <>
+            <View
+              collapsable={false}
+              style={[chatBubbleStyles.nameTimeRow, chatBubbleStyles.nameTimeRowAssistant]}
+            >
+              <Text
+                style={[
+                  chatBubbleStyles.nameLabel,
+                  chatBubbleStyles.nameLabelAssistant,
+                  { color: colors.textSecondary },
+                  metaTextStyle
+                ]}
+              >
+                {aiName}
+              </Text>
+            </View>
+            {hasCardContent ? (
+              <View
+                collapsable={false}
+                style={[
+                  chatBubbleStyles.bubble,
+                  chatBubbleStyles.bubbleEditing,
+                  getChatBubbleOverBackgroundStyle(hasBackground, isDark, colors),
+                  { borderBottomLeftRadius: sharedTokens.radius.xs }
+                ]}
+              >
+                {useTimeline ? (
+                  <AssistantDisplayTimeline
+                    items={timelineItems}
+                    isStreaming={!error}
+                    isThinkLoading={isReasoning && !error}
+                    isThinkStreaming={(isThinkStreaming || isReasoning) && !error}
+                    isTextStreaming={isTextStreaming && !error}
+                    error={error}
+                  />
+                ) : (
+                  <>
+                    {hasReasoning || hasTools ? (
+                      <View
+                        style={{
+                          marginBottom: hasText ? tokens.spacing.sm : 0,
+                          alignSelf: 'stretch',
+                          width: '100%'
+                        }}
+                      >
+                        <AgentProcessSection
+                          reasoningContent={hasReasoning ? cleanReasoning : undefined}
+                          isReasoningLoading={isReasoning}
+                          isReasoningStreaming={isThinkStreaming || isReasoning}
+                          streamingCompletedTools={visibleCompletedTools.map((tool, idx) => ({
+                            name: tool.name,
+                            durationMs: tool.durationMs ?? 0,
+                            toolCallId: tool.toolCallId ?? `streaming-${tool.name}-${idx}`,
+                            result: tool.result,
+                            args: tool.args
+                          }))}
+                          activeToolName={error ? null : visibleActiveToolName}
+                          isStreaming={!error}
+                          hasAnswerText={hasText}
+                        >
+                          {hasReasoning && (
+                            <View
+                              style={{
+                                marginBottom: hasTools ? tokens.spacing.sm : 0,
+                                alignSelf: 'stretch',
+                                width: '100%'
+                              }}
+                            >
+                              <AgentThinkSection
+                                content={cleanReasoning}
+                                isLoading={isReasoning}
+                                isMarkdownStreaming={isThinkStreaming || isReasoning}
+                              />
+                            </View>
+                          )}
+
+                          {hasTools ? (
+                            <View style={{ alignSelf: 'stretch', width: '100%' }}>
+                              <ToolResultGroupCard
+                                completedTools={visibleCompletedTools.map((tool, idx) => ({
+                                  name: tool.name,
+                                  durationMs: tool.durationMs ?? 0,
+                                  toolCallId: tool.toolCallId ?? `streaming-${tool.name}-${idx}`,
+                                  startTime: tool.toolCallId ?? idx,
+                                  result: tool.result,
+                                  args: tool.args
+                                }))}
+                                activeToolName={error ? null : visibleActiveToolName}
+                              />
+                            </View>
+                          ) : null}
+                        </AgentProcessSection>
+                      </View>
+                    ) : null}
+
+                    {hasText && (
+                      <View style={chatBubbleStyles.markdownSlot}>
+                        <AgentMarkdownRenderer
+                          content={cleanText}
+                          isStreaming={isTextStreaming && !error}
+                          variant="chat"
+                        />
+                      </View>
+                    )}
+                  </>
+                )}
+              </View>
+            ) : null}
+            {showStickerAttachments ? (
+              <View style={chatBubbleStyles.stickerRowOutside}>
+                <NativeChatBubbleAttachments
+                  attachments={attachments}
+                  display="sticker"
+                  placement="after"
+                  standalone={!hasCardContent}
+                />
+              </View>
+            ) : null}
+            {reserveActionBarSpace ? <View style={auxStyles.actionBarSpacer} /> : null}
+          </>
+        ) : error ? null : (
+          <View style={auxStyles.dotsWrap}>
+            <StreamingBubbleBouncingDots />
+          </View>
+        )}
+        {error ? (
+          <View style={auxStyles.errorBox}>
+            <Text style={auxStyles.errorText}>⚠ {localizeStreamDisplayError(error, t)}</Text>
+            {onRetry && (
+              <Pressable
+                onPress={onRetry}
+                style={({ pressed }) => ({
+                  opacity: pressed ? 0.7 : 1,
+                  backgroundColor: colors.error,
+                  borderRadius: tokens.radius.full,
+                  paddingHorizontal: tokens.spacing.md,
+                  paddingVertical: tokens.spacing.xs,
+                  alignSelf: 'flex-start'
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: mobileTypography.secondary.fontSize,
+                    color: colors.onError,
+                    fontWeight: '600'
+                  }}
+                >
+                  {t('common.retry', '重试')}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  )
+})

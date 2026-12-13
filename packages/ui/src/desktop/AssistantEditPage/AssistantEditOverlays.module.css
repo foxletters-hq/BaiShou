@@ -1,0 +1,135 @@
+/* Delete Confirm Dialog */
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--bg-overlay);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn var(--duration-swift) ease-out;
+}
+
+.dialogBox {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-modal);
+  padding: var(--spacing-lg);
+  width: 90%;
+  max-width: 360px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  animation: slideUp var(--duration-swift) ease-out;
+}
+
+.dialogHeaderIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+  margin: 0 auto var(--spacing-sm) auto;
+}
+
+.dialogTitle {
+  font-size: var(--settings-font-page-title-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.dialogText {
+  font-size: var(--ui-fs-lg);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-md-tight);
+  margin-top: var(--spacing-md-tight);
+}
+
+/* Emoji Group Picker Dialog */
+.emojiPickerDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-height: 280px;
+}
+
+.emojiPickerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) 0;
+}
+
+.emojiPickerRow + .emojiPickerRow {
+  border-top: 1px solid var(--border-muted);
+}
+
+.emojiPickerCheck {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs-plus);
+  border: 1.5px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.emojiPickerCheckActive {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-surface));
+}
+
+.emojiPickerRowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

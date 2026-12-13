@@ -1,0 +1,233 @@
+.version-manager {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  margin-top: var(--spacing-sm);
+  font-family: inherit;
+}
+
+.version-manager-embedded {
+  margin-top: 0;
+  gap: 0;
+}
+
+.version-manager-embedded-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  width: 100%;
+}
+
+.version-manager-embedded-title {
+  font-size: var(--settings-font-row-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.version-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-control);
+  padding: var(--spacing-xs) 0;
+  overflow: hidden;
+}
+
+.version-panel-flat {
+  padding: 0;
+  overflow: hidden;
+}
+
+.version-panel-flat .version-meta-row,
+.version-panel-flat .version-status-block,
+.version-panel-flat .version-auto-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.version-panel-flat .version-panel-divider {
+  margin: 0;
+}
+
+.version-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+}
+
+.version-meta-label {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.version-meta-value {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.version-meta-muted {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.version-panel-divider {
+  height: 1px;
+  margin: 0 var(--spacing-md);
+  background-color: var(--border-subtle);
+}
+
+.version-status-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-md-snug) var(--spacing-md);
+}
+
+.version-status-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm-plus);
+}
+
+.version-status-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--text-secondary);
+}
+
+.version-status-icon.ok {
+  color: var(--color-primary);
+}
+
+.version-status-icon.error {
+  color: var(--color-error);
+}
+
+.version-status-message {
+  margin: 0;
+  font-size: var(--ui-fs-lg);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.version-outline-btn,
+.version-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border-radius: var(--radius-control);
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    opacity var(--duration-swift),
+    background-color var(--duration-swift);
+  border: none;
+}
+
+.version-outline-btn {
+  background-color: var(--bg-surface);
+  color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-primary-rgb), 0.35);
+}
+
+.version-outline-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.version-outline-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.version-primary-btn {
+  background-color: var(--color-primary);
+  color: var(--text-on-primary);
+}
+
+.version-primary-btn:hover {
+  opacity: 0.9;
+}
+
+.version-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+}
+
+.version-auto-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.version-auto-title {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.version-auto-desc {
+  font-size: var(--ui-fs-sm);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.version-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  padding: 0 var(--spacing-md) var(--spacing-md-snug);
+}
+
+.version-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-2xs);
+  background-color: rgba(var(--color-primary-rgb), 0.15);
+  overflow: hidden;
+}
+
+.version-progress-fill {
+  height: 100%;
+  background-color: var(--color-primary);
+  transition: width var(--duration-normal) ease;
+}
+
+.version-progress-label {
+  font-size: var(--ui-fs-md);
+  font-weight: 600;
+  color: var(--color-primary);
+  min-width: 40px;
+  text-align: right;
+}
+
+.version-progress-wrap-embedded {
+  padding: var(--spacing-md-tight) 0 0;
+}
+
+.version-spin {
+  animation: version-spin 1s linear infinite;
+}
+
+@keyframes version-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

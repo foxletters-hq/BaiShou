@@ -1,0 +1,204 @@
+/* Sparkle animation */
+.sparkle {
+  font-size: var(--ui-fs-lg);
+  line-height: 1;
+  transition: transform var(--duration-swift) ease;
+}
+
+.isThinking .sparkle {
+  animation: sparkle-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes sparkle-pulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.15) rotate(8deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(0.95) rotate(-5deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.08) rotate(3deg);
+    opacity: 0.9;
+  }
+}
+
+/* 思考块占满气泡宽度，避免思考结束后缩成窄条 */
+.thinkingShell {
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+}
+
+/* Content */
+.content {
+  padding: var(--spacing-md-tight) var(--spacing-md-snug);
+  font-size: var(--ui-fs-lg);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-muted);
+  word-break: break-word;
+  overflow-wrap: break-word;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.content :global(.x-markdown) {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+.content p:first-child {
+  margin-top: 0;
+}
+
+.content p:last-child {
+  margin-bottom: 0;
+}
+
+/* 折叠态流式预览区（独立于 contentWrap，避免 grid 0fr 裁切） */
+.previewBody {
+  padding: var(--spacing-xs) var(--spacing-md-snug) var(--spacing-sm);
+  border-top: 1px solid var(--border-muted);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Streaming preview */
+.previewContainer {
+  overflow: hidden;
+  position: relative;
+  transition: height var(--duration-swift) ease;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.previewTail {
+  display: block;
+  font-size: var(--settings-font-micro-size);
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  width: 100%;
+  max-width: 100%;
+}
+
+.previewScroll {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding-bottom: var(--spacing-xs);
+}
+
+/* legacy: 保留占位等待态 */
+.previewLine {
+  width: 100%;
+  line-height: 14px;
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+}
+
+/* 顶部渐隐：内容超出固定高度时提示上方还有思考 */
+.previewFade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(to bottom, var(--bg-surface) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--color-primary);
+  margin-left: var(--spacing-2xs);
+  vertical-align: text-bottom;
+  animation: blink 0.8s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .content {
+    padding: var(--spacing-sm) var(--spacing-md-tight);
+    font-size: var(--ui-fs-md);
+  }
+}
+
+/* Custom Typography for Thinking Process Markdown elements */
+.content h1,
+.content h2,
+.content h3,
+.content h4,
+.content h5,
+.content h6 {
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-top: var(--spacing-md-snug);
+  margin-bottom: var(--spacing-sm);
+  line-height: 1.4;
+}
+
+.content h1 {
+  font-size: 1.15em;
+}
+.content h2 {
+  font-size: 1.1em;
+}
+.content h3 {
+  font-size: 1.05em;
+}
+.content h4,
+.content h5,
+.content h6 {
+  font-size: 1em;
+}
+
+.content p {
+  margin: var(--spacing-xs-plus) 0;
+  line-height: 1.6;
+}
+
+.content ul,
+.content ol {
+  padding-left: var(--spacing-md-plus);
+  margin: var(--spacing-sm) 0;
+}
+
+.content li {
+  margin-bottom: var(--spacing-xs);
+  line-height: 1.6;
+}
+
+.previewWaiting {
+  font-size: var(--ui-fs-sm);
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  opacity: 0.8;
+  padding: var(--spacing-2xs) 0 var(--spacing-xs);
+}

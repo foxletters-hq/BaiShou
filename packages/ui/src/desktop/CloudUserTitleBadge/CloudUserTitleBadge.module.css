@@ -1,0 +1,103 @@
+.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-2xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--season-amber-border);
+  background: var(--season-amber-bg);
+  box-shadow: var(--season-amber-highlight);
+  color: var(--season-amber-text);
+  font-size: var(--settings-font-meta-size);
+  font-weight: 500;
+  line-height: 1.3;
+  max-width: 224px;
+  min-width: 0;
+  flex-shrink: 0;
+  user-select: none;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.badgeMd {
+  padding: var(--spacing-xs) var(--spacing-md-tight);
+  font-weight: 600;
+}
+
+.pure {
+  border-color: var(--season-pure-border);
+  background: var(--season-pure-bg);
+  box-shadow: var(--season-pure-highlight);
+  color: var(--season-pure-text);
+}
+
+.pure .gem {
+  background: var(--season-pure-icon);
+}
+
+.sakura {
+  border-color: var(--season-sakura-border);
+  background: var(--season-sakura-bg);
+  box-shadow: var(--season-sakura-highlight);
+  color: var(--season-sakura-text);
+}
+
+.sakura .gem {
+  background: var(--season-sakura-icon);
+}
+
+.breeze {
+  border-color: var(--season-breeze-border);
+  background: var(--season-breeze-bg);
+  box-shadow: var(--season-breeze-highlight);
+  color: var(--season-breeze-text);
+}
+
+.breeze .gem {
+  background: var(--season-breeze-icon);
+}
+
+.amber {
+  border-color: var(--season-amber-border);
+  background: var(--season-amber-bg);
+  box-shadow: var(--season-amber-highlight);
+  color: var(--season-amber-text);
+}
+
+.amber .gem {
+  background: var(--season-amber-icon);
+}
+
+.serene {
+  border-color: var(--season-serene-border);
+  background: var(--season-serene-bg);
+  box-shadow: var(--season-serene-highlight);
+  color: var(--season-serene-text);
+}
+
+.serene .gem {
+  background: var(--season-serene-icon);
+}
+
+.gem {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  background: var(--season-amber-icon);
+  opacity: 0.88;
+}
+
+.badgeMd .gem {
+  width: 5px;
+  height: 5px;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}

@@ -1,0 +1,282 @@
+/**
+ * 日记编辑器「历史版本」全贴边弹窗外框、顶栏、双栏工作区与底栏样式
+ * 外框继承 Modal 标准 --radius-modal（12px）与 --bg-surface-paper
+ */
+.historyModal {
+  padding: 0;
+  width: clamp(960px, 95vw, 1480px);
+  max-width: calc(100% - var(--spacing-md));
+  max-height: calc(100% - var(--spacing-md));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.historyModal > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border-bottom: 1px solid var(--border-muted);
+  font-size: var(--ui-fs-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.headerTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.headerDateChip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-xs-plus);
+  background: var(--bg-surface-normal);
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-xs-plus);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.closeBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.closeBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 全贴边一体化双栏工作区 */
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(276px, 24vw, 332px) minmax(0, 1fr);
+  gap: 0;
+  flex: 1 1 auto;
+  height: clamp(480px, calc(100vh - var(--app-titlebar-height) - 124px), 880px);
+  max-height: calc(95vh - 112px);
+  min-height: 360px;
+  border: none;
+  border-radius: 0;
+  background: var(--bg-surface-paper);
+  overflow: hidden;
+}
+
+.retentionLabelWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+}
+
+.retentionLabelText {
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+
+.retentionSelect {
+  min-width: 108px;
+  width: auto;
+}
+
+.deleteVersionBtn,
+.inlineCancelBtn,
+.inlineDangerConfirmBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  height: 26px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-xs-plus);
+  background: var(--bg-surface-paper);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.deleteVersionBtn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-error) 45%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 8%, var(--bg-surface-paper));
+  color: var(--color-error);
+}
+
+.deleteVersionBtn:disabled,
+.inlineCancelBtn:disabled,
+.inlineDangerConfirmBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inlineConfirmGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+}
+
+.inlineCancelBtn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.inlineDangerConfirmBtn {
+  border-color: color-mix(in srgb, var(--color-error) 55%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 12%, var(--bg-surface-paper));
+  color: var(--color-error);
+}
+
+.inlineDangerConfirmBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 18%, var(--bg-surface-paper));
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  margin-top: 0;
+  border-top: 1px solid var(--border-muted);
+  flex-shrink: 0;
+}
+
+.footerHint {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.footerWarning {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.footerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+.restoreBtnPrimary {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--border-control));
+  color: var(--color-primary);
+}
+
+.confirmBatchDeleteModal {
+  width: min(420px, 92vw);
+  max-width: 420px;
+}
+
+.confirmBatchDeleteDesc {
+  margin: 0;
+  font-size: var(--ui-fs-md);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.confirmBatchDeleteFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-sm-plus);
+  border-top: 1px solid var(--border-muted);
+}
+
+.confirmBatchDeleteDangerBtn {
+  border-color: color-mix(in srgb, var(--color-error) 55%, var(--border-control));
+  background: color-mix(in srgb, var(--color-error) 12%, var(--bg-surface-paper));
+  color: var(--color-error);
+}
+
+.confirmBatchDeleteDangerBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 18%, var(--bg-surface-paper));
+}
+
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  min-height: 280px;
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.stateTitle {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stateDesc {
+  max-width: 380px;
+  font-size: var(--ui-fs-md);
+  color: var(--text-tertiary);
+  line-height: 1.6;
+}
+
+.spinner {
+  animation: diary-history-spin 0.8s linear infinite;
+  color: var(--color-primary);
+}
+
+@keyframes diary-history-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 210px minmax(0, 1fr);
+  }
+}

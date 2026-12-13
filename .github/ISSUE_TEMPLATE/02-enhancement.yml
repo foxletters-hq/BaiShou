@@ -1,0 +1,46 @@
+name: 功能提议
+description: 提议新功能或交互改进（不接收外部 PR）
+title: '功能提议: '
+labels:
+  - feature-proposal
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 功能提议说明
+
+        白守采用 **「开放源码、单一作者维护」** 模式（不接收外部 PR）。
+
+        - 请在下方描述具体的 **使用场景、痛点与期望交互**，无需自行编写 PR；维护者阅读后会结合产品方向与开发节奏评估规划
+        - 可用 AI 辅助整理文字，但 **发布前请务必亲自核对**，确保表达的是你真实的使用需求
+
+        若是开放性的探索想法，请改用 **「创意想法」** 模板。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 1. 要解决什么问题？
+      description: 具体使用场景与痛点；与白守「记忆陪伴 / 本地隐私」定位的关系
+      placeholder: 描述你遇到的实际不便，以及为什么这对日常使用有帮助
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 2. 期望的交互或方案
+      description: 入口位置、交互流程、与现有功能的关系
+      placeholder: 你希望如何操作、看到怎样的效果
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical
+    attributes:
+      label: 3. 平台范围与补充说明（可选）
+      description: 期望覆盖桌面端、移动端或双端
+      placeholder: |
+        - 期望范围：双端 / 仅桌面端 / 仅移动端
+        - 补充说明（可选）：...
+    validations:
+      required: false

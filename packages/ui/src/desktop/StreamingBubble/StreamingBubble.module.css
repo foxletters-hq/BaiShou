@@ -1,0 +1,300 @@
+.container {
+  padding: var(--spacing-sm) var(--spacing-md);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  column-gap: var(--spacing-sm-plus);
+  align-items: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.avatarWrap {
+  grid-column: 1;
+  flex-shrink: 0;
+}
+
+.avatarImg {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--bg-surface-normal);
+}
+
+.avatarFallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-family: var(--font-family);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: var(--settings-font-page-title-size);
+}
+
+.messageCol {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.nameTimeRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  padding-bottom: var(--spacing-xs-plus);
+  gap: var(--spacing-sm);
+  padding-left: var(--spacing-xs);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nameLabel {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+:global(.chat-over-background) .nameLabel {
+  color: var(--text-on-primary);
+}
+
+:global(.chat-over-background-light) .nameLabel {
+  color: rgb(0, 0, 0);
+}
+
+.bubbleCard {
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background: var(--bg-surface);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-xs) var(--radius-lg-plus) var(--radius-lg-plus) var(--radius-lg-plus);
+  box-shadow: none;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* 自定义背景：气泡半透明度与移动端 StreamingBubble 保持一致 */
+:global(.chat-over-background) .bubbleCard {
+  background: var(--chat-bubble-over-bg);
+  border-color: var(--chat-bubble-over-border);
+}
+
+.dotsWrap {
+  padding: var(--spacing-md-tight);
+}
+
+.toolList {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm) var(--spacing-md-snug) var(--spacing-md-tight);
+  gap: var(--spacing-xs-plus);
+  border-top: 1px solid var(--border-muted);
+}
+
+.toolItem {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.toolStatusIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.toolStatusSpinner {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  animation: spin 1s linear infinite;
+}
+
+.toolItemName {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.toolItemDuration {
+  font-size: var(--icon-fs-xs);
+  color: var(--text-tertiary);
+}
+
+.activeToolName {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.pulsing {
+  animation: pulseOpacity 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulseOpacity {
+  0% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Bouncing Dots */
+.bouncingDots {
+  display: flex;
+  align-items: center;
+  height: 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 var(--spacing-2xs);
+  background-color: rgba(var(--color-primary-rgb), 0.5);
+  border-radius: 50%;
+  animation: bounce 0.6s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dot:nth-child(2) {
+  animation-delay: var(--duration-fast);
+}
+
+.dot:nth-child(3) {
+  animation-delay: var(--duration-moderate);
+}
+
+@keyframes bounce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* --- Added for B1.2 Streaming Status Effects --- */
+.shimmerBox {
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    rgba(128, 128, 128, 0.05) 25%,
+    rgba(128, 128, 128, 0.15) 50%,
+    rgba(128, 128, 128, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+  color: var(--text-secondary);
+  font-size: var(--ui-fs-md);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.errorBox {
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-md-tight) var(--spacing-md);
+  background-color: rgba(var(--color-error-rgb), 0.1);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-error);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  width: 100%;
+}
+
+.errorText {
+  color: var(--color-error);
+  font-size: var(--ui-fs-md);
+  word-break: break-word;
+}
+
+.retryBtn {
+  align-self: flex-start;
+  background-color: var(--color-error);
+  color: var(--text-on-primary);
+  border: none;
+  border-radius: var(--radius-xs-plus);
+  padding: var(--spacing-xs-plus) var(--spacing-md-snug);
+  font-size: var(--ui-fs-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  font-weight: 500;
+  transition: opacity var(--duration-swift);
+}
+
+.retryBtn:hover {
+  opacity: 0.8;
+}
+
+.stopBtnWrap {
+  margin-top: var(--spacing-md-tight);
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.stopBtn {
+  background: transparent;
+  border: 1px solid rgba(var(--border-control-rgb), 0.3);
+  color: var(--text-secondary);
+  padding: var(--spacing-xs-plus) var(--spacing-md-snug);
+  border-radius: var(--radius-lg);
+  font-size: var(--ui-fs-sm);
+  cursor: pointer;
+  transition: all var(--duration-swift);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.stopBtn:hover {
+  background-color: var(--bg-surface-high);
+  color: var(--text-primary);
+  border-color: rgba(var(--border-control-rgb), 0.6);
+}
+
+/* Thinking hint when only reasoning is active */
+.thinkingHint {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  font-size: var(--ui-fs-md);
+  color: var(--text-tertiary);
+}
+
+.thinkingDot {
+  color: var(--color-primary);
+  animation: pulseOpacity 1s ease-in-out infinite;
+}

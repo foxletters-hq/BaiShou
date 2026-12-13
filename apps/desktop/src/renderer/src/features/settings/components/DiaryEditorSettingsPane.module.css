@@ -1,0 +1,338 @@
+/**
+ * 系统设置「日记编辑器」页面与快捷键配置弹窗样式
+ * 对齐 GeneralSettingsPane（常规设置）统一 ListTile + Modal 交互规范
+ */
+.settingsTile {
+  gap: var(--spacing-md);
+}
+
+.tileTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.tileActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  color: var(--color-primary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: var(--settings-font-micro-weight);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.statusPillWarning {
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--bg-surface));
+  color: var(--color-warning);
+}
+
+/* Shortcuts Configuration Modal */
+.shortcutsModal {
+  width: min(560px, 90vw);
+}
+
+.modalHeaderTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.segmentOptionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+}
+
+.segmentConflictDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-warning);
+  flex-shrink: 0;
+}
+
+.conflictBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, var(--border-muted));
+  color: var(--text-primary);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.45;
+}
+
+.conflictBannerIcon {
+  color: var(--color-warning);
+  flex-shrink: 0;
+}
+
+.modalListCard {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  max-height: min(420px, 54vh);
+  overflow-y: auto;
+}
+
+.shortcutRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  min-height: 50px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.shortcutRow:first-child {
+  border-top: none;
+}
+
+.shortcutRowConflict {
+  background: color-mix(in srgb, var(--color-warning) 6%, var(--bg-surface));
+}
+
+.shortcutInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.shortcutTitleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.shortcutTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.customizedBadge {
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+  color: var(--color-primary);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.conflictHint {
+  font-size: var(--settings-font-meta-size);
+  color: var(--color-warning);
+  line-height: 1.35;
+}
+
+.shortcutControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  flex-shrink: 0;
+}
+
+.resetIconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.resetIconBtn:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+  border-color: var(--border-control);
+}
+
+.recorderBtn {
+  min-width: 124px;
+  height: 34px;
+  padding: 0 var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--settings-font-meta-size);
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.recorderBtn:hover {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.recorderBtnRecording {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.recorderBtnConflict {
+  border-color: color-mix(in srgb, var(--color-warning) 65%, var(--border-control));
+}
+
+.keyPlus {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-control);
+  background: color-mix(in srgb, var(--bg-surface-normal) 40%, var(--bg-surface));
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.builtinNoteText {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  padding-top: var(--spacing-md-tight);
+  border-top: 1px solid var(--border-muted);
+}
+
+/* Image Compression Rules Help Modal */
+.compressHelpModal {
+  width: min(480px, 90vw);
+}
+
+.compressHelpBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.compressHelpIntro {
+  margin: 0;
+  font-size: var(--settings-font-desc-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.compressRuleList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.compressRuleCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm-plus);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-card);
+  background: var(--bg-app);
+}
+
+.compressRuleIconBox {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-app));
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: var(--spacing-2xs);
+}
+
+.compressRuleContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.compressRuleTitle {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.compressRuleDesc {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.compressHelpFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+}

@@ -1,0 +1,143 @@
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 100%;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.shellFormField {
+  border: 1px solid var(--form-field-border);
+  border-radius: var(--radius-md);
+  background: var(--form-field-bg);
+  transition: var(--form-field-transition);
+}
+
+.shellFormField:focus-within {
+  border-color: var(--form-field-border-focus);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.body :global(.codemirror-editor-wrapper) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.body :global(.cm-editor),
+.body :global(.cm-scroller),
+.body :global(.cm-gutters) {
+  background: var(--bg-surface) !important;
+}
+
+.body :global(.cm-editor) {
+  height: 100% !important;
+}
+
+.body :global(.cm-scroller) {
+  overflow: auto !important;
+}
+
+.body :global(.cm-content) {
+  padding-bottom: var(--spacing-lg);
+  padding-right: var(--spacing-md-plus);
+}
+
+.shell.shellFormField .body :global(.cm-editor) {
+  font-size: var(--ui-fs-lg) !important;
+  line-height: 1.6;
+}
+
+.shell.shellFormField .body :global(.cm-content) {
+  padding: var(--spacing-sm-plus) var(--spacing-md-snug) var(--spacing-md-plus);
+}
+
+/* 表单内的人设文本以正文为主，标题只比正文略大，避免压过页面标题 */
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h1) {
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h2) {
+  font-size: 1.2em;
+}
+
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h3) {
+  font-size: 1.1em;
+}
+
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h4),
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h5),
+.shell.shellFormField .body :global(.cm-line.cm-rendered-h6) {
+  font-size: 1em;
+}
+
+.shell.shellFormField .body :global(.cm-editor),
+.shell.shellFormField .body :global(.cm-scroller),
+.shell.shellFormField .body :global(.cm-gutters) {
+  background: var(--form-field-bg) !important;
+}
+
+.resizeHandle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 var(--spacing-2xs) var(--spacing-2xs) 0;
+  border: none;
+  background: transparent;
+  transition: opacity var(--duration-fast);
+}
+
+.resizeHandle:hover {
+  opacity: 1;
+}
+
+.resizeGrip {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.resizeGrip::before,
+.resizeGrip::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background-color: var(--text-tertiary);
+  transform: rotate(-45deg);
+  transform-origin: right center;
+}
+
+.resizeGrip::before {
+  bottom: 3px;
+  width: 10px;
+}
+
+.resizeGrip::after {
+  bottom: 6px;
+  width: 6px;
+}

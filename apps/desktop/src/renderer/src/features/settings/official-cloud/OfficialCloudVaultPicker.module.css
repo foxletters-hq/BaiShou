@@ -1,0 +1,201 @@
+.pickerSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.headerLabel {
+  font-size: var(--settings-font-label-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.headerSummary {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.triggerBtn.triggerBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs-plus) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  background-color: var(--form-field-bg, var(--bg-surface));
+  border: 1px solid var(--form-field-border, var(--border-control));
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--settings-font-row-size);
+  font-weight: 500;
+  box-shadow: none;
+  transition: var(--form-field-transition);
+}
+
+.triggerBtn.triggerBtn:hover:not(:disabled) {
+  background-color: var(--form-field-bg, var(--bg-surface));
+  border-color: var(--border-strong);
+}
+
+.triggerBtnOpen.triggerBtnOpen,
+.triggerBtn.triggerBtn:focus-visible {
+  background-color: var(--form-field-bg, var(--bg-surface));
+  border-color: var(--form-field-border-focus, var(--color-primary));
+  box-shadow: var(--form-field-focus-ring);
+}
+
+.triggerMain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  flex: 1;
+}
+
+.folderIcon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.vaultNameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.countPill {
+  font-size: var(--settings-font-meta-size);
+  padding: 0 var(--spacing-xs-plus);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-high);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.deletedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  font-size: var(--settings-font-meta-size);
+  padding: 0 var(--spacing-xs-plus);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-error) 12%, var(--bg-surface));
+  color: var(--color-error);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.chevronIcon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-out-cubic);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  color: var(--color-primary);
+}
+
+.pickerAnchor {
+  position: relative;
+  width: 100%;
+}
+
+.dropdownPanel {
+  position: absolute;
+  top: calc(100% + var(--spacing-xs));
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  border-radius: var(--menu-popup-radius, var(--radius-sm));
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  padding: var(--spacing-sm);
+}
+
+.searchRow {
+  flex-shrink: 0;
+}
+
+.optionsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  max-height: 204px;
+  overflow-y: auto;
+}
+
+.optionBtn.optionBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs-plus) var(--spacing-sm);
+  border: none;
+  border-radius: var(--menu-popup-item-radius, var(--radius-xs));
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--settings-font-row-size);
+  font-weight: 400;
+  text-align: left;
+  box-shadow: none;
+}
+
+.optionBtn.optionBtn:hover:not(:disabled) {
+  background: var(--menu-popup-item-hover-bg, var(--bg-surface-high));
+  border: none;
+}
+
+.optionSelected.optionSelected {
+  background: var(--menu-popup-item-selected-bg, var(--bg-surface-high));
+  font-weight: 500;
+}
+
+.optionSelected.optionSelected .folderIcon {
+  color: var(--color-primary);
+}
+
+.checkIcon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.emptySearchBox {
+  padding: var(--spacing-md) var(--spacing-sm);
+  text-align: center;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+}
+
+.paginationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs-plus) var(--spacing-sm);
+  padding-top: var(--spacing-xs-plus);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pageInfoText {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,142 @@
+/* ========================================
+   首屏 Hero 左侧呼吸排版与行动区布局
+   ======================================== */
+
+.hero {
+  display: flex;
+  align-items: center;
+}
+
+.hero > .container {
+  width: 100%;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 44px;
+  align-items: center;
+}
+
+@media (min-width: 981px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    gap: clamp(40px, 4.4vw, 64px);
+  }
+}
+
+.hero-eyebrow-gem {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.hero-title {
+  font-size: clamp(3rem, 7vw, 4.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+
+.hero-tagline {
+  margin-top: 16px;
+  font-size: clamp(1.2rem, 2.25vw, 1.48rem);
+  color: var(--text-heading);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.hero-positioning {
+  margin-top: 12px;
+  font-size: clamp(1rem, 1.8vw, 1.16rem);
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.56;
+}
+
+.hero-desc {
+  margin-top: 16px;
+  max-width: 34rem;
+  font-size: 15.8px;
+  line-height: 1.82;
+  color: var(--text-secondary);
+}
+
+.hero-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 30px;
+}
+
+.hero-btn-main {
+  height: 48px;
+  padding: 0 28px;
+  font-size: 15.5px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 768px) {
+  .hero-grid {
+    gap: 30px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.25rem, 9.2vw, 2.85rem);
+  }
+
+  .hero-desc {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.72;
+  }
+
+  .hero-primary-actions {
+    margin-top: 22px;
+    gap: 10px;
+  }
+
+  .hero-btn-main {
+    flex: 1 1 140px;
+    height: 45px;
+    padding: 0 18px;
+  }
+
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .section-eyebrow {
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+
+  .section-heading h2 {
+    font-size: clamp(1.5rem, 6.2vw, 1.875rem);
+  }
+
+  .section-lead {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.68;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-primary-actions {
+    flex-direction: column;
+  }
+
+  .hero-btn-main {
+    width: 100%;
+    flex: none;
+  }
+}

@@ -1,0 +1,133 @@
+/**
+ * 日记编辑器「编辑器快捷键」速查弹窗样式
+ * 对齐系统设置「编辑器快捷键」配置弹窗（DiaryEditorShortcutsModal）的分段 Tab + 纯白细边框列表卡片规范
+ */
+.shortcutsModal {
+  width: min(560px, 90vw);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-xs-plus);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.closeBtn:hover {
+  background: var(--bg-surface-high);
+  color: var(--text-primary);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+}
+
+.modalListCard {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  max-height: min(440px, 58vh);
+  overflow-y: auto;
+}
+
+.shortcutRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-sm-plus) var(--spacing-md);
+  min-height: 50px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.shortcutRow:first-child {
+  border-top: none;
+}
+
+.shortcutLabel {
+  font-size: var(--settings-font-row-size);
+  font-weight: var(--settings-font-row-weight);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.shortcutCapsule {
+  min-width: 124px;
+  min-height: 34px;
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.chordGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.keyPlus {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+  line-height: 1;
+}
+
+.keySlash {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+  margin: 0 var(--spacing-2xs);
+  line-height: 1;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-control);
+  background: color-mix(in srgb, var(--bg-surface-normal) 40%, var(--bg-surface));
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--settings-font-micro-size);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md-tight);
+  border-top: 1px solid var(--border-muted);
+}

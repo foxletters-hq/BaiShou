@@ -1,0 +1,353 @@
+import { ipcMain } from 'electron'
+import {
+  SummaryRepositoryImpl,
+  connectionManager,
+  shadowConnectionManager
+} from '@baishou/database-desktop'
+import {
+  SummaryManagerService,
+  SummarySyncService,
+  SummaryFileService,
+  MissingSummaryDetector,
+  SummaryGeneratorService,
+  computeLookbackCutoffDate,
+  formatLookbackCutoffIso,
+  handleBuildSharedContextPreview,
+  buildSharedContextText
+} from '@baishou/core-desktop'
+import { settingsManager } from './settings.ipc'
+import {
+  logger,
+  parseDateStr,
+  formatLocalDate,
+  resolveSummaryTemplatesForGeneration
+} from '@baishou/shared'
+import { SummaryQueueService } from '../services/summary-queue.service'
+import {
+  pathService,
+  vaultService,
+  getActiveVaultShadowRepo,
+  resolveActiveVaultId
+} from './vault.ipc'
+import { fileSystem } from '../services/node-file-system'
+import { CreateSummaryInput, UpdateSummaryInput, SummaryType } from '@baishou/shared'
+import { buildSummaryAiClient } from './summary-ai-client'
+import { getDiaryManager } from './diary.ipc'
+import { getRawDataSourceManager } from '../services/raw-data-source.runtime'
+import { onAppDbReset } from '../db'
+
+async function fetchDashboardSnapshotPayload(): Promise<{
+  totalDiaryCount: number
+  weeklyCount: number
+  monthlyCount: number
+  quarterlyCount: number
+  yearlyCount: number
+  activityRows: Array<{ date: string; count: number }>
+}> {
+  const [diaryCount, summaryCounts, activityRows] = await Promise.all([
+    getDiaryManager().count(),
+    ensureManager().countByType(),
+    getActiveVaultShadowRepo().getActivityData()
+  ])
+
+  return {
+    totalDiaryCount: diaryCount,
+    weeklyCount: summaryCounts.weekly,
+    monthlyCount: summaryCounts.monthly,
+    quarterlyCount: summaryCounts.quarterly,
+    yearlyCount: summaryCounts.yearly,
+    activityRows
+  }
+}
+
+export function getSummaryManager() {
+  const db = connectionManager.getDb()
+  const summaryRepo = new SummaryRepositoryImpl(db, () => resolveActiveVaultId())
+  const fileSync = new SummaryFileService(pathService, fileSystem, getRawDataSourceManager())
+  const summarySync = new SummarySyncService(null, null, summaryRepo, fileSync, () =>
+    resolveActiveVaultId()
+  )
+  return new SummaryManagerService(summaryRepo, fileSync, summarySync)
+}
+
+let _cachedManager: SummaryManagerService | null = null
+let _cachedManagerDb: ReturnType<typeof connectionManager.getDb> | null = null
+
+function ensureManager(): SummaryManagerService {
+  const db = connectionManager.getDb()
+  if (!_cachedManager || _cachedManagerDb !== db) {
+    _cachedManager = getSummaryManager()
+    _cachedManagerDb = db
+  }
+  return _cachedManager
+}
+
+/**
+ * 在 ZIP 恢复、切存储根目录等场景下，DB 连接已被重建，必须使缓存的 Manager 失效
+ * 否则其持有的 Repository 仍引用旧的（已断开）DB 实例
+ */
+export function resetCachedManager(): void {
+  _cachedManager = null
+  _cachedManagerDb = null
+  _queueInitialized = false
+}
+
+if (typeof onAppDbReset === 'function') {
+  onAppDbReset(() => {
+    resetCachedManager()
+  })
+}
+if (typeof connectionManager?.onDisconnect === 'function') {
+  connectionManager.onDisconnect(() => {
+    resetCachedManager()
+  })
+}
+
+/**
+ * 工作区切换 / 冷启动后：失效 Manager。
+ * V1.4 起 summaries 按 vault_id 共存，切换不再清空全局再重建。
+ */
+export async function rebindSummaryCacheForActiveVault(): Promise<void> {
+  resetCachedManager()
+}
+
+let _queueInitialized = false
+
+function ensureQueueReady(): void {
+  if (_queueInitialized) return
+  const queueService = SummaryQueueService.getInstance()
+  queueService.setDependencies(ensureManager(), async () => {
+    const db = connectionManager.getDb()
+    const summaryRepo = new SummaryRepositoryImpl(db, () => resolveActiveVaultId())
+    const shadowRepo = getActiveVaultShadowRepo()
+
+    const diaryRepoAdapter = {
+      async findByDateRange(start: Date, end: Date) {
+        const startIso = formatLocalDate(start)
+        const endIso = formatLocalDate(end)
+        const records = await shadowRepo.findByDateRange(startIso, endIso)
+        return records.map((r: any) => {
+          const diaryDate = parseDateStr(r.date)
+          return {
+            id: r.id.toString(),
+            title: r.title,
+            date: diaryDate,
+            content: r.rawContent ?? r.content ?? '',
+            tags: r.tags || '',
+            createdAt: r.createdAt ? new Date(r.createdAt) : diaryDate,
+            updatedAt: r.updatedAt ? new Date(r.updatedAt) : diaryDate
+          }
+        })
+      }
+    } as any
+
+    const summaryConfig = await settingsManager.get<any>('summary_config')
+    const customTemplates = resolveSummaryTemplatesForGeneration(summaryConfig)
+    const promptLocale = summaryConfig?.promptLocale ?? 'zh'
+
+    return new SummaryGeneratorService(
+      diaryRepoAdapter,
+      summaryRepo,
+      buildSummaryAiClient(),
+      customTemplates as Record<string, string>,
+      promptLocale
+    )
+  })
+  _queueInitialized = true
+}
+
+export function registerSummaryIPC() {
+  ipcMain.handle('summary:save', async (_, input: CreateSummaryInput) => {
+    return await ensureManager().save(input)
+  })
+
+  ipcMain.handle(
+    'summary:update',
+    async (
+      _,
+      id: number,
+      type: SummaryType,
+      startDate: Date,
+      endDate: Date,
+      update: UpdateSummaryInput
+    ) => {
+      return await ensureManager().update(id, type, new Date(startDate), new Date(endDate), update)
+    }
+  )
+
+  ipcMain.handle('summary:delete', async (_, type: SummaryType, startDate: Date, endDate: Date) => {
+    return await ensureManager().delete(type, new Date(startDate), new Date(endDate))
+  })
+
+  ipcMain.handle(
+    'summary:readDetail',
+    async (_, type: SummaryType, startDate: Date, endDate: Date) => {
+      return await ensureManager().readDetail(type, new Date(startDate), new Date(endDate))
+    }
+  )
+
+  ipcMain.handle('summary:list', async (_, options?: { start?: Date }) => {
+    try {
+      const parsedOptions = options?.start ? { start: new Date(options.start) } : undefined
+      return await ensureManager().list(parsedOptions)
+    } catch (e: any) {
+      logger.warn('[SummaryIPC] list error (likely table missing):', e)
+      return []
+    }
+  })
+
+  ipcMain.handle('summary:stats', async () => {
+    try {
+      const snapshot = await fetchDashboardSnapshotPayload()
+      return {
+        totalDiaryCount: snapshot.totalDiaryCount,
+        weeklyCount: snapshot.weeklyCount,
+        monthlyCount: snapshot.monthlyCount,
+        quarterlyCount: snapshot.quarterlyCount,
+        yearlyCount: snapshot.yearlyCount
+      }
+    } catch (err: unknown) {
+      logger.error('Failed to calculate summary stats:', err as any)
+      return {
+        totalDiaryCount: 0,
+        weeklyCount: 0,
+        monthlyCount: 0,
+        quarterlyCount: 0,
+        yearlyCount: 0
+      }
+    }
+  })
+
+  ipcMain.handle('summary:dashboard-snapshot', async () => {
+    try {
+      return await fetchDashboardSnapshotPayload()
+    } catch (err: unknown) {
+      logger.error('[SummaryIPC] dashboard-snapshot error:', err as any)
+      return {
+        totalDiaryCount: 0,
+        weeklyCount: 0,
+        monthlyCount: 0,
+        quarterlyCount: 0,
+        yearlyCount: 0,
+        activityRows: [] as Array<{ date: string; count: number }>
+      }
+    }
+  })
+
+  ipcMain.handle('summary:detect-missing', async (_, locale: string = 'zh') => {
+    try {
+      const db = connectionManager.getDb()
+      if (!shadowConnectionManager.isConnected()) return []
+
+      const shadowRepo = getActiveVaultShadowRepo()
+      const summaryRepo = new SummaryRepositoryImpl(db, () => resolveActiveVaultId())
+
+      const diaryRepoAdapter = {
+        async list() {
+          const records =
+            typeof shadowRepo.getAllRecords === 'function'
+              ? await shadowRepo.getAllRecords()
+              : await shadowRepo.listAll()
+          logger.debug('[DEBUG-IPC] shadowRepo.listAll count:', records.length)
+          if (records.length > 0) {
+            logger.debug('[DEBUG-IPC] Sample record date field:', {
+              date: records[0].date,
+              type: typeof records[0].date
+            })
+          }
+          return records.map((r: any) => {
+            const diaryDate = parseDateStr(r.date)
+            return {
+              id: r.id.toString(),
+              title: r.title,
+              date: diaryDate,
+              content: r.rawContent ?? r.content ?? '',
+              tags: r.tags || '',
+              createdAt: r.createdAt ? new Date(r.createdAt) : diaryDate,
+              updatedAt: r.updatedAt ? new Date(r.updatedAt) : diaryDate,
+              path: r.filePath || r.path || ''
+            }
+          })
+        }
+      } as any
+
+      const detector = new MissingSummaryDetector(
+        diaryRepoAdapter,
+        summaryRepo,
+        new SummaryFileService(pathService, fileSystem)
+      )
+      const globalModels = await settingsManager.get<{ monthlySummarySource?: string }>(
+        'global_models'
+      )
+      const monthlySummarySource =
+        globalModels?.monthlySummarySource === 'diaries' ? 'diaries' : 'weeklies'
+      return await detector.getAllMissing(locale, monthlySummarySource)
+    } catch (err: any) {
+      logger.error('[SummaryIPC] detect-missing error:', err)
+      return []
+    }
+  })
+
+  ipcMain.handle('summary:queue-generation', async (_, items: any[], concurrency?: number) => {
+    ensureQueueReady()
+    SummaryQueueService.getInstance().enqueue(items, concurrency)
+    return true
+  })
+
+  ipcMain.handle('summary:set-concurrency', async (_, limit: number) => {
+    ensureQueueReady()
+    SummaryQueueService.getInstance().setConcurrencyLimit(limit)
+    return true
+  })
+
+  ipcMain.handle('summary:get-queue-state', async () => {
+    ensureQueueReady()
+    return SummaryQueueService.getInstance().getQueueState()
+  })
+
+  ipcMain.handle('summary:stop-generation', async () => {
+    ensureQueueReady()
+    SummaryQueueService.getInstance().stop()
+    return true
+  })
+
+  ipcMain.handle(
+    'summary:buildSharedContext',
+    async (_, lookbackMonths: number, locale?: string, userCopyPrefix?: string) => {
+      const manager = ensureManager()
+      const cutoff = computeLookbackCutoffDate(lookbackMonths)
+      const summaries = await manager.listForGallery({ endAfter: cutoff })
+      const diaries = await getActiveVaultShadowRepo().listContentSinceDate(
+        formatLookbackCutoffIso(lookbackMonths)
+      )
+      const prefix =
+        userCopyPrefix ?? (await settingsManager.get<any>('summary_config'))?.sharedMemoryCopyPrefix
+      try {
+        return await buildSharedContextText(summaries, lookbackMonths, locale, {
+          diaries,
+          userCopyPrefix: prefix
+        })
+      } catch (e) {
+        logger.error('[SummaryIPC] buildSharedContext error:', e as Error)
+        throw e
+      }
+    }
+  )
+
+  ipcMain.handle(
+    'summary:buildSharedContextPreview',
+    async (_, lookbackMonths: number, options?: { userCopyPrefix?: string; locale?: string }) => {
+      const manager = ensureManager()
+      const cutoff = computeLookbackCutoffDate(lookbackMonths)
+      const summaries = await manager.listForGallery({ endAfter: cutoff })
+      const summaryConfig = await settingsManager.get<any>('summary_config')
+      const userCopyPrefix = options?.userCopyPrefix ?? summaryConfig?.sharedMemoryCopyPrefix
+      return handleBuildSharedContextPreview(
+        summaries,
+        lookbackMonths,
+        vaultService.getActiveVault()?.id,
+        { userCopyPrefix, locale: options?.locale }
+      )
+    }
+  )
+}

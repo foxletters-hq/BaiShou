@@ -1,0 +1,31 @@
+{
+  "name": "@baishou/store",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
+  "homepage": "https://foxletters.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foxletters-hq/BaiShou.git",
+    "directory": "packages/store"
+  },
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stores/*": "./src/stores/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../node_modules/vitest/vitest.mjs run --config vitest.config.mts"
+  },
+  "dependencies": {
+    "@baishou/shared": "workspace:*",
+    "zustand": "^5.0.12"
+  },
+  "devDependencies": {
+    "@types/uuid": "^11.0.0",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.2"
+  }
+}

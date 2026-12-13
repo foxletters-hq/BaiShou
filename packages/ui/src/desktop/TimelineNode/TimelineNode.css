@@ -1,0 +1,37 @@
+.timeline-node-v2 {
+  display: flex;
+  position: relative;
+  align-items: stretch;
+}
+
+.timeline-track-v2 {
+  width: 40px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.timeline-line-v2 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  width: 2px;
+  background-color: var(--timeline-line-color, var(--border-muted));
+}
+
+.timeline-indicator-v2 {
+  position: absolute;
+  top: 24px;
+  left: 15px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--color-primary);
+  border-radius: 50%;
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 2px 4px var(--color-primary-light);
+}
+
+.timeline-content-v2 {
+  flex: 1;
+  min-width: 0;
+}

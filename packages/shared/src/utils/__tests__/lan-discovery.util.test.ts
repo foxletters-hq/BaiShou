@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import {
+  formatLanBackupSizeMb,
+  formatLanReceivedBackupContent,
+  buildLanMdnsHost,
+  buildLanServiceName,
+  getLanDeviceDedupKey,
+  isVirtualLanInterfaceName,
+  lanDeviceIpCandidates,
+  normalizeLanDeviceType,
+  pickBestLanIpv4,
+  removeDiscoveredLanDevice,
+  resolveDiscoveredLanIpv4,
+  resolveDiscoveredLanIpv4Candidates,
+  upsertDiscoveredLanDevice
+} from '../lan-discovery.util'
+
+const IP_LAN_10 = '192.168.1.10' // privacy-allow: synthetic LAN discovery test
+const IP_LAN_9 = '192.168.1.9' // privacy-allow: synthetic LAN discovery test
+const IP_LAN_8 = '192.168.1.8' // privacy-allow: synthetic LAN discovery test
+const IP_LAN_5 = '192.168.1.5' // privacy-allow: synthetic LAN discovery test
+const IP_LAN_20 = '192.168.1.20' // privacy-allow: synthetic LAN discovery test
+const IP_LAN_42 = '192.168.1.42' // privacy-allow: synthetic LAN discovery test
+const IP_NET10_2 = '10.0.0.2' // privacy-allow: synthetic RFC 1918 test
+const IP_NET10_5 = '10.0.0.5' // privacy-allow: synthetic RFC 1918 test
+const IP_VPN_10 = '10.8.0.2' // privacy-allow: synthetic VPN TUN test
+const IP_DOCKER_172 = '172.19.0.1' // privacy-allow: synthetic Docker range test
+const IP_TUN_198 = '198.18.0.1' // privacy-allow: RFC 2544 TUN test
+
+describe('lan-discovery.util', () => {
+  it('prefers private IPv4 from txt records', () => {
+    expect(
+      resolveDiscoveredLanIpv4({
+        txt: { ip: IP_LAN_10 },
+        addresses: [IP_TUN_198],
+        host: 'desktop.local'
+      })
+    ).toBe(IP_LAN_10)
+  })
+
+  it('keeps every candidate so VPN txt IP cannot hide the real Wi-Fi address', () => {
+    const candidates = resolveDiscoveredLanIpv4Candidates({
+      txt: { ip: `${IP_VPN_10},${IP_LAN_10}` },
+      addresses: [IP_LAN_10, IP_TUN_198],
+      host: 'desktop.local'
+    })
+
+    expect(candidates[0]).toBe(IP_LAN_10)
+    expect(candidates).toContain(IP_VPN_10)
+    expect(candidates).not.toContain(IP_TUN_198)
+  })
+
+  it('exposes candidate fallback and dedupes by ip', () => {
+    expect(lanDeviceIpCandidates({ ip: IP_LAN_9, ipCandidates: [] })).toEqual([IP_LAN_9])
+    expect(
+      lanDeviceIpCandidates({
+        ip: IP_NET10_2,
+        ipCandidates: [IP_NET10_2, IP_LAN_9, IP_NET10_2]
+      })
+    ).toEqual([IP_NET10_2, IP_LAN_9])
+  })
+
+  it('falls back to addresses before host', () => {
+    expect(
+      resolveDiscoveredLanIpv4({
+        txt: {},
+        addresses: [IP_LAN_20],
+        host: 'desktop.local'
+      })
+    ).toBe(IP_LAN_20)
+  })
+
+  it('deduplicates legacy services by host ip and device type', () => {
+    const first = {
+      deviceId: '',
+      nickname: 'BaishouMob',
+      ip: IP_LAN_10,
+      port: 8080,
+      deviceType: 'mobile',
+      rawServiceId: 'BaiShou-BaishouMob-1111'
+    }
+    const second = {
+      ...first,
+      port: 8081,
+      rawServiceId: 'BaiShou-BaishouMob-2222'
+    }
+
+    expect(getLanDeviceDedupKey(first)).toBe(`host:mobile:${IP_LAN_10}`)
+    expect(upsertDiscoveredLanDevice([first], second)).toEqual([second])
+  })
+
+  it('removes by deviceId or raw service id', () => {
+    const devices = [
+      {
+        deviceId: 'desktop-1',
+        nickname: 'PC',
+        ip: IP_LAN_5,
+        port: 9000,
+        deviceType: 'desktop',
+        rawServiceId: 'BaiShou-PC-aaaa'
+      }
+    ]
+
+    expect(removeDiscoveredLanDevice(devices, 'desktop-1')).toEqual([])
+    expect(removeDiscoveredLanDevice(devices, 'BaiShou-PC-aaaa')).toEqual([])
+  })
+
+  it('builds stable service names from device id suffix', () => {
+    expect(buildLanServiceName('DemoUser', 'desktop-12345678-abcd')).toBe(
+      'BaiShou-DemoUser-5678abcd'
+    )
+  })
+
+  it('builds ASCII .local mDNS hostnames so Android DNSSD treats SRV target as local domain', () => {
+    expect(buildLanMdnsHost('DesktopWin-2026', 'desktop-12345678-abcd')).toBe(
+      'DesktopWin-2026-5678abcd.local'
+    )
+    expect(buildLanMdnsHost('MacBook-Pro.local.', 'desktop-12345678-abcd')).toBe(
+      'MacBook-Pro-5678abcd.local'
+    )
+    expect(buildLanMdnsHost('我的电脑', 'desktop-12345678-abcd')).toBe(
+      'baishou-device-5678abcd.local'
+    )
+  })
+
+  it('picks best lan ipv4', () => {
+    expect(pickBestLanIpv4(['127.0.0.1', IP_LAN_8, '8.8.8.8'])).toBe(IP_LAN_8)
+    expect(pickBestLanIpv4(['127.0.0.1'])).toBeNull()
+  })
+
+  it('prefers 192.168 over docker-like 172.x private ranges', () => {
+    expect(pickBestLanIpv4([IP_DOCKER_172, IP_LAN_42, IP_NET10_5])).toBe(IP_LAN_42)
+    expect(pickBestLanIpv4([IP_DOCKER_172, IP_NET10_5])).toBe(IP_NET10_5)
+  })
+
+  it('detects virtual lan interface names', () => {
+    expect(isVirtualLanInterfaceName('vEthernet (WSL)')).toBe(true)
+    expect(isVirtualLanInterfaceName('Mihomo')).toBe(true)
+    expect(isVirtualLanInterfaceName('docker0')).toBe(true)
+    expect(isVirtualLanInterfaceName('WLAN')).toBe(false)
+    expect(isVirtualLanInterfaceName('以太网')).toBe(false)
+  })
+
+  it('formats received backup content size placeholder', () => {
+    expect(formatLanBackupSizeMb(2 * 1024 * 1024)).toBe('2.00')
+    expect(
+      formatLanReceivedBackupContent('来自局域网设备的数据 ($size MB)。', 2.5 * 1024 * 1024)
+    ).toBe('来自局域网设备的数据 (2.50 MB)。')
+  })
+
+  it('normalizes lan device type from txt, id prefix, and nickname', () => {
+    expect(normalizeLanDeviceType({ txt: { device_type: 'mobile' } })).toBe('mobile')
+    expect(normalizeLanDeviceType({ txt: { dtype: 'desktop' } })).toBe('desktop')
+    expect(normalizeLanDeviceType({ deviceId: 'mobile-abc' })).toBe('mobile')
+    expect(normalizeLanDeviceType({ deviceId: 'desktop-xyz' })).toBe('desktop')
+    expect(normalizeLanDeviceType({ nickname: 'BaishouMob' })).toBe('mobile')
+    expect(normalizeLanDeviceType({ nickname: 'DemoPC' })).toBe('desktop')
+    expect(normalizeLanDeviceType({ deviceType: 'other', nickname: '客厅平板' })).toBe('other')
+  })
+})

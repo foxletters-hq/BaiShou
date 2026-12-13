@@ -1,0 +1,222 @@
+/* ========================================
+   02 语义向量数据库：纯净语义星空、向量块、呼吸发光实线与小狐狸徽章
+   动画一律 fill-mode: both，基础样式即终态，减少动效时直接呈现终态
+   ======================================== */
+
+.vec-space-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+/* ---------- 向量块 ---------- */
+.vec-block {
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.vec-block.is-dim {
+  opacity: 0.52;
+}
+
+.vec-block.is-hit {
+  cursor: pointer;
+}
+
+.vec-block-halo {
+  fill: var(--c);
+  opacity: 0.16;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vec-breathe 4.4s ease-in-out var(--d) infinite;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.vec-block-core {
+  fill: var(--c);
+  stroke: transparent;
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--ease-out), stroke 0.5s var(--ease-out);
+}
+
+.vec-block-label {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--vec-label);
+  paint-order: stroke;
+  stroke: var(--vec-label-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: fill 0.4s var(--ease-out);
+}
+
+.vec-block.is-hit .vec-block-halo {
+  opacity: 0.32;
+}
+
+.vec-block.is-hit .vec-block-core {
+  transform: scale(1.35);
+  stroke: rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 0 5px var(--c));
+}
+
+.vec-block.is-hit .vec-block-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--text-heading);
+}
+
+.vec-block.is-active .vec-block-halo {
+  opacity: 0.5;
+}
+
+.vec-block.is-active .vec-block-core {
+  transform: scale(1.62);
+}
+
+/* ---------- 柔和呼吸发光实线（无虚线、无流动粒子） ---------- */
+.vec-link-glow,
+.vec-link-base {
+  fill: none;
+  stroke: var(--c);
+  stroke-linecap: round;
+}
+
+.vec-link-glow {
+  stroke-width: 5.5;
+  opacity: 0.24;
+  filter: blur(3.5px);
+  animation:
+    vec-fade-in 0.8s ease var(--delay) both,
+    vec-glow-breathe 4.2s ease-in-out calc(var(--delay) + var(--pulse-delay)) infinite;
+}
+
+.vec-link-base {
+  stroke-width: 1.65;
+  stroke-opacity: 0.72;
+  stroke-dasharray: 101;
+  stroke-dashoffset: 0;
+  animation:
+    vec-draw 0.75s var(--ease-out) var(--delay) both,
+    vec-line-breathe 4.2s ease-in-out calc(var(--delay) + var(--pulse-delay)) infinite;
+}
+
+.vec-link.is-active .vec-link-glow {
+  stroke-width: 7.5;
+  animation:
+    vec-fade-in 0.8s ease var(--delay) both,
+    vec-glow-breathe-active 4.2s ease-in-out calc(var(--delay) + var(--pulse-delay)) infinite;
+}
+
+.vec-link.is-active .vec-link-base {
+  stroke-width: 2.35;
+  stroke-opacity: 0.94;
+}
+
+/* ---------- 相似度分值胶囊 ---------- */
+.vec-score-pop {
+  animation: vec-pop 0.45s var(--ease-out) var(--delay) both;
+}
+
+.vec-score rect {
+  fill: var(--vec-label-halo);
+  stroke: var(--c);
+  stroke-width: 1.2;
+}
+
+.vec-score text {
+  font-family: var(--vec-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--text-heading);
+}
+
+/* ---------- 检索小狐狸（原生 Emoji 🦊 + 清透圆底徽章，无扩散波纹） ---------- */
+.vec-fox {
+  transition: transform 0.95s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+
+.vec-fox-hop {
+  animation: vec-hop 0.95s ease-in-out both;
+}
+
+.vec-fox-badge {
+  animation: vec-bob 3.8s ease-in-out 0.95s infinite;
+}
+
+.vec-fox-aura {
+  fill: var(--vec-fox-glow);
+  opacity: 0.2;
+}
+
+.vec-fox-disc {
+  fill: rgba(255, 255, 255, 0.94);
+  stroke: #fb7185;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.18));
+}
+
+.vec-fox-emoji {
+  font-size: 26px;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  pointer-events: none;
+}
+
+@keyframes vec-breathe {
+  0%, 100% { transform: scale(0.86); }
+  50% { transform: scale(1.16); }
+}
+
+@keyframes vec-draw {
+  from { stroke-dashoffset: 101; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes vec-fade-in {
+  from { opacity: 0; }
+  to { opacity: 0.24; }
+}
+
+@keyframes vec-glow-breathe {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.36; }
+}
+
+@keyframes vec-glow-breathe-active {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.56; }
+}
+
+@keyframes vec-line-breathe {
+  0%, 100% { stroke-opacity: 0.58; }
+  50% { stroke-opacity: 0.96; }
+}
+
+@keyframes vec-pop {
+  from { opacity: 0; transform: translateY(4px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes vec-hop {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-7px); }
+  75% { transform: translateY(1px); }
+}
+
+@keyframes vec-bob {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vec-stage-shell *,
+  .vec-stage-shell *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

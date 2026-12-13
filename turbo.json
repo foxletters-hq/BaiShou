@@ -1,0 +1,55 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["ANDROID_HOME", "JAVA_HOME"],
+  "globalDependencies": ["tsconfig.base.json"],
+  "tasks": {
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "out/**", "build/**"]
+    },
+    "build:diary-editor": {
+      "dependsOn": [],
+      "outputs": ["assets/diary-editor/**"]
+    },
+    "typecheck": {
+      "dependsOn": [],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!COMPONENTS.md"],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!README.md",
+        "!COMPONENTS.md",
+        "$TURBO_ROOT$/scripts/vitest-workspace.util.mjs",
+        "$TURBO_ROOT$/scripts/vitest-shared-cleanup.mjs"
+      ]
+    },
+    "lint": {
+      "dependsOn": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!README.md",
+        "!COMPONENTS.md",
+        "$TURBO_ROOT$/eslint.baishou.base.mjs",
+        "$TURBO_ROOT$/eslint.cache-coordinator.mjs",
+        "$TURBO_ROOT$/scripts/lint-warning-baseline.json",
+        "$TURBO_ROOT$/scripts/run-eslint-with-budget.mjs",
+        "$TURBO_ROOT$/scripts/lint-targets.mjs",
+        "$TURBO_ROOT$/scripts/eslint-plugin-*.mjs"
+      ],
+      "outputs": [".eslintcache"]
+    },
+    "clean": {
+      "cache": false
+    },
+    "db:generate": {},
+    "db:push": {}
+  }
+}

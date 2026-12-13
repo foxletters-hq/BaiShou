@@ -1,0 +1,210 @@
+.sidebar {
+  width: var(--app-sidebar-width);
+  min-width: var(--app-sidebar-width);
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas-mist);
+  border-right: 1px solid var(--border-paper-hairline);
+  font-family: var(--font-family-main);
+  user-select: none;
+}
+
+.header {
+  padding: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.logoBox {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-high);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+}
+
+.appName {
+  font-size: var(--ui-fs-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.tagline {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.navList {
+  flex: 1;
+  padding: 0 var(--spacing-md);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  position: relative;
+  background: transparent;
+}
+
+.navItem:hover:not(.active) {
+  background: var(--bg-sidebar-hover);
+}
+
+.navItem.active {
+  background: var(--bg-surface-paper);
+  border-color: var(--border-paper-hairline);
+  box-shadow: var(--shadow-sm);
+}
+
+.navItem.dragging {
+  opacity: 0.5;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  background: var(--bg-surface);
+}
+
+.dragHandle {
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+  cursor: grab;
+}
+
+.navItem:hover .dragHandle {
+  opacity: 0.5;
+}
+
+.dragIndicator {
+  font-size: var(--ui-fs-xl);
+  color: var(--text-secondary);
+}
+
+.itemIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: var(--settings-font-page-title-size);
+  color: var(--text-secondary);
+  transition: color var(--duration-fast) ease;
+}
+
+.staticIcon {
+  margin-left: var(--spacing-md-plus); /* Align with dragged items excluding drag handle width */
+}
+
+.navItem.active .itemIcon {
+  color: var(--color-primary);
+}
+
+.itemLabel {
+  margin-left: var(--spacing-md-tight);
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-primary);
+  transition: all var(--duration-fast) ease;
+}
+
+.navItem.active .itemLabel {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border-muted);
+  margin: var(--spacing-md-tight) 0;
+}
+
+.footerDivider {
+  height: 1px;
+  background: var(--border-paper-hairline);
+  margin: var(--spacing-xs) var(--spacing-md) var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+.footer {
+  margin: 0 var(--spacing-sm-plus) var(--spacing-sm-plus);
+  padding: var(--spacing-xs-plus) var(--spacing-sm);
+  border-radius: var(--radius-control);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  transition: background-color var(--duration-fast) ease;
+}
+
+.footer:hover {
+  background: var(--bg-sidebar-hover);
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(var(--color-primary-rgb), 0.15);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--color-primary);
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.userInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.nickname {
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}

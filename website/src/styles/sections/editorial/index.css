@@ -1,0 +1,7 @@
+/* editorial 章节样式入口：本章节内新增样式文件只在这里登记 */
+@import './editorial-figure.css';
+@import './principles.css';
+@import './origin.css';
+@import './mascot.css';
+@import './mascot-gallery.css';
+@import './finale.css';

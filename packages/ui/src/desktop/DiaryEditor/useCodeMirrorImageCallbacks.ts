@@ -1,0 +1,139 @@
+import { useEffect, type RefObject } from 'react'
+import type { EditorView } from '@codemirror/view'
+import type { TFunction } from 'i18next'
+import { clampPosToDoc } from '../../shared/diary-codemirror/editorContentSync'
+import {
+  setImageActionCallback,
+  setUpdateImageWidthCallback
+} from '../../shared/diary-codemirror/extensions/effects'
+import {
+  parseImageMarkdown,
+  buildImageMarkdown
+} from '../../shared/diary-codemirror/utils/image-utils'
+import { localProtocolSrcToFilePath } from '../../shared/diary-codemirror/utils/diary-attachment-url.util'
+import type { useDialog } from '../Dialog'
+import type { useToast } from '../Toast/useToast'
+
+type DialogApi = ReturnType<typeof useDialog>
+type ToastApi = ReturnType<typeof useToast>
+
+function removeImageRangeFromEditor(view: EditorView, from: number, to: number): void {
+  const doc = view.state.doc
+  const safeFrom = clampPosToDoc(from, doc.length)
+  const safeTo = clampPosToDoc(to, doc.length)
+  if (safeTo <= safeFrom) return
+
+  let deleteFrom = safeFrom
+  let deleteTo = safeTo
+  const line = doc.lineAt(safeFrom)
+  if (
+    line.from <= safeFrom &&
+    line.to >= safeTo &&
+    doc.sliceString(line.from, safeFrom).trim() === '' &&
+    doc.sliceString(safeTo, line.to).trim() === ''
+  ) {
+    deleteFrom = line.from
+    deleteTo = line.to < doc.length ? line.to + 1 : line.to
+  }
+
+  const deletedLen = deleteTo - deleteFrom
+  const mapPos = (pos: number) => {
+    if (pos <= deleteFrom) return pos
+    if (pos >= deleteTo) return pos - deletedLen
+    return deleteFrom
+  }
+  const nextLength = doc.length - deletedLen
+  const { anchor, head } = view.state.selection.main
+  view.dispatch({
+    changes: { from: deleteFrom, to: deleteTo, insert: '' },
+    selection: {
+      anchor: clampPosToDoc(mapPos(anchor), nextLength),
+      head: clampPosToDoc(mapPos(head), nextLength)
+    }
+  })
+}
+
+export function useCodeMirrorImageCallbacks(
+  viewRef: RefObject<EditorView | null>,
+  toast: ToastApi,
+  dialog: DialogApi,
+  t: TFunction
+) {
+  useEffect(() => {
+    setUpdateImageWidthCallback((from: number, to: number, newWidth: number) => {
+      const view = viewRef.current
+      if (!view) return
+
+      const text = view.state.sliceDoc(from, to)
+      const parsed = parseImageMarkdown(text, from)
+      if (!parsed) return
+
+      const newMarkdown = buildImageMarkdown(parsed.alt, parsed.src, newWidth)
+      view.dispatch({
+        changes: { from, to, insert: newMarkdown }
+      })
+    })
+  }, [viewRef])
+
+  useEffect(() => {
+    setImageActionCallback(async (action, from, to, src) => {
+      const view = viewRef.current
+      if (!view) return
+
+      if (action === 'removeMarkdown') {
+        removeImageRangeFromEditor(view, from, to)
+        view.focus()
+        return
+      }
+
+      const isLocal = src.toLowerCase().startsWith('local://')
+      if (!isLocal) return
+
+      const normalizedPath = localProtocolSrcToFilePath(src)
+
+      if (action === 'copy') {
+        try {
+          const res = await (window as any).api?.diary?.copyAttachment(normalizedPath)
+          if (res?.success) {
+            toast.showSuccess(t('markdown.copy_image_success', '图片已复制到剪贴板'))
+          } else {
+            toast.showError(res?.error || t('markdown.copy_image_failed', '复制失败'))
+          }
+        } catch (err: any) {
+          toast.showError(err.message)
+        }
+      } else if (action === 'open') {
+        try {
+          await (window as any).api?.diary?.openAttachmentFolder(normalizedPath)
+        } catch (err: any) {
+          toast.showError(err.message)
+        }
+      } else if (action === 'delete') {
+        const confirmed = await dialog.confirm(
+          t(
+            'markdown.delete_attachment_confirm_editor',
+            '确定要物理删除此图片附件并清除引用标记吗？此操作不可逆。'
+          )
+        )
+        if (!confirmed) return
+
+        try {
+          const res = await (window as any).api?.diary?.deleteAttachment(normalizedPath)
+          if (res?.success) {
+            removeImageRangeFromEditor(view, from, to)
+            toast.showSuccess(
+              t('markdown.delete_attachment_success_editor', '图片附件及引用已清除')
+            )
+          } else {
+            toast.showError(res?.error || t('markdown.delete_attachment_failed', '删除失败'))
+          }
+        } catch (err: any) {
+          toast.showError(err.message)
+        }
+      }
+    })
+    return () => {
+      setImageActionCallback(null)
+    }
+  }, [viewRef, toast, dialog, t])
+}

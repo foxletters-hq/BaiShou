@@ -1,0 +1,56 @@
+{
+  "name": "@baishou/database",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "郑州市金水区狐信网络科技工作室 (Foxletters) <ansontrio1004@gmail.com>",
+  "homepage": "https://foxletters.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foxletters-hq/BaiShou.git",
+    "directory": "packages/database"
+  },
+  "main": "src/index.ts",
+  "react-native": "src/index.native.ts",
+  "exports": {
+    ".": {
+      "react-native": "./src/index.native.ts",
+      "browser": "./src/index.native.ts",
+      "web": "./src/index.native.ts",
+      "default": "./src/index.ts"
+    },
+    "./shared": "./src/index.shared.ts",
+    "./desktop": "./src/index.desktop.ts",
+    "./expo": "./src/expo.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../node_modules/vitest/vitest.mjs run --config vitest.config.mts",
+    "db:generate": "drizzle-kit generate && node ../../scripts/sync-embedded-agent-migrations.mjs",
+    "db:push": "drizzle-kit push",
+    "db:sync-embedded": "node ../../scripts/sync-embedded-agent-migrations.mjs"
+  },
+  "dependencies": {
+    "@baishou/shared": "workspace:^",
+    "drizzle-orm": "^0.45.2"
+  },
+  "peerDependencies": {
+    "expo-sqlite": ">=55.0.0"
+  },
+  "peerDependenciesMeta": {
+    "expo-sqlite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@libsql/client": "0.17.2",
+    "@types/node": "^22.0.0",
+    "better-sqlite3": "^12.10.0",
+    "drizzle-kit": "^0.31.10",
+    "fast-check": "^4.10.3",
+    "sqlite-vec": "^0.1.9",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.2"
+  }
+}

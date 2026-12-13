@@ -1,0 +1,51 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs-plus);
+  width: 100%;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--settings-font-label-size, var(--ui-fs-md));
+  font-weight: var(--settings-font-label-weight, 500);
+  color: var(--text-secondary);
+}
+
+.inputWrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.leading,
+.trailing {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.leading {
+  left: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.leading svg {
+  width: 16px;
+  height: 16px;
+}
+
+.trailing {
+  right: 8px;
+  color: var(--text-tertiary);
+}
+
+.errorText {
+  color: var(--color-error);
+  font-size: var(--ui-fs-sm);
+}

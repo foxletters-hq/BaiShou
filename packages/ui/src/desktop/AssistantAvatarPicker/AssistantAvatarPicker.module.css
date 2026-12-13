@@ -1,0 +1,131 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.rootFullWidth {
+  width: 100%;
+}
+
+.previewBtn {
+  display: block;
+  padding: 0;
+  border: 2px solid var(--border-muted);
+  background-color: var(--bg-surface-highest);
+  cursor: pointer;
+  overflow: hidden;
+  line-height: 0;
+  flex-shrink: 0;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.previewBtn:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.previewBtn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.previewImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.choiceModal {
+  width: min(100%, 360px);
+}
+
+.actionRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-sm-plus);
+  width: 100%;
+}
+
+.actionBtn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-muted);
+  background: var(--bg-surface-normal);
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.actionBtn:hover {
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.actionBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.builtinModal {
+  width: min(100%, 360px);
+}
+
+.presetGrid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-sm-plus);
+  width: 100%;
+  padding: var(--spacing-xs) 0;
+}
+
+.presetBtn {
+  width: 80px;
+  height: 80px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-subtle);
+  background: var(--bg-surface);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.presetBtn:hover {
+  border-color: var(--border-muted);
+}
+
+.presetBtnSelected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.presetImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

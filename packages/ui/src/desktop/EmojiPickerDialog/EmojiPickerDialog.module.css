@@ -1,0 +1,88 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  /* invisible overlay, just capturing clicks */
+}
+
+.dialog {
+  position: absolute;
+  /* Centered for mockup, but usually anchored to mouse click */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border-radius: var(--menu-popup-radius, var(--radius-sm));
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  padding: var(--spacing-md-tight);
+  z-index: 1001;
+  width: 240px;
+  animation: scaleIn var(--duration-swift) cubic-bezier(0.17, 0.89, 0.32, 1.15);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+  padding: 0 var(--spacing-xs);
+}
+
+.title {
+  font-size: var(--settings-font-micro-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-family: var(--font-family-main);
+  text-transform: uppercase;
+}
+
+.closeBtn {
+  background: transparent;
+  border: none;
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: var(--spacing-xs);
+}
+
+.closeBtn:hover {
+  color: var(--text-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.emojiBtn {
+  background: transparent;
+  border: none;
+  font-size: var(--icon-fs-lg);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--duration-fast) ease;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.emojiBtn:hover {
+  background: var(--bg-surface-high);
+  transform: scale(1.15);
+}
+
+.emojiBtn:active {
+  transform: scale(0.95);
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

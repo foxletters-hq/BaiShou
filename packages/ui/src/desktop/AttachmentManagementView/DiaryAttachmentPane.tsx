@@ -1,0 +1,325 @@
+import React from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Calendar, Check, Folder, Tag, ChevronDown } from 'lucide-react'
+import styles from './AttachmentManagementView.module.css'
+import { Button } from '../Button/Button'
+import type { AttachmentManagementViewModel } from './useAttachmentManagementView'
+import { DiaryAttachmentGrid } from './DiaryAttachmentGrid'
+
+export interface DiaryAttachmentPaneProps {
+  vm: AttachmentManagementViewModel
+}
+
+export const DiaryAttachmentPane: React.FC<DiaryAttachmentPaneProps> = ({ vm }) => {
+  const {
+    t,
+    formatSize,
+    diaryTotalSizeMB,
+    diaryAttachments,
+    diaryOrphanSizeMB,
+    availableYears,
+    diaryYear,
+    setDiaryYear,
+    openFilterPicker,
+    toggleFilterPicker,
+    setOpenFilterPicker,
+    yearRef,
+    monthRef,
+    orphanRef,
+    diaryMonth,
+    setDiaryMonth,
+    diaryOrphanOnly,
+    setDiaryOrphanOnly,
+    pagedDiaryAttachments,
+    selectedDiaryPaths,
+    isDeleting,
+    handleDeleteDiarySelected,
+    toggleSelectAllDiary
+  } = vm
+
+  const monthOptions = React.useMemo(
+    () => Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')),
+    []
+  )
+
+  return (
+    <motion.div
+      key="diary"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2 }}
+      className={styles.paneContent}
+    >
+      <div className={styles.overviewCardWrapper}>
+        <div className={styles.overviewCard}>
+          <div className={styles.statColumn}>
+            <span className={styles.statLabel}>
+              {t('settings.diary_attachment_total_size', '日记附件空间')}
+            </span>
+            <span className={`${styles.statValue} ${styles.colorPrimary}`}>
+              {formatSize(diaryTotalSizeMB)}
+            </span>
+          </div>
+          <div className={styles.statDivider} />
+          <div className={styles.statColumn}>
+            <span className={styles.statLabel}>
+              {t('settings.diary_attachment_total_count', '日记文件总数')}
+            </span>
+            <span className={`${styles.statValue} ${styles.colorOnSurface}`}>
+              {diaryAttachments.length}
+            </span>
+          </div>
+          <div className={styles.statDivider} />
+          <div className={styles.statColumn}>
+            <span className={styles.statLabel}>
+              {t('settings.diary_attachment_orphans_size', '孤立残余体积')}
+            </span>
+            <span
+              className={`${styles.statValue} ${diaryOrphanSizeMB > 0 ? styles.colorError : styles.colorOnSurface}`}
+            >
+              {formatSize(diaryOrphanSizeMB)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.toolbarWrapper}>
+        <div className={styles.filtersGroup}>
+          {availableYears.length > 0 ? (
+            <div className={styles.filterFieldDropdown} ref={yearRef}>
+              <button
+                type="button"
+                aria-expanded={openFilterPicker === 'year'}
+                aria-haspopup="listbox"
+                className={`${styles.dropdownTrigger} ${openFilterPicker === 'year' ? styles.open : ''} ${diaryYear !== 'all' ? styles.dropdownTriggerActive : ''}`}
+                onClick={() => toggleFilterPicker('year')}
+              >
+                <Calendar size={14} className={styles.filterIcon} />
+                <span>
+                  {diaryYear === 'all'
+                    ? t('gallery.filter_all_years', '全部年份')
+                    : `${diaryYear}${t('common.year_suffix', '年')}`}
+                </span>
+                <ChevronDown size={14} className={styles.dropdownChevron} />
+              </button>
+              <AnimatePresence>
+                {openFilterPicker === 'year' && (
+                  <motion.div
+                    className={`${styles.dropdownMenu} ${styles.dropdownMenuYear}`}
+                    role="listbox"
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
+                    transition={{ duration: 0.15 }}
+                  >
+                    <div className={styles.dropdownList}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={diaryYear === 'all'}
+                        className={`${styles.dropdownItem} ${diaryYear === 'all' ? styles.active : ''}`}
+                        onClick={() => {
+                          setDiaryYear('all')
+                          setOpenFilterPicker(null)
+                        }}
+                      >
+                        <span>{t('gallery.filter_all_years', '全部年份')}</span>
+                        {diaryYear === 'all' && (
+                          <Check size={14} className={styles.dropdownItemCheck} />
+                        )}
+                      </button>
+                      {availableYears.map((year) => (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={diaryYear === year}
+                          key={year}
+                          className={`${styles.dropdownItem} ${diaryYear === year ? styles.active : ''}`}
+                          onClick={() => {
+                            setDiaryYear(year)
+                            setOpenFilterPicker(null)
+                          }}
+                        >
+                          <span>
+                            {year}
+                            {t('common.year_suffix', '年')}
+                          </span>
+                          {diaryYear === year && (
+                            <Check size={14} className={styles.dropdownItemCheck} />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <div className={styles.filterField}>
+              <Calendar size={14} className={styles.filterIcon} />
+              <span className={styles.filterSelectEmpty}>
+                {t('gallery.filter_all_years', '全部年份')}
+              </span>
+            </div>
+          )}
+
+          <div className={styles.filterFieldDropdown} ref={monthRef}>
+            <button
+              type="button"
+              aria-expanded={openFilterPicker === 'month'}
+              aria-haspopup="listbox"
+              className={`${styles.dropdownTrigger} ${openFilterPicker === 'month' ? styles.open : ''} ${diaryMonth !== 'all' ? styles.dropdownTriggerActive : ''}`}
+              onClick={() => toggleFilterPicker('month')}
+            >
+              <Folder size={14} className={styles.filterIcon} />
+              <span>
+                {diaryMonth === 'all'
+                  ? t('settings.all_months', '全部月份')
+                  : `${diaryMonth}${t('common.month_suffix', '月')}`}
+              </span>
+              <ChevronDown size={14} className={styles.dropdownChevron} />
+            </button>
+            <AnimatePresence>
+              {openFilterPicker === 'month' && (
+                <motion.div
+                  className={styles.dropdownMenu}
+                  role="listbox"
+                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <div className={styles.dropdownList}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={diaryMonth === 'all'}
+                      className={`${styles.dropdownItem} ${diaryMonth === 'all' ? styles.active : ''}`}
+                      onClick={() => {
+                        setDiaryMonth('all')
+                        setOpenFilterPicker(null)
+                      }}
+                    >
+                      <span>{t('settings.all_months', '全部月份')}</span>
+                      {diaryMonth === 'all' && (
+                        <Check size={14} className={styles.dropdownItemCheck} />
+                      )}
+                    </button>
+                    {monthOptions.map((m) => (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={diaryMonth === m}
+                        key={m}
+                        className={`${styles.dropdownItem} ${diaryMonth === m ? styles.active : ''}`}
+                        onClick={() => {
+                          setDiaryMonth(m)
+                          setOpenFilterPicker(null)
+                        }}
+                      >
+                        <span>
+                          {m}
+                          {t('common.month_suffix', '月')}
+                        </span>
+                        {diaryMonth === m && (
+                          <Check size={14} className={styles.dropdownItemCheck} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className={styles.filterFieldDropdown} ref={orphanRef}>
+            <button
+              type="button"
+              aria-expanded={openFilterPicker === 'orphan'}
+              aria-haspopup="listbox"
+              className={`${styles.dropdownTrigger} ${openFilterPicker === 'orphan' ? styles.open : ''} ${diaryOrphanOnly ? styles.dropdownTriggerActive : ''}`}
+              onClick={() => toggleFilterPicker('orphan')}
+            >
+              <Tag size={14} className={styles.filterIcon} />
+              <span>
+                {diaryOrphanOnly
+                  ? t('settings.tag_orphan', '孤立附件')
+                  : t('settings.all_filters', '全部筛选')}
+              </span>
+              <ChevronDown size={14} className={styles.dropdownChevron} />
+            </button>
+            <AnimatePresence>
+              {openFilterPicker === 'orphan' && (
+                <motion.div
+                  className={styles.dropdownMenu}
+                  role="listbox"
+                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <div className={styles.dropdownList}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={!diaryOrphanOnly}
+                      className={`${styles.dropdownItem} ${!diaryOrphanOnly ? styles.active : ''}`}
+                      onClick={() => {
+                        setDiaryOrphanOnly(false)
+                        setOpenFilterPicker(null)
+                      }}
+                    >
+                      <span>{t('settings.all_filters', '全部筛选')}</span>
+                      {!diaryOrphanOnly && <Check size={14} className={styles.dropdownItemCheck} />}
+                    </button>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={diaryOrphanOnly}
+                      className={`${styles.dropdownItem} ${diaryOrphanOnly ? styles.active : ''}`}
+                      onClick={() => {
+                        setDiaryOrphanOnly(true)
+                        setOpenFilterPicker(null)
+                      }}
+                    >
+                      <span>{t('settings.tag_orphan', '孤立附件')}</span>
+                      {diaryOrphanOnly && <Check size={14} className={styles.dropdownItemCheck} />}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        <div className={styles.tabsRow}>
+          {pagedDiaryAttachments.length > 0 && selectedDiaryPaths.size > 0 && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              onClick={handleDeleteDiarySelected}
+              disabled={isDeleting}
+            >
+              {t('settings.attachment_delete_selected', '删除已选 ($count)').replace(
+                '$count',
+                selectedDiaryPaths.size.toString()
+              )}
+            </Button>
+          )}
+
+          {pagedDiaryAttachments.length > 0 && (
+            <Button type="button" variant="outlined" size="small" onClick={toggleSelectAllDiary}>
+              {selectedDiaryPaths.size === pagedDiaryAttachments.length
+                ? t('settings.attachment_deselect_all', '取消全选')
+                : t('settings.attachment_select_all_page', '全选本页')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <DiaryAttachmentGrid vm={vm} />
+    </motion.div>
+  )
+}

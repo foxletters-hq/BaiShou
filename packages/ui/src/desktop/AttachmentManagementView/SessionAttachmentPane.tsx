@@ -1,0 +1,123 @@
+import React from 'react'
+import { motion } from 'framer-motion'
+import styles from './AttachmentManagementView.module.css'
+import { Button } from '../Button/Button'
+import { Pagination } from '../Pagination'
+import { PageSizeSelector } from '../PageSizeSelector'
+import { SegmentedControl } from '../shared/SegmentedControl'
+import type { AttachmentManagementViewModel } from './useAttachmentManagementView'
+import { SessionAttachmentOverview } from './SessionAttachmentOverview'
+import { SessionAttachmentGroupList } from './SessionAttachmentGroupList'
+
+export interface SessionAttachmentPaneProps {
+  vm: AttachmentManagementViewModel
+}
+
+const SessionPagination: React.FC<{
+  vm: AttachmentManagementViewModel
+  placement: 'top' | 'bottom'
+}> = ({ vm, placement }) => (
+  <div className={placement === 'top' ? styles.paginationRowTop : styles.paginationRow}>
+    <PageSizeSelector
+      value={vm.sessionPageSize}
+      options={[10, 20, 30, 50, 80, 100]}
+      onChange={vm.setSessionPageSize}
+    />
+    <Pagination
+      current={vm.currentSessionPage}
+      total={Math.max(1, vm.totalSessionPages)}
+      onChange={vm.setCurrentSessionPage}
+      showJumper
+      jumperPlaceholder={vm.t('version_control.jump_page', '跳页')}
+    />
+  </div>
+)
+
+export const SessionAttachmentPane: React.FC<SessionAttachmentPaneProps> = ({ vm }) => {
+  const {
+    t,
+    activeTab,
+    setActiveTab,
+    attachments,
+    orphans,
+    displayList,
+    selectedIds,
+    setSelectedIds,
+    isDeleting,
+    handleDeleteGroups,
+    handleSelectAll,
+    pagedSessionList
+  } = vm
+
+  return (
+    <motion.div
+      key="session"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2 }}
+      className={styles.paneContent}
+    >
+      <SessionAttachmentOverview vm={vm} />
+
+      <div className={styles.toolbarWrapper}>
+        <SegmentedControl
+          value={activeTab}
+          options={[
+            {
+              value: 'all',
+              label: (
+                <>
+                  {t('settings.attachment_tab_all', '会话附件')} {attachments.length}
+                </>
+              )
+            },
+            {
+              value: 'orphans',
+              label: (
+                <>
+                  {t('settings.attachment_tab_orphans', '孤立残留')} {orphans.length}
+                </>
+              )
+            }
+          ]}
+          onChange={(next) => {
+            setActiveTab(next)
+            setSelectedIds(new Set())
+          }}
+        />
+        <div className={styles.tabsRow}>
+          {displayList.length > 0 && selectedIds.size > 0 && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              onClick={handleDeleteGroups}
+              disabled={isDeleting}
+            >
+              {t('settings.attachment_delete_selected', '删除已选 ($count)').replace(
+                '$count',
+                selectedIds.size.toString()
+              )}
+            </Button>
+          )}
+          {displayList.length > 0 && (
+            <Button type="button" variant="outlined" size="small" onClick={handleSelectAll}>
+              {selectedIds.size === pagedSessionList.length
+                ? t('settings.attachment_deselect_all', '取消全选')
+                : t('settings.attachment_select_all_page', '全选本页')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {displayList.length > 0 && <SessionPagination vm={vm} placement="top" />}
+
+      <div className={styles.listArea}>
+        <SessionAttachmentGroupList vm={vm} />
+      </div>
+
+      {displayList.length > 0 && <SessionPagination vm={vm} placement="bottom" />}
+    </motion.div>
+  )
+}

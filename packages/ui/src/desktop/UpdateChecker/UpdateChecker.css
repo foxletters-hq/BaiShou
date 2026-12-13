@@ -1,0 +1,125 @@
+.update-checker-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.update-action-area {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.update-action-group {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.update-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.update-action-btn:hover:not(:disabled) {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.update-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.update-action-btn.primary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+}
+
+.update-action-btn.primary:hover:not(:disabled) {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.update-action-btn.secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+}
+
+.update-action-btn.secondary:hover:not(:disabled) {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.update-status-icon {
+  color: var(--text-secondary);
+}
+
+.update-status-icon.spinning {
+  animation: spin 1s linear infinite;
+}
+
+.update-status-icon.available {
+  color: var(--color-primary);
+}
+
+.update-status-icon.downloading {
+  color: var(--color-primary);
+}
+
+.update-status-icon.downloaded {
+  color: var(--color-success);
+}
+
+.update-status-icon.error {
+  color: var(--color-error);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.update-progress-bar {
+  position: relative;
+  width: 120px;
+  height: 32px;
+  background-color: var(--bg-surface-normal);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.update-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background-color: var(--color-primary);
+  transition: width var(--duration-moderate) ease;
+}
+
+.update-progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+}

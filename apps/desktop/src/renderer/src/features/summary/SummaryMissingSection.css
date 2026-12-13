@@ -1,0 +1,412 @@
+/* =========================================================
+   AI 建议补全区块与进度状态样式 — 使用语义化 CSS 变量
+   ========================================================= */
+
+.sp-missing-panel {
+  margin-top: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-snug);
+  min-width: 0;
+}
+
+.sp-missing-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  flex-wrap: wrap;
+}
+
+.sp-missing-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--content-font-size-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.sp-missing-panel-title-icon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.sp-missing-panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md-tight);
+  flex-wrap: wrap;
+}
+
+/* 统一描边按钮：淡边框 + 白底 */
+.sp-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs-plus);
+  height: 32px;
+  padding: 0 var(--spacing-md-tight);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--ui-fs-md);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.sp-outline-btn:hover:not(:disabled) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+}
+
+.sp-outline-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sp-detect-spin {
+  animation: sp-detect-spin 1s linear infinite;
+}
+
+@keyframes sp-detect-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 并发下拉 */
+.concurrency-dropdown {
+  position: relative;
+}
+
+.concurrency-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: var(--spacing-xs);
+  background: var(--menu-popup-bg, var(--bg-surface));
+  border: 1px solid var(--menu-popup-border, var(--border-muted));
+  border-radius: var(--menu-popup-radius, var(--radius-sm));
+  box-shadow: var(--menu-popup-shadow, var(--shadow-md));
+  z-index: 100;
+  min-width: 108px;
+  padding: var(--menu-popup-padding, var(--spacing-xs));
+}
+
+.concurrency-option {
+  padding: var(--spacing-sm) var(--spacing-md-tight);
+  font-size: var(--ui-fs-md);
+  cursor: pointer;
+  border-radius: var(--menu-popup-item-radius, var(--radius-xs));
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 400;
+  text-align: center;
+}
+
+.concurrency-option:hover {
+  background: var(--menu-popup-item-hover-bg, var(--bg-surface-high));
+}
+
+.concurrency-option.active {
+  background: var(--menu-popup-item-selected-bg, var(--bg-surface-high));
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+/* 缺失项计数 */
+.sp-missing-count {
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  background: var(--bg-surface-high);
+  color: var(--text-secondary);
+  border-radius: var(--radius-full);
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+}
+
+/* 缺失项列表（大卡片内） */
+.sp-missing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--spacing-sm-plus);
+}
+
+.sp-missing-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 空状态 */
+.sp-missing-empty {
+  grid-column: 1 / -1;
+  padding: var(--spacing-lg) var(--spacing-md);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ui-fs-md);
+}
+
+/* 卡片内补全项：白底 + 与按钮同款浅描边 */
+.sp-missing-card {
+  padding: var(--spacing-sm-plus) var(--spacing-md-tight);
+  background: var(--bg-surface);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+
+.sp-missing-card-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sp-missing-card-body {
+  flex: 1;
+  margin-left: var(--spacing-md-tight);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.sp-missing-card-title {
+  font-size: var(--ui-fs-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-missing-card-meta {
+  display: flex;
+  align-items: center;
+  margin-top: var(--spacing-xs);
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.sp-missing-card-date {
+  font-size: var(--ui-fs-sm);
+  color: var(--text-secondary);
+}
+
+.sp-missing-card-badge {
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  background: var(--bg-surface-high);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: var(--icon-fs-xs);
+  font-weight: 500;
+}
+
+.sp-missing-card-action {
+  margin-left: var(--spacing-md-tight);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.sp-missing-card-action:hover:not(.processing) {
+  background: var(--bg-surface-high);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.sp-missing-card-action.processing {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+.sp-missing-card-action-icon {
+  color: inherit;
+}
+
+.sp-missing-card-action-icon.muted {
+  color: var(--text-tertiary);
+}
+
+.sp-missing-card-action-icon.success {
+  color: var(--color-success);
+}
+
+.sp-missing-card-action-icon.spinning {
+  animation: sp-detect-spin 1.2s linear infinite;
+  color: var(--text-secondary);
+}
+
+/* 进度条 */
+.sp-progress-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md-tight);
+  flex: 1;
+  min-width: 160px;
+  flex-wrap: wrap;
+}
+
+.sp-progress-bar {
+  flex: 1;
+  min-width: 100px;
+  height: 5px;
+  background: var(--bg-surface-normal);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.sp-progress-bar-fill {
+  height: 100%;
+  background: var(--text-secondary);
+  border-radius: var(--radius-full);
+  transition: width var(--duration-slow) ease;
+}
+
+.sp-progress-text {
+  font-size: var(--ui-fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.sp-progress-error {
+  color: var(--color-error);
+  font-weight: 500;
+}
+
+.sp-progress-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+/* 停止按钮：保留危险色，仍用淡描边 */
+.sp-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  height: 32px;
+  padding: 0 var(--spacing-md-tight);
+  background: var(--bg-surface);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-size: var(--ui-fs-md);
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.sp-stop-btn:hover {
+  background: var(--bg-surface-high);
+}
+
+/* ── 缺失项生成状态指示 ── */
+.sp-missing-card-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+  padding: var(--spacing-xs-plus) var(--spacing-sm-plus);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  border-left: 3px solid var(--border-control);
+  overflow: hidden;
+}
+
+.sp-missing-card-status.pending {
+  border-left-color: var(--text-tertiary);
+}
+
+.sp-missing-card-status.running {
+  border-left-color: var(--text-secondary);
+}
+
+.sp-missing-card-status.completed {
+  border-left-color: var(--color-success);
+  color: var(--color-success);
+  background: var(--bg-surface-normal);
+}
+
+.sp-missing-card-status.error {
+  border-left-color: var(--color-error);
+  color: var(--color-error);
+  background: var(--bg-surface-normal);
+}
+
+.sp-status-text {
+  font-weight: 500;
+}
+
+.sp-status-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+/* 运行中状态下呼吸指示灯 */
+.sp-missing-card-status.running .sp-status-bullet {
+  animation: baishouPulse 1.5s infinite ease-in-out;
+}
+
+@keyframes baishouPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,100 @@
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-plus);
+  padding: var(--spacing-md);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.label {
+  font-size: var(--settings-font-label-size);
+  font-weight: var(--settings-font-label-weight);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.labelBadge {
+  background: color-mix(in srgb, var(--color-error) 14%, transparent);
+  color: var(--color-error);
+  font-size: var(--icon-fs-xs);
+  padding: var(--spacing-2xs) var(--spacing-xs-plus);
+  border-radius: var(--radius-xs);
+  font-weight: 600;
+}
+
+.textarea {
+  background: var(--form-field-bg);
+  border: 1px solid var(--form-field-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-md-tight) var(--spacing-md-snug);
+  color: var(--text-primary);
+  font-size: var(--settings-font-desc-size);
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color var(--duration-swift);
+}
+
+.textarea:focus {
+  border-color: var(--form-field-border-focus);
+  box-shadow: var(--form-field-focus-ring);
+  outline: none;
+}
+
+.sliderGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  background: var(--bg-surface-normal);
+  border: 1px solid var(--border-subtle);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+}
+
+.sliderHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.valBadge {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+  font-size: var(--settings-font-desc-size);
+  font-family: var(--font-family-mono);
+  padding: var(--spacing-xs) var(--spacing-sm-plus);
+  border-radius: var(--radius-xs-plus);
+  font-weight: 600;
+}
+
+.sliderTrackWrapper {
+  width: 100%;
+  padding: var(--spacing-sm) 0;
+}
+
+/* 视觉样式见 theme/range-slider.css */
+.rangeInput {
+  width: 100%;
+}
+
+.sliderScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-secondary);
+}

@@ -1,0 +1,58 @@
+# 移动端真机/模拟器 E2E 流程 1：高速连续切换历史会话（防闪跳、无空白卡死、滚底验证）
+# 运行方式：maestro test .maestro/flows/01-rapid-session-switch.yaml -e APP_ID=com.baishou.baishou.dev
+appId: ${APP_ID}
+name: 伙伴对话高速连续切会话回归
+tags:
+  - mobile
+  - e2e
+  - session-switch
+  - p0
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd:
+    timeout: 8000
+
+# 进入伙伴对话标签页（如当前不在对话页）
+- runFlow:
+    when:
+      visible: '伙伴'
+    commands:
+      - tapOn: '伙伴'
+      - waitForAnimationToEnd
+
+# 连续 5 轮打开侧边抽屉并快速切换不同历史会话，验证无空白卡死且加载提示及时消退
+- repeat:
+    times: 5
+    commands:
+      # 从屏幕左缘右滑打开历史对话抽屉
+      - swipe:
+          start: 3%, 45%
+          end: 78%, 45%
+          duration: 220
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - assertVisible:
+          text: '对话历史|新对话|发起新对话'
+          optional: true
+      # 点击抽屉列表中不同纵向位置的会话项
+      - tapOn:
+          point: 40%, 34%
+      - waitForAnimationToEnd:
+          timeout: 2500
+      # 断言不会永久卡在加载遮罩
+      - assertNotVisible:
+          text: '正在加载会话…'
+      # 校验底部输入框仍正常可见且未丢失焦点响应
+      - swipe:
+          start: 3%, 45%
+          end: 78%, 45%
+          duration: 200
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - tapOn:
+          point: 40%, 48%
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - assertNotVisible:
+          text: '正在加载会话…'
